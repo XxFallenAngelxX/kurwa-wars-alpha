@@ -81,9 +81,51 @@
     ],
     "magicHum": [
       "assets/audio/production/magic/magic-portal-hum.ogg"
+    ],
+    "energy": [
+      "assets/audio/production/sci/laserSmall_000.ogg",
+      "assets/audio/production/sci/laserSmall_002.ogg",
+      "assets/audio/production/sci/laserSmall_004.ogg"
+    ],
+    "lightning": [
+      "assets/audio/production/sci/laserLarge_000.ogg",
+      "assets/audio/production/sci/laserLarge_002.ogg"
+    ],
+    "fire": [
+      "assets/audio/production/sci/explosionCrunch_000.ogg",
+      "assets/audio/production/sci/explosionCrunch_002.ogg"
+    ],
+    "reactor": [
+      "assets/audio/production/sci/lowFrequency_explosion_000.ogg",
+      "assets/audio/production/sci/lowFrequency_explosion_001.ogg"
+    ],
+    "poison": [
+      "assets/audio/production/sci/slime_000.ogg",
+      "assets/audio/production/sci/slime_001.ogg"
+    ],
+    "flush": [
+      "assets/audio/production/sci/slime_000.ogg",
+      "assets/audio/production/sci/slime_001.ogg"
+    ],
+    "engineScooter": [
+      "assets/audio/production/sci/engineCircular_000.ogg"
+    ],
+    "engineMoped": [
+      "assets/audio/production/sci/engineCircular_002.ogg"
+    ],
+    "engineLada": [
+      "assets/audio/production/sci/spaceEngineLow_000.ogg"
+    ],
+    "engineBenz": [
+      "assets/audio/production/sci/spaceEngineLow_003.ogg"
+    ],
+    "engineHeli": [
+      "assets/audio/production/sci/engineCircular_004.ogg",
+      "assets/audio/production/sci/spaceEngineLarge_001.ogg"
     ]
   },
   "sources": {
-    "magic": "2f79f9651246a2c06c96b6593cb74f28330426b730db71060fe11badf0cfb460"
+    "magic": "2f79f9651246a2c06c96b6593cb74f28330426b730db71060fe11badf0cfb460",
+    "sci": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04"
   }
 }
