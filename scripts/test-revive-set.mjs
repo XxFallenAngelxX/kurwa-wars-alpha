@@ -10,7 +10,7 @@ assert.equal(ctx.kwReviveArmor(100,fx,12),140);assert.equal(ctx.kwReviveArmor(10
 assert.equal(ctx.kwRevive(0,p,fx,61),600);
 const solo={};assert.equal(ctx.kwRevive(0,{hp:1000,shrineRevive:true},solo,1),600);assert.equal(ctx.kwReviveHeal(p,solo,3),0);assert.equal(ctx.kwReviveArmor(100,solo,3),100);
 const data={};runInNewContext(special.slice(special.indexOf('const ENCHANT47='),special.indexOf('function set47('))+';this.epic=ENCHANT47.filter(e=>e.epic)',data);
-assert.equal(data.epic.length,11);assert(data.epic.every(e=>e.trait&&!e.bonuses));assert.equal(new Set(data.epic.map(e=>e.slot)).size,6);assert.equal(data.epic.filter(e=>e.trait==='shrineRevive').length,1);
+assert.equal(data.epic.length,19);assert(data.epic.every(e=>e.trait&&!e.bonuses));assert.equal(new Set(data.epic.map(e=>e.slot)).size,6);assert.equal(data.epic.filter(e=>e.trait==='shrineRevive').length,1);
 assert(special.includes("['shrineRevive',1],['shrineReviveHeal',1],['shrineReviveArmor',1]"));
 assert(sim.includes('kwReviveArmor')&&sim.includes('reviveEpic')&&sim.includes('kwReviveHeal'));
 console.log('OK: 60% revive, shared 30-round cooldown, three healing ticks, five rounds armor, 11 epic enchantments across all six slots');

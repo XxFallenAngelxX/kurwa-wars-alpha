@@ -53,6 +53,7 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  for(const element of ['poison','fire','frost','lightning','holy','shadow','arcane']){live.cue({kind:'proc',player:false,element,encounter:1});step(clock+80);step(clock+400)}
  for(const kind of ['counter','leech','double','flush','revive','ward','recoup','regen']){live.cue({kind,player:true,value:42,element:'toilet',encounter:1});step(clock+90);step(clock+120);step(clock+730)}
  for(const element of ["epicEcho","epicReactor","epicFate","epicMirror","epicPhase","epicRewind","epicSoul","epicDebt","epicEntropy","epicChain"]){live.cue({kind:'epic',element,player:true,value:-50,encounter:1});step(clock+120);step(clock+600)}
+ for(const element of ["epicFreeze","epicStun","epicSlow","epicSilence","epicCurse","epicPrayer","epicSanctuary","epicCleanse"]){live.cue({kind:'epic',element,player:true,value:0,encounter:1});step(clock+120);step(clock+600)}
  assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
  live.clear();
  console.log('OK: all 23 attack profiles and elemental cues render with finite geometry');

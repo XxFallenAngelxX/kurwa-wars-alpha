@@ -395,3 +395,5 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 #app .arena .kwReviveBadge{font-size:10px;color:#ffe4a0;white-space:nowrap}
 #app .arena .kwReviveBadge.cooling{color:#c9b8ac}
 @media(max-width:340px){#app .kwLootCard>img{width:28px;height:28px}#app .kwLootCard{gap:3px;padding:3px}}
+
+#app .arena .kwControlGlyph{display:inline-grid;place-items:center;font-size:14px;color:#d8e8ff;min-width:16px;height:16px;text-shadow:0 0 5px #7356ba}

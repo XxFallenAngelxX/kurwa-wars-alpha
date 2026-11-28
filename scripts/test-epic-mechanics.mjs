@@ -13,3 +13,12 @@ reset('none','epicDebt');assert.equal(c.kwEpicGuard(a,b,100,1,emit),55);for(let 
 reset('epicEntropy','none');a.hp=500;a.weaponFx.poison={power:40,turns:3};a.weaponFx.fire={power:40,turns:2};c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,650);assert(!a.weaponFx.fire&&!a.weaponFx.poison);
 reset('none','epicChain');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(a.hp,850);
 console.log('OK: ten independent epic effects, no recursion, exact timing and caps');
+reset('epicFreeze','none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(c.kwControlBegin(b.weaponFx),'epicFreeze');c.kwControlEnd(b.weaponFx);assert.equal(c.kwControlBegin(b.weaponFx),'');assert.equal(c.kwControlApply(b,'epicStun',9,1,emit),false);assert.equal(c.kwControlApply(b,'epicStun',19,1,emit),true);
+reset('epicStun','none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,true,t,emit);assert.equal(c.kwControlBegin(b.weaponFx),'epicStun');
+reset('epicSlow','none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.weaponFx.epicSlow.turns,2);c.kwControlEnd(b.weaponFx);assert.equal(b.weaponFx.epicSlow.turns,1);c.kwControlEnd(b.weaponFx);assert(!b.weaponFx.epicSlow);
+reset('epicSilence','none');c.kwEpicHit(a,b,100,true,1,emit);assert.equal(b.weaponFx.epicSilence.turns,1);c.kwControlEnd(b.weaponFx);assert(!b.weaponFx.epicSilence);
+reset('epicCurse','none',500);for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(c.kwEpicHeal(b,100),50);for(let i=0;i<3;i++)c.kwControlEnd(b.weaponFx);assert.equal(c.kwEpicHeal(b,100),100);
+reset('epicPrayer','none');a.hp=500;for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(a.hp,580);
+reset('epicSanctuary','none');a.hp=300;for(let t=1;t<=5;t+=2)c.kwEpicStart(a,b,t,emit);assert.equal(a.hp,540);c.kwEpicStart(a,b,7,emit);assert.equal(a.hp,540);
+reset('epicCleanse','none');a.hp=500;a.weaponFx.epicFreeze={turns:1};a.weaponFx.epicCurse={turns:3};a.weaponFx.poison={turns:2,power:25};c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,600);assert(!a.weaponFx.epicFreeze&&!a.weaponFx.epicCurse&&!a.weaponFx.poison);
+console.log('OK: eight new healing and control mechanics; shared hard control immunity');

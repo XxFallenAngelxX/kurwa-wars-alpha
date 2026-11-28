@@ -87,7 +87,7 @@ function kwSimWrite(w){let key=kwSimKey();try{let packed=kwSimCompress(kwSimPack
 function kwSimStats(p){return totals(p.state.eq,p.state)}
 function kwSimCP(p){return combatPower(kwSimStats(p),p.state.level)}
 function kwSimAward(p,g,x){let q=p.state;return kwApplyProgress(q,Math.floor(g),Math.floor(x*(1+codexCount(q).ratio)))}
-function kwSimHeal(f,n){if(f.hp>0)f.hp=Math.min(f.stats.hp,f.hp+Math.max(0,Math.floor(n||0)))}
+function kwSimHeal(f,n){if(f.hp>0)f.hp=Math.min(f.stats.hp,f.hp+Math.max(0,Math.floor((n||0)*kwHealingFactor(f.weaponFx))))}
 function kwSimFighter(stats,level){return {stats,level,hp:stats.hp,actions:0,bleed:0,bleedDamage:0,weaken:0,fury:0,weaponFx:{}}}
 function kwSimDuel(a,al,b,bl,first=0){return {fighters:[kwSimFighter(a,al),kwSimFighter(b,bl)],turn:0,first,winner:null}}
 /* The same symmetric arena turn is used for NPC/NPC and human/NPC.
@@ -103,7 +103,8 @@ function kwSimTurn(d,random=Math.random){
  const revive=(fighter,side)=>{const hp=kwRevive(fighter.hp,fighter.stats,fighter.weaponFx,d.turn);if(hp!==fighter.hp){fighter.hp=hp;visualEvents.push(['reviveEpic',side,hp])}};
  revive(a,i);if(a.hp>0){const before=a.hp;kwSimHeal(a,kwReviveHeal(a.stats,a.weaponFx,d.turn));if(a.hp>before)visualEvents.push(['regen',i,a.hp-before])}
  {const before=a.hp;kwSimHeal(a,p.hp*(p.pctRegen||0));if(a.hp>before)visualEvents.push(['regen',i,a.hp-before])}
- if(a.hp>0&&b.hp>0){
+ const controlled=kwControlBegin(a.weaponFx);if(controlled&&a.hp>0&&b.hp>0)visualEvents.push([controlled,i,0]);
+ if(a.hp>0&&b.hp>0&&!controlled){
   dodge=random()<kwWeaponDodge(q.dodge,b.weaponFx);
   if(!dodge){crit=random()<p.crit;const rage=1+Math.min(4,Math.floor((d.turn-1)/2)*.045);
    const ward=b.weaponFx.shrineWardUsed;
@@ -116,16 +117,16 @@ function kwSimTurn(d,random=Math.random){
     // Existing mythic periodic effects, symmetric for either arena fighter.
     if(a.hp>0&&b.hp>0&&a.actions%3===0){const m=p.myth47||[],n=q.myth47||[];if(m[0])b.hp=Math.max(0,b.hp-Math.round(damage*.18*m[0]));if(b.hp>0){if(n[1])kwSimHeal(b,q.hp*.02*n[1]);if(n[2])a.hp=Math.max(0,a.hp-Math.round(q.atk*.25*n[2]*(1-reduction(p.def,a.level))));}}
    }
-   if(a.hp>0&&damage>0){const proc=kwWeaponProc(p,damage,a.weaponFx,b.weaponFx,random);const extra=Math.min(b.hp,proc.extra);b.hp-=extra;if(p.shrineDouble&&random()<.20){const bonus=Math.min(b.hp,Math.max(1,Math.round(damage*.70)));b.hp-=bonus;weaponEvents.push(['shrineDouble',bonus])}const shrineExtra=Math.min(b.hp,kwShrineStrike(p,damage,a.weaponFx));b.hp-=shrineExtra;if(shrineExtra)weaponEvents.push(['shrineStrike',shrineExtra]);const before=a.hp;kwSimHeal(a,proc.heal);for(const id of proc.events)weaponEvents.push([id,id==='lightning'?extra:id==='holy'?a.hp-before:0]);}
+   if(a.hp>0&&damage>0&&!a.weaponFx.epicSilence?.turns){const proc=kwWeaponProc(p,damage,a.weaponFx,b.weaponFx,random);const extra=Math.min(b.hp,proc.extra);b.hp-=extra;if(p.shrineDouble&&random()<.20){const bonus=Math.min(b.hp,Math.max(1,Math.round(damage*.70)));b.hp-=bonus;weaponEvents.push(['shrineDouble',bonus])}const shrineExtra=Math.min(b.hp,kwShrineStrike(p,damage,a.weaponFx));b.hp-=shrineExtra;if(shrineExtra)weaponEvents.push(['shrineStrike',shrineExtra]);const before=a.hp;kwSimHeal(a,proc.heal);for(const id of proc.events)weaponEvents.push([id,id==='lightning'?extra:id==='holy'?a.hp-before:0]);}
   }
   a.fury=Math.max(0,a.fury-1);a.weaken=Math.max(0,a.weaken-1);
   if(crit&&random()<(p.pctFury||0))a.fury=2;
  }
- revive(a,i);revive(b,1-i);kwWeaponDecay(a.weaponFx);
+ revive(a,i);revive(b,1-i);kwControlEnd(a.weaponFx);kwWeaponDecay(a.weaponFx);
  if(!a.hp||!b.hp)d.winner=!b.hp?i:1-i;
  // Deterministic hard ceiling prevents stalemates; resolve by remaining HP fraction.
  else if(d.turn>=400)d.winner=a.hp/p.hp>=b.hp/q.hp?i:1-i;
- return {i,damage,crit,dodge,weaponEvents,visualEvents};
+ return {i,damage,crit,dodge,controlled,weaponEvents,visualEvents};
 }
 function kwSimResolve(a,al,b,bl,random=Math.random,first=null){let d=kwSimDuel(a,al,b,bl,first??(random()<.5?0:1));while(d.winner===null)kwSimTurn(d,random);return d.winner===0;}
 function kwSimArenaTerms(level){return {g:Math.round((26+level*13)*.45),x:Math.round((18+level*10)*.35)}}
@@ -339,13 +340,13 @@ function kwSimGemSocket(p){
 function kwSimPveTurn(b,random=Math.random){
  const player=b.turn++%2===0,e=b.effects,p=b.p,f=b.foe,actor=player?p:f,fx=b.fx[player?0:1],target=b.fx[player?1:0],hpKey=player?'h':'e',otherKey=player?'e':'h';
  const dec=k=>{e[k]=Math.max(0,(e[k]||0)-1)},effect=(k,n)=>{e[k]=Math.max(e[k]||0,n)};
- const heal=n=>{if(b.h>0)b.h+=Math.max(0,Math.min(p.hp-b.h,Math.floor((n||0)*(e.wound?.65:1))))};
+ const heal=n=>{if(b.h>0)b.h+=Math.max(0,Math.min(p.hp-b.h,Math.floor((n||0)*(e.wound?.65:1)*kwHealingFactor(b.fx[0]))))};
  const epic=(action,damage=0,crit=false)=>{const a={hp:b[hpKey],stats:actor,weaponFx:fx},q={hp:b[otherKey],stats:player?f:p,weaponFx:target};let n=damage;const noop=()=>{};if(action==='start')kwEpicStart(a,q,b.turn,noop);else if(action==='guard')n=kwEpicGuard(a,q,damage,b.turn,noop);else kwEpicHit(a,q,damage,crit,b.turn,noop);b[hpKey]=a.hp;b[otherKey]=q.hp;return n};epic('start');
  for(const [,v] of kwWeaponDot(fx))b[hpKey]-=Math.min(b[hpKey],v);
  const revive=(side)=>{const key=side?'h':'e';b[key]=kwRevive(b[key],side?p:f,b.fx[side?0:1],b.turn)};
  revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else b.e=Math.min(b.eh,b.e+n)}
  if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,b.bleedDamage);dec('bleed')}
- if(b.e>0&&b.h>0){
+ if(b.e>0&&b.h>0&&!kwControlBegin(fx)){
   if(!player&&random()<kwWeaponDodge(p.dodge,b.fx[0]))dec('weaken');
   else{
    let crit=random()<(actor.crit||0),rage=1+Math.min(4,Math.floor((b.turn-1)/2)*.045),armor=f.def*(b.phase===1?1.35:1);
@@ -356,10 +357,10 @@ function kwSimPveTurn(b,random=Math.random){
    if(player&&damage>0){heal(damage*(p.pctLeech||0));if(b.e>0){if(random()<(p.pctBleed||0)){effect('bleed',2);b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))effect('weaken',2)}if(crit&&random()<(p.pctFury||0))effect('fury',2)}
    else if(!player&&b.h>0&&damage>0){heal(damage*(p.pctRecoup||0));if(b.e>0&&random()<(p.pctCounter||0)){let n=Math.min(b.e,Math.max(1,Math.round(p.atk*.5*(1-reduction(armor,b.o.l)))));b.e-=n;heal(n*(p.pctLeech||0))}}
    if(b.h>0&&b.e>0){let a=p.myth47||[];if(player&&b.turn%6===5&&a[0])b.e-=Math.min(b.e,Math.round(damage*.18*a[0]));if(!player&&b.turn%6===0){if(a[1])heal(p.hp*.02*a[1]);if(a[2]&&b.e>0)b.e-=Math.min(b.e,Math.round(p.atk*.25*a[2]*(1-reduction(armor,b.o.l))))}}
-   if(b[hpKey]>0&&damage>0){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],proc.extra);if(player)heal(proc.heal);else b.e=Math.min(b.eh,b.e+proc.heal);if(actor.shrineDouble&&random()<.20)b[otherKey]-=Math.min(b[otherKey],Math.max(1,Math.round(damage*.70)));b[otherKey]-=Math.min(b[otherKey],kwShrineStrike(actor,damage,fx))}
+   if(b[hpKey]>0&&damage>0&&!fx.epicSilence?.turns){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],proc.extra);if(player)heal(proc.heal);else b.e=Math.min(b.eh,b.e+proc.heal);if(actor.shrineDouble&&random()<.20)b[otherKey]-=Math.min(b[otherKey],Math.max(1,Math.round(damage*.70)));b[otherKey]-=Math.min(b[otherKey],kwShrineStrike(actor,damage,fx))}
   }
  }
- revive(true);revive(false);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);
+ revive(true);revive(false);kwControlEnd(fx);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);
  if(b.special&&b.h>0&&b.e>0)b.phase=Math.max(b.phase,b.e/b.eh<=.25?2:b.e/b.eh<=.5?1:0);
  return b.h<=0||b.e<=0;
 }
@@ -527,7 +528,7 @@ function kwSimArenaTick(b){
  if(ev)for(const [kind,side,n] of ev.visualEvents||[]){if(KW_EPIC_LABELS[kind]){kwBattleCue(b,'epic',side===0,125,kind,n);battleLog(b,hubLabel(...KW_EPIC_LABELS[kind])+(n?' · '+(n>0?'+':'−')+Math.abs(n)+' LP':''),n<0?'critical':'buff');continue}kwBattleCue(b,kind==='reviveEpic'?'revive':kind,side===0,(b.hit?.travel??0)+(kind==='counter'||kind==='reviveEpic'?35:0),kind==='reviveEpic'?'cross':'',n);if(kind==='reviveEpic')battleLog(b,hubLabel('Wiederbelebung','Revived','Воскрешение')+' +'+num(n)+' LP','buff')}
  if(ev)for(const [id,n] of ev.weaponEvents||[]){if(id==='holy'&&n>0)kwBattleCue(b,'heal',ev.i===0,b.hit?.travel??0,'holy',n);else if(id==='shrineDouble'&&n)kwBattleCue(b,'double',ev.i===0,(b.hit?.travel??0)+55,'toilet',n);else if(id==='shrineStrike'&&n)kwBattleCue(b,'flush',ev.i===0,(b.hit?.travel??0)+60,'toilet',n);else if(id==='shrineWard')kwBattleCue(b,'ward',ev.i!==0,0,'toilet');else if(id==='shrineSurvival')kwBattleCue(b,'revive',ev.i!==0,80,'toilet',1);else if(['lightning','fire','poison','frost','shadow','arcane'].includes(id))kwBattleCue(b,'proc',id==='arcane'?ev.i===0:ev.i!==0,(b.hit?.travel??0)+35,id);}
  if(ev){const actor=ev.i===0?profileName():b.o.enemy;
- battleLog(b,actor+' · '+(ev.dodge?hubLabel('Ausgewichen','Dodged','Уклонение'):num(ev.damage)+' '+hubLabel('Schaden','damage','урон')+(ev.crit?' · CRIT':'')),ev.i===0?'outgoing':'incoming');for(const [id,n] of ev.weaponEvents||[])battleLog(b,kwWeaponEffectsLabel(id)+' · '+(id==='holy'?'+'+num(n)+' LP':n?num(n)+' '+hubLabel('Schaden','damage','урона'):hubLabel('Effekt aktiv','Effect active','Эффект активен')),id==='holy'?'healing':id==='arcane'||id==='shrineWard'?'buff':'debuff');}
+ battleLog(b,actor+' · '+(ev.controlled?hubLabel('Aktion verhindert','Action prevented','Действие пропущено'):ev.dodge?hubLabel('Ausgewichen','Dodged','Уклонение'):num(ev.damage)+' '+hubLabel('Schaden','damage','урон')+(ev.crit?' · CRIT':'')),ev.i===0?'outgoing':'incoming');for(const [id,n] of ev.weaponEvents||[])battleLog(b,kwWeaponEffectsLabel(id)+' · '+(id==='holy'?'+'+num(n)+' LP':n?num(n)+' '+hubLabel('Schaden','damage','урона'):hubLabel('Effekt aktiv','Effect active','Эффект активен')),id==='holy'?'healing':id==='arcane'||id==='shrineWard'?'buff':'debuff');}
  if(b.duel.winner!==null){
   clearInterval(timer);timer=null;b.running=false;b.win=b.duel.winner===0;b.warningUntil=0;b.dialogue45={};
   if(b.win)b.e=0;else b.h=0;
