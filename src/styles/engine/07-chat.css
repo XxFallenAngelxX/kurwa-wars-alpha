@@ -15,8 +15,6 @@
  transition:visibility 0s linear .24s; text-shadow:0 1px 2px #000,0 0 3px #000;
 }
 #app .isOpen>.kwChatPanel { visibility:visible; pointer-events:auto; transition-delay:0s; }
-#app #kwChatToggle{position:relative;flex:none;min-width:52px;min-height:38px;padding:2px 4px;line-height:1.15;white-space:nowrap}
-#app .kwChatGlyph{font-size:19px;line-height:16px}
 #app .kwChatUnread{position:absolute;top:-7px;right:-3px;min-width:15px;padding:2px 3px;border-radius:9px;background:#9652b6;color:#fff;font-size:9px}
 #app .kwChatFilters{display:flex;flex-wrap:wrap;gap:2px;flex:none}
 #app .kwChatFilters>button {
@@ -63,12 +61,11 @@
 /* One stable chat entry in the navigation, independent of the current screen. */
 #app>nav{display:flex!important;align-items:stretch;gap:4px;min-width:0;overflow:visible}
 #app>nav .kwNavStrip{display:flex;flex:1 1 auto;min-width:0;gap:4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#9c775366 transparent}
-#app>nav .kwNavStrip>button{flex:1 0 64px;min-width:64px;white-space:normal}
-#app>nav #kwChatToggle{flex:0 0 55px;border-radius:7px}
-#app>nav #kwChatToggle .kwChatUnread{top:1px;right:2px}
+#app>nav .kwNavStrip>button{position:relative;flex:1 0 64px;min-width:64px;white-space:normal}
+#app>nav .kwNavStrip>button .kwChatUnread{top:1px;right:2px}
 #app>#kwChatDock{bottom:var(--kw-chat-bottom,64px);left:0;right:0;width:100%;z-index:4;pointer-events:none}
 #app>#kwChatDock[hidden]{display:none}
 #app>#kwChatDock .kwChatPanel{height:clamp(100px,25dvh,205px);background:linear-gradient(90deg,#140f19ed,#211923e6);border:1px solid #9c7753;border-radius:8px 8px 0 0;visibility:visible;pointer-events:auto}
 #app .kwEncounterActions{grid-template-columns:minmax(0,1fr);flex:none}
 #app .kwEncounterActions>button{min-height:42px}
-@media(max-height:570px){#app>nav .kwNavStrip>button{flex-basis:58px;min-width:58px}#app>nav #kwChatToggle{flex-basis:49px}#app .kwEncounterActions>button{min-height:34px}}
+@media(max-height:570px){#app>nav .kwNavStrip>button{flex-basis:58px;min-width:58px}#app .kwEncounterActions>button{min-height:34px}}

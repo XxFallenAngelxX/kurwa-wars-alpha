@@ -54,7 +54,7 @@ function chat46Draw(){
  el.hidden=hidden||!chat46Expanded;el.classList.toggle('isOpen',chat46Expanded);panel.setAttribute('aria-hidden',String(!chat46Expanded||hidden));panel.inert=!chat46Expanded||hidden;if(!toggle)return;toggle.disabled=hidden;
  toggle.setAttribute('aria-expanded',String(chat46Expanded));let label=chat46Expanded?hubLabel('Chat einklappen','Collapse chat','Свернуть чат'):hubLabel('Chat öffnen','Open chat','Открыть чат');
  toggle.title=label;toggle.setAttribute('aria-label',label+(s.chat46Unread?' · '+s.chat46Unread:''));
- const toggleMarkup='<span class="kwChatGlyph" aria-hidden="true">'+(chat46Expanded?'▾':'☏')+'</span>'+hubLabel('Chat','Chat','Чат')+(s.chat46Unread&&!chat46Expanded?'<b class="kwChatUnread">'+Math.min(99,s.chat46Unread)+'</b>':'');toggle.classList.toggle('active',chat46Expanded);
+ const toggleMarkup='<span aria-hidden="true">▣</span>'+hubLabel('Chat','Chat','Чат')+(s.chat46Unread&&!chat46Expanded?'<b class="kwChatUnread">'+Math.min(99,s.chat46Unread)+'</b>':'');toggle.classList.toggle('active',chat46Expanded);
  if(toggle.innerHTML!==toggleMarkup)toggle.innerHTML=toggleMarkup;
 
  const opts=[['all',hubLabel('Allgemein','General','Общий')],['dialogue',hubLabel('Dialoge','Dialogue','Диалоги')],['combat',hubLabel('Kampf','Combat','Бой')],['loot',hubLabel('Loot','Loot','Добыча')],['system',hubLabel('System','System','Система')],['private',hubLabel('Privat','Private','Личные')]];
