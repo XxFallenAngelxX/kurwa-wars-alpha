@@ -18,10 +18,8 @@ assert.match(chat,/\$\('app'\)\.append\(el\)/);
 assert.ok(!part(chat,'function chat46Open()','const world45BattleLog=').includes("modal').innerHTML"));
 assert.match(chat,/panel\.inert=!chat46Expanded/);
 assert.match(ui,/!kwPatchChatDock\(old\[i\],parts\[i\]\)/);
-assert.match(css,/transform:translateX\(calc\(-100% \+ 39px\)\)/);
+assert.match(css,/#app>#kwChatDock\[hidden\]\{display:none\}/);
 assert.match(css,/visibility:hidden; pointer-events:none/);
 console.log('OK chat dock: filters, ordering, scroll follow, isolated overlay');
 
-assert(css.includes('#app:has(.kwDungeonPager)>#kwChatDock #kwChatToggle{display:none}'));assert(read('src/engine/core/12-milestones-profiles.js').includes('id="kwDungeonChatToggle"'));assert(chat.includes("const pager=$('kwDungeonChatToggle')"));console.log('OK: dungeon pager chat has its own central control');
-
-const combat=read('src/engine/core/06-combat-world-ui.js');assert.match(combat,/class="row kwDungeonPager kwCodexPager"/);assert.match(combat,/class="row kwDungeonPager kwEncounterActions"/);assert.match(combat,/onclick="codexPage--;render\(\)"/);assert.match(combat,/onclick="codexPage\+\+;render\(\)"/);console.log('OK codex and tower actions use isolated inline chat');
+const combat=read('src/engine/core/06-combat-world-ui.js'),render=read('src/engine/core/12-milestones-profiles.js');assert.match(render,/class="kwNavStrip"/);assert.match(render,/id="kwChatToggle"/);assert(!combat.includes('kwDungeonChatToggle')&&!render.includes('kwDungeonChatToggle')&&!chat.includes('kwDungeonChatToggle'));assert.match(css,/overflow-x:auto/);assert.match(ui,/strip.scrollLeft=navLeft/);assert.match(combat,/onclick="codexPage--;render\(\)"/);assert.match(combat,/onclick="codexPage\+\+;render\(\)"/);console.log('OK one fixed navigation chat, horizontal scroll and unobstructed pagers');

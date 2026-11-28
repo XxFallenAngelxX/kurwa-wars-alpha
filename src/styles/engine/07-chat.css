@@ -2,11 +2,11 @@
 #app>#kwChatDock {
  position:absolute; z-index:4; left:0; bottom:104px;
  width:min(96%,420px); display:flex; align-items:flex-end; gap:0;
- transform:translateX(calc(-100% + 39px)); transition:transform .24s ease-out;
+ transform:none;
  pointer-events:none; color:#f4ecd9;
 }
 #app>#kwChatDock[hidden]{display:none}
-#app>#kwChatDock.isOpen{transform:translateX(0)}
+#app>#kwChatDock.isOpen{transform:none}
 #app .kwChatPanel {
  flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;
  height:clamp(108px,26dvh,210px); padding:5px 5px 5px 8px;
@@ -15,13 +15,7 @@
  transition:visibility 0s linear .24s; text-shadow:0 1px 2px #000,0 0 3px #000;
 }
 #app .isOpen>.kwChatPanel { visibility:visible; pointer-events:auto; transition-delay:0s; }
-#app #kwChatToggle {
- position:relative; flex:0 0 39px; width:39px; min-width:0; min-height:38px; padding:3px 1px;
- pointer-events:auto; display:flex; align-items:center; justify-content:center; flex-direction:column;
- gap:0; border:1px solid #9c7753; border-left:0; border-radius:0 7px 7px 0;
- background:linear-gradient(120deg,#2b202bed,#17131cdd); color:#f6d8a1; font-size:9px;
- box-shadow:0 2px 6px #0006; line-height:1.1;
-}
+#app #kwChatToggle{position:relative;flex:none;min-width:52px;min-height:38px;padding:2px 4px;line-height:1.15;white-space:nowrap}
 #app .kwChatGlyph{font-size:19px;line-height:16px}
 #app .kwChatUnread{position:absolute;top:-7px;right:-3px;min-width:15px;padding:2px 3px;border-radius:9px;background:#9652b6;color:#fff;font-size:9px}
 #app .kwChatFilters{display:flex;flex-wrap:wrap;gap:2px;flex:none}
@@ -52,29 +46,8 @@
 @media(max-width:799px) and (max-height:570px){#app>#kwChatDock{bottom:52px}}
 @media(prefers-reduced-motion:reduce){#app>#kwChatDock,#app .kwChatPanel{transition:none}}
 
-/* Chamber action buttons stay free of the collapsed chat toggle. */
-#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(104px + 87px)}
-@media(max-width:799px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(64px + 87px)}}
-@media(max-height:570px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(88px + 74px)}}
-@media(max-width:799px) and (max-height:570px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(52px + 74px)}}
-
-/* Dungeon pager owns its chat control: no floating hit target over either arrow. */
-#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(104px + 42px);transform:translateX(0);width:min(96%,420px)}
-#app:has(.kwDungeonPager)>#kwChatDock #kwChatToggle{display:none}
-#app:has(.kwDungeonPager)>#kwChatDock:not(.isOpen){visibility:hidden}
 #app .kwDungeonPager{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
 #app .kwDungeonPagerCenter{display:flex;justify-content:center;align-items:center;gap:9px;min-width:0}
-#app .kwDungeonPagerCenter button{min-height:32px;padding:4px 12px;font-size:11px;color:#f6d8a1}
-@media(max-width:799px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(64px + 42px)}}
-@media(max-height:570px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(88px + 38px)}}
-@media(max-width:799px) and (max-height:570px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(52px + 38px)}}
-
-/* Keep the chat control outside pagination and fight hit targets. */
-#app .kwCodexPager>button{min-height:34px}
-#app .kwCodexPager .kwDungeonPagerCenter{flex-wrap:wrap;gap:4px 9px}
-#app .kwEncounterActions{grid-template-columns:minmax(0,1fr) auto;gap:6px}
-#app .kwEncounterActions>button{min-height:42px}
-#app .kwEncounterActions #kwDungeonChatToggle{display:block;position:static;width:auto;min-width:64px;min-height:42px;padding:5px 8px;border:1px solid #9c7753;border-radius:7px;font-size:11px;box-shadow:none}
 #app .kwEncounterScene{min-height:0;gap:clamp(4px,1dvh,10px);padding:clamp(6px,1.6dvh,14px);overflow:hidden}
 #app .kwEncounterScene>h3{flex:none;margin:0;font-size:clamp(15px,4.8vw,21px);line-height:1.15;text-align:center}
 #app .kwEncounterScene>img{flex:0 1 auto;min-height:0;width:auto;max-width:82%;max-height:48%;aspect-ratio:1;object-fit:contain;border-radius:9px}
@@ -85,4 +58,17 @@
 #app .kwEncounterStage{font-size:clamp(12px,3.5vw,15px)}
 #app .kwEncounterReward{margin:0;font-weight:700;font-size:clamp(12px,3.5vw,15px)}
 #app .kwEncounterScene .fairyBar{flex:none;width:88%}
-@media(max-height:570px){#app .kwEncounterScene{gap:3px;padding:4px}#app .kwEncounterScene>img{max-height:38%}#app .kwEncounterInfo{gap:3px}#app .kwEncounterActions>button,#app .kwEncounterActions #kwDungeonChatToggle{min-height:34px}}
+@media(max-height:570px){#app .kwEncounterScene{gap:3px;padding:4px}#app .kwEncounterScene>img{max-height:38%}#app .kwEncounterInfo{gap:3px}#app .kwEncounterActions>button{min-height:34px}}
+
+/* One stable chat entry in the navigation, independent of the current screen. */
+#app>nav{display:flex!important;align-items:stretch;gap:4px;min-width:0;overflow:visible}
+#app>nav .kwNavStrip{display:flex;flex:1 1 auto;min-width:0;gap:4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#9c775366 transparent}
+#app>nav .kwNavStrip>button{flex:1 0 64px;min-width:64px;white-space:normal}
+#app>nav #kwChatToggle{flex:0 0 55px;border-radius:7px}
+#app>nav #kwChatToggle .kwChatUnread{top:1px;right:2px}
+#app>#kwChatDock{bottom:var(--kw-chat-bottom,64px);left:0;right:0;width:100%;z-index:4;pointer-events:none}
+#app>#kwChatDock[hidden]{display:none}
+#app>#kwChatDock .kwChatPanel{height:clamp(100px,25dvh,205px);background:linear-gradient(90deg,#140f19ed,#211923e6);border:1px solid #9c7753;border-radius:8px 8px 0 0;visibility:visible;pointer-events:auto}
+#app .kwEncounterActions{grid-template-columns:minmax(0,1fr);flex:none}
+#app .kwEncounterActions>button{min-height:42px}
+@media(max-height:570px){#app>nav .kwNavStrip>button{flex-basis:58px;min-width:58px}#app>nav #kwChatToggle{flex-basis:49px}#app .kwEncounterActions>button{min-height:34px}}
