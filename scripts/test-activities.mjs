@@ -87,6 +87,17 @@ test('pending encounter prevents more rolls',()=>!kwScrapSearch(0)&&s.energy===9
 let b={o:kwActivityState().encounter.enemy,win:true};test('victory pays activity fund once',()=>kwActivityCompleteEncounter(b)&&inventory.scrap===prevScrap+2&&!!b.activityReward&&b.activityLoot.key==='scrap'&&b.activityLoot.qty===2&&activityLogCount===0&&!kwActivityCompleteEncounter(b));
 page='Kristallmine';let premium=s.premium;test('mine encounter holds crystals',()=>kwMineDig(0)&&s.energy===85&&s.premium===premium&&started===2);let lost={o:kwActivityState().encounter.enemy,win:false};test('defeat forfeits crystals',()=>kwActivityCompleteEncounter(lost)&&s.premium===premium);
 capacity=false;page='Schrottplatz';test('full bag preserves encounter',()=>kwScrapSearch(0)&&kwActivityState().encounter.status==='ready'&&started===2);capacity=true;start('activity');test('saved encounter starts once after bag cleared',()=>started===3&&kwActivityState().encounter.status==='fighting'&&!kwActivityEnemy());kwActivityRecoverEncounter();test('reload during fight discards fund',()=>!kwActivityState().encounter);
+page='Schrottplatz';s.level=30;s.energy=100;forceEncounter=false;rng=.99;
+test('default and risk encounter boundaries',()=>{rng=.4499;let yes=originalEncounterRoll(true);rng=.45;return yes&&!originalEncounterRoll(true)&&!originalEncounterRoll(false)});
+test('hotspot rotates and rank grows deterministically',()=>{let prev=a.searches;a.searches=0;let h=kwGatherHotspot(page);a.searches=4;let next=kwGatherHotspot(page);a.searches=12;let rank=kwGatherRank(page);a.searches=prev;return h!==next&&rank===2});
+test('risk opt in adds energy cost',()=>kwGatherMode(page,true)&&kwGatherRisk(page)&&kwGatherCost(page,0)===7);
+rng=0;let scrapBefore=inventory.scrap||0;test('risky scrap yields more but pays extra energy',()=>kwScrapSearch(0)&&s.energy===93&&inventory.scrap===scrapBefore+3);
+test('risk mode isolated per area',()=>!kwGatherRisk('Kristallmine')&&kwGatherMode(page,false)&&kwGatherCost(page,0)===5);
+page='Kristallmine';a.tool=0;s.energy=100;
+test('locked depth excluded from hotspot',()=>kwGatherHotspot(page)===0);
+test('risky mining respects tool gate and extra cost',()=>kwGatherMode(page,true)&&!kwMineDig(2)&&kwGatherCost(page,0)===12&&kwMineDig(0)&&s.energy===88);
+test('gathering UI shows hotspot and strategy',()=>{let html=kwActivityView(page);return html.includes('kwGatherHot')&&html.includes('kwGatherModes')&&html.includes('kwGatherProgress')&&html.includes('45 % Gegnerchance')});
+
 results;
 `;
 const result=runInNewContext(setup+gate+expedition+activity+cases,{URL});
