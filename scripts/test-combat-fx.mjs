@@ -27,3 +27,25 @@ assert(core.includes("kwBattleCue(b,'heal'"));
 assert(read('src/host/browser-ui.js').includes('window.kwCombatFX?.attack(hit)'));
 for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/combat-fx.js')<read(p).indexOf('src/host/browser-ui.js'));
 console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal hit and host integration');
+
+ // Exercise the canvas renderer at both travel and impact time, without a browser.
+ const gradient={addColorStop(){}},calls=new Set();
+ const methods=['beginPath','closePath','ellipse','moveTo','lineTo','stroke','fill','save','restore','translate','rotate','scale','arc','strokeRect','fillRect','clearRect','setTransform','quadraticCurveTo','strokeText','fillText'];
+ const ctx=Object.fromEntries(methods.map(k=>[k,(...args)=>{calls.add(k);assert(args.every(a=>typeof a!=='number'||Number.isFinite(a)),k+' invalid geometry')}]));
+ ctx.createLinearGradient=ctx.createRadialGradient=(...args)=>{assert(args.every(Number.isFinite));return gradient};
+ const bounds=(left,top,width,height)=>({left,top,width,height});
+ const portraits=[{getBoundingClientRect:()=>bounds(25,30,100,100)},{getBoundingClientRect:()=>bounds(195,30,100,100)}];
+ const fighters=portraits.map((portrait,i)=>({classList:i?['kwAura-fire','kwFrame-rage']:['kwAura-poison','kwStatus-frost'],querySelector:()=>portrait}));
+ const arena={dataset:{kwFxEncounter:'1',kwFxSpeed:'1'},classList:{contains:()=>true},getBoundingClientRect:()=>bounds(0,0,320,180),querySelectorAll:s=>s==='.fighter'?fighters:[]};
+ let clock=0,callback=null;
+ const liveWindow={matchMedia:()=>({matches:false,addEventListener(){}}),devicePixelRatio:1};
+ const canvas={style:{},setAttribute(){},getContext:()=>ctx};
+ const liveDocument={hidden:false,addEventListener(){},querySelector:s=>s.includes('.arena')?arena:null,createElement:()=>canvas,body:{appendChild(){}},documentElement:{classList:{add(){}}}};
+ runInNewContext(source,{window:liveWindow,document:liveDocument,performance:{now:()=>clock},requestAnimationFrame:fn=>{callback=fn;return 1},cancelAnimationFrame:()=>{callback=null}});
+ const live=liveWindow.kwCombatFX;
+ function step(time){clock=time;const fn=callback;callback=null;assert(fn);fn(clock)}
+ for(const g of groups){for(let i=0;i<5;i++){live.attack({...g,player:true,damage:50,crit:i===1,finisher:i===2,travel:100,encounter:1,aura:'lightning'});step(clock+50);step(clock+90);step(clock+450)}}
+ for(const element of ['poison','fire','frost','lightning','holy','shadow','arcane']){live.cue({kind:'proc',player:false,element,encounter:1});step(clock+80);step(clock+400)}
+ assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
+ live.clear();
+ console.log('OK: all 23 attack profiles and elemental cues render with finite geometry');

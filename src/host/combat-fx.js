@@ -5,8 +5,10 @@
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const limit=24, maxAge=850;
  let canvas=null,ctx=null,frame=0,queue=[],bars=[],encounter=null,last=null,sequence=0;
+ const rotations=new Map();
  const profiles={blade:['crescent','cross','vertical','spin','rake'],heavy:['crush','quake','star','hammer'],rubber:['bounce','whip','pop'],projectile:['tracer','comet','burst','fan'],energy:['beam','pulse','plasma'],arcane:['orb','spiral','rune','rift']};
- function profile(hit,serial=0){const group=hit.sound==='arcane'?'arcane':hit.sound==='energy'?'energy':hit.ranged?'projectile':hit.sound==='rubber'?'rubber':hit.sound==='metal'?'blade':'heavy';const variants=profiles[group];const index=((Math.floor(Number(serial)||0)%variants.length)+variants.length)%variants.length;return variants[index]}
+ function profileGroup(hit){return hit.sound==='arcane'?'arcane':hit.sound==='energy'?'energy':hit.ranged?'projectile':hit.sound==='rubber'?'rubber':hit.sound==='metal'?'blade':'heavy'}
+ function profile(hit,serial=0){const variants=profiles[profileGroup(hit)];const index=((Math.floor(Number(serial)||0)%variants.length)+variants.length)%variants.length;return variants[index]}
  function random(seed){const x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const lerp=(a,b,t)=>a+(b-a)*t;
@@ -22,7 +24,7 @@
  function clear(){queue=[];bars=[];last=null;if(frame)cancelAnimationFrame(frame);frame=0;if(canvas){canvas.hidden=true;ctx?.clearRect(0,0,canvas.width,canvas.height)}}
  function schedule(){if(!frame&&ensure())frame=requestAnimationFrame(draw)}
  function push(ev){if(blocked())return;queue.push(ev);if(queue.length>limit)queue.splice(0,queue.length-limit);schedule()}
- function attack(hit){if(!hit||(!hit.damage&&!hit.dodge))return;const t=timing(hit);push({...hit,kind:'attack',at:performance.now(),...t,variant:profile(hit,sequence++),seed:sequence})}
+ function attack(hit){if(!hit||(!hit.damage&&!hit.dodge))return;const t=timing(hit),key=String(!!hit.player)+':'+profileGroup(hit),serial=rotations.get(key)||0;rotations.set(key,serial+1);push({...hit,kind:'attack',at:performance.now(),...t,variant:profile(hit,serial),seed:++sequence})}
  function cue(ev){if(!ev||!['heal','counter','proc','phase','dot'].includes(ev.kind))return;push({...ev,at:performance.now()+clamp(Number(ev.delay)||0,0,250),travel:0,impact:ev.fast?125:ev.kind==='phase'?520:360})}
  function sync(){
   const a=arena();if(!a||blocked()){clear();encounter=null;return}
@@ -86,7 +88,8 @@
     const tail=r*(v==='beam'?1.55:.8);for(let i=3;i>=0;i--){const q=clamp(p-i*.055,0,1),tx=lerp(a.cx,b.cx,q),ty=lerp(a.cy,b.cy,q)-Math.sin(Math.PI*q)*r*.12;glow(tx,ty,r*(.24-i*.035),color,.46-i*.07)}
     if(v==='beam'||v==='plasma'){line(x-dir*tail,y,x,y,color,4.5,.82);line(x-dir*tail*.7,y,x,y,'#fff4dc',1.4,.92)}
     else if(v==='spiral'||v==='rift'||v==='rune'){glyph(x,y,r*.32,color,.84,p*7*dir);if(v==='rift')bolt(x-dir*tail,y,x,y,color,.75,seed)}
-    else if(v==='fan'||v==='burst'){for(let i=-1;i<=1;i++)line(x-dir*tail,y+i*r*.15,x,y+i*r*.08,color,1.8,.9)}
+    else if(v==='fan'||v==='burst'){for(let i=-1;i<=1;i++)line(x-dir*tail,y+i*r*(v==='fan'?.28:.10),x,y+i*r*.08,color,1.8,.9)}
+    else if(v==='comet'){for(let i=1;i<=4;i++)glow(x-dir*tail*i/5,y+Math.sin(i*.8+p*5)*r*.09,r*(.2-i*.026),color,.65-i*.11);glow(x,y,r*.20,'#fff4dc',.9)}
     else{line(x-dir*tail,y,x,y,color,2.8,.9);diamond(x,y,r*.12,'#fff4dc',.9,Math.PI/2);if(v==='orb'||v==='pulse')ring(x,y,r*.24,color,1.4,.9)}
    }else{
     slash(x,y,r*(v==='spin'?1:.83),angle+(v==='vertical'?Math.PI/2:0),color,fade*.96,p,v==='vertical'?.38:.56);
@@ -109,9 +112,11 @@
    if(v==='bounce'||v==='pop'){ring(x,y,r*(.18+ease(p)*.8),color,2,f*.82);ring(x,y,r*(.13+ease(p)*.47),'#fff1c0',1,f*.7)}
   }else if(['beam','plasma','rift','spiral','rune','orb','pulse'].includes(v)){
    if(v==='beam'||v==='plasma'||v==='rift')bolt(x-dir*r*.85,y-r*.26,x+dir*r*.35,y+r*.22,color,f*.85,seed,2);
+   else if(v==='pulse'){ring(x,y,r*(.3+ease(p)*1.2),color,3,f*.8);ring(x,y,r*(.15+ease(p)*.6),'#e2fbff',1.4,f*.8)}
+   else if(v==='orb')glow(x,y,r*(.45+p*.7),color,f*.6);
    else glyph(x,y,r*(.4+ease(p)*.68),color,f*.83,p*3);
    if(v==='spiral'||v==='plasma')slash(x,y,r*.72,-angle+p*2,color,f*.72,p);
-  }else{burst(x,y,r*.82,color,p,angle,v==='fan'?7:5)}
+  }else{burst(x,y,r*.82,color,p,angle,v==='fan'?7:5);if(v==='comet')slash(x,y,r*.9,angle,color,f*.7,p);if(v==='tracer')line(x-dir*r*.6,y,x+dir*r*.4,y,'#fff4dc',1.4,f*.85)}
   ring(x,y,r*(.28+ease(p)*(major?1.55:.95)),major?gold:color,major?2.2:1.1,f*.62);
   if(major){ring(x,y,r*(.24+ease(p)*.91),'#fff0bf',1.2,f*.75);burst(x,y,r*1.04,gold,p,angle,8)}
   const shape=e.aura==='frost'?'shard':e.aura==='fire'||e.aura==='poison'?'ember':e.aura==='holy'||e.aura==='shadow'?'mote':'spark';

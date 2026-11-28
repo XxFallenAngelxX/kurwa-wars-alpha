@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/test-virtual-players.mjs
       - run: node scripts/test-combat-stats.mjs
       - run: node scripts/test-combat-fx.mjs
+      - run: node scripts/test-loot-reveal.mjs
       - run: node scripts/test-dungeons.mjs
       - run: node scripts/test-codex-speed.mjs
       - run: node scripts/test-chat-dock.mjs
