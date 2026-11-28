@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "groups": {
+    "arcane": [
+      "assets/audio/production/magic/magic-spell-cast.ogg"
+    ],
+    "ice": [
+      "assets/audio/production/magic/ice-spell-freeze.ogg"
+    ],
+    "heal": [
+      "assets/audio/production/magic/healing-spell.ogg"
+    ],
+    "regen": [
+      "assets/audio/production/magic/healing-spell.ogg"
+    ],
+    "recoup": [
+      "assets/audio/production/magic/magic-shimmer-swell.ogg"
+    ],
+    "ward": [
+      "assets/audio/production/magic/magic-shield.ogg"
+    ],
+    "curse": [
+      "assets/audio/production/magic/dark-magic-curse.ogg"
+    ],
+    "holy": [
+      "assets/audio/production/magic/holy-light-spell.ogg"
+    ],
+    "revive": [
+      "assets/audio/production/magic/summoning-spell.ogg",
+      "assets/audio/production/magic/magical-transformation.ogg"
+    ],
+    "leech": [
+      "assets/audio/production/magic/magic-vortex-swirl.ogg"
+    ],
+    "time": [
+      "assets/audio/production/magic/magic-vortex-swirl.ogg",
+      "assets/audio/production/magic/teleport-out.ogg"
+    ],
+    "phase": [
+      "assets/audio/production/magic/teleport-out.ogg",
+      "assets/audio/production/magic/teleport-in-arrival.ogg"
+    ],
+    "silence": [
+      "assets/audio/production/magic/magic-vanish-disappear.ogg"
+    ],
+    "cleanse": [
+      "assets/audio/production/magic/holy-light-spell.ogg"
+    ],
+    "shrineMagic": [
+      "assets/audio/production/magic/magic-spell-cast.ogg"
+    ],
+    "shrineEnchant": [
+      "assets/audio/production/magic/magic-wand-sparkle.ogg"
+    ],
+    "shrineEpic": [
+      "assets/audio/production/magic/magical-transformation.ogg"
+    ],
+    "fusionStart": [
+      "assets/audio/production/magic/magic-vortex-swirl.ogg"
+    ],
+    "fusionCollect": [
+      "assets/audio/production/magic/magical-transformation.ogg"
+    ],
+    "portalOpen": [
+      "assets/audio/production/magic/magic-portal-open.ogg"
+    ],
+    "portalClose": [
+      "assets/audio/production/magic/magic-portal-close.ogg"
+    ],
+    "loot3": [
+      "assets/audio/production/magic/twinkle-star-sparkle.ogg"
+    ],
+    "loot4": [
+      "assets/audio/production/magic/sparkle-burst.ogg"
+    ],
+    "loot5": [
+      "assets/audio/production/magic/magical-transformation.ogg"
+    ],
+    "gem": [
+      "assets/audio/production/magic/twinkle-star-sparkle.ogg"
+    ],
+    "magicHum": [
+      "assets/audio/production/magic/magic-portal-hum.ogg"
+    ]
+  },
+  "sources": {
+    "magic": "2f79f9651246a2c06c96b6593cb74f28330426b730db71060fe11badf0cfb460"
+  }
+}
