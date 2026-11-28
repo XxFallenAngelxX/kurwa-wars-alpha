@@ -25,6 +25,11 @@ jobs:
         run: |
           python -m pip install requests beautifulsoup4
           python scripts/import-production-audio.py --download
+      - name: Normalize and verify portrait artwork
+        run: |
+          python -m pip install Pillow==11.3.0
+          python scripts/normalize-portraits.py --write
+          python scripts/normalize-portraits.py --check
       - run: node scripts/test-production-audio.mjs
       - run: node scripts/test-activities.mjs
       - run: node scripts/test-virtual-players.mjs
@@ -51,7 +56,7 @@ jobs:
       - run: npm run check
       - name: Commit generated build on current branch
         run: |
-          git add generated/engine-template.js generated/sw-version.js
+          git add generated/engine-template.js generated/sw-version.js assets/portraits src/host/asset-loader.js
           if [ -f assets/audio/production/manifest.json ]; then git add assets/audio/production; fi
           if [ "$GITHUB_REF_NAME" = 'fix/kurvflict-branding' ]; then
             git add assets/branding/kurvflict-loading.webp assets/raw/images/7f9218e42db9bb1204b1.webp assets/icons/icon-192.png assets/icons/icon-512.png assets/packs/assets-2.js src/host/asset-loader.js

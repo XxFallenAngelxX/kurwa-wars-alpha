@@ -73,8 +73,11 @@ function kwKickPacks(){
  }
 }
 // Direct image URLs: no Base64 parsing, Blob retention or whole-pack download.
+// Generated portrait derivatives preserve the original packed artwork.
+const kwPortraitVersions={};
 function kwDirectAsset(key){
  if(!Object.hasOwn(kwAssetPackIndex,key)||!/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))return null;
+ if(Object.hasOwn(kwPortraitVersions,key))return new URL('./assets/portraits/'+encodeURIComponent(key)+'.webp?v='+kwPortraitVersions[key],document.baseURI).href;
  return new URL('./assets/raw/images/'+encodeURIComponent(key)+'?v='+kwPackVersions[kwAssetPackIndex[key]],document.baseURI).href;
 }
 function kwResolveAssets(text){
