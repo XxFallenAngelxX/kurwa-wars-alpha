@@ -303,3 +303,12 @@ html.kwCombatFxOn #app .arena img.combatProjectile{display:none}
 #app .arena[data-kw-fx-speed="3"] .hit{animation-duration:150ms}
 #app .arena[data-kw-fx-speed="3"] .fightart.struck{animation-duration:95ms}
 @media(prefers-reduced-motion:reduce){#kwCombatFxCanvas{display:none!important}}
+
+/* Impact hierarchy: portrait-local motion only; no full-screen shaking. */
+#app .arena .fightart.kwFxDodged:not(.fallen){animation:kwFxEvade 185ms ease-out calc(var(--attack-travel,0ms) - var(--attack-elapsed,0ms))}
+#app .arena .fightart.criticalStrike.struck:not(.fallen){animation:kwFxCriticalRecoil 220ms cubic-bezier(.15,.7,.4,1) calc(var(--attack-travel,0ms) - var(--attack-elapsed,0ms))}
+#app .arena[data-kw-fx-speed="3"] .fightart.criticalStrike.struck:not(.fallen){animation-duration:105ms}
+#app .arena .hit.crit{font-size:clamp(19px,6vw,35px);letter-spacing:-.04em;text-shadow:0 2px 2px #160b0d,0 0 8px #ff7b27}
+@keyframes kwFxEvade{0%,100%{transform:translateX(0)}35%{transform:translateX(-7px) scale(.97)}65%{transform:translateX(3px)}}
+@keyframes kwFxCriticalRecoil{0%,100%{transform:translateX(0) scale(1)}18%{transform:translateX(5px) scale(1.045)}42%{transform:translateX(-3px) scale(.985)}}
+@media(prefers-reduced-motion:reduce){#app .arena .fightart.kwFxDodged,#app .arena .fightart.criticalStrike.struck{animation:none}}

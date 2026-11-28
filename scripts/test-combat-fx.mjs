@@ -11,6 +11,10 @@ assert.equal(fx.timing({travel:900}).travel,250);
 assert.equal(fx.timing({fast:true,crit:true}).impact,120);
 assert(fx.timing({crit:true}).impact>fx.timing({}).impact);
 assert(fx.timing({finisher:true}).impact>fx.timing({crit:true}).impact);
+const groups=[{sound:'metal'},{sound:'blunt'},{sound:'rubber'},{sound:'projectile',ranged:true},{sound:'energy'},{sound:'arcane'}];
+const variants=new Set();
+for(const g of groups){const local=new Set(Array.from({length:20},(_,i)=>fx.profile(g,i)));assert(local.size>=3);for(const v of local)variants.add(v)}
+assert.equal(variants.size,23);assert.equal(fx.profile({sound:'metal'},0),'crescent');assert.notEqual(fx.profile({sound:'metal'},0),fx.profile({sound:'metal'},1));
 fx.clear();fx.sync();
 const core=read('src/engine/core/06-combat-world-ui.js');
 assert(core.includes("parent.kwCombatFX?.clear()"));
