@@ -33,8 +33,10 @@ const AudioGame = (()=>{
   if(!enabled('sfx'))return;
   const delay=travel/1000;
   // Layer the supplied samples over the existing attack synth; never delay combat.
-  forgePlay(sound==='projectile'?'launch':sound==='arcane'?'arcane':sound==='energy'?'energy':crit?'heavySwing':'swing',0,fast?.10:.17);
-  if(!dodge)forgePlay(sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='arcane'?'arcane':sound==='energy'?'energy':'blunt',delay,fast?.13:.24);
+  const cast=sound==='projectile'?'launch':sound==='arcane'?'arcane':sound==='energy'?'energy':crit?'heavySwing':'swing';
+  const playedCast=forgePlay(cast,0,fast?.10:.17);
+  const impact=sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='rubber'?'rubber':sound==='arcane'?'arcane':sound==='energy'?'energy':crit||finisher?'heavyImpact':'blunt';
+  const playedImpact=!dodge&&!(playedCast&&cast===impact)&&forgePlay(impact,delay,fast?.13:.24);
   const wind=ctx.createBufferSource(),band=ctx.createBiquadFilter(),sweep=ctx.createGain();
   const t=ctx.currentTime,end=t+Math.max(.02,delay);
   wind.buffer=noise;
@@ -43,7 +45,7 @@ const AudioGame = (()=>{
   band.frequency.setValueAtTime(sound==='projectile'?3600:450,t);
   band.frequency.exponentialRampToValueAtTime(sound==='projectile'?550:2400,end);
   sweep.gain.setValueAtTime(.001,t);
-  sweep.gain.linearRampToValueAtTime(.28,t+(end-t)*.42);
+  sweep.gain.linearRampToValueAtTime(playedCast?.08:.28,t+(end-t)*.42);
   sweep.gain.exponentialRampToValueAtTime(.001,end);
   wind.connect(band).connect(sweep).connect(fxGain);
   wind.start(t);
@@ -59,9 +61,9 @@ const AudioGame = (()=>{
   if(dodge){hiss(.06,.095,4400,delay);return}
 
   // A short transient and a lower thump make the impact audible over the music.
-  hiss(crit ? .11 : .065,crit ? .32 : .22,sound==='metal'?4500:2200,delay);
+  hiss(crit ? .11 : .065,(crit ? .32 : .22)*(playedImpact?.35:1),sound==='metal'?4500:2200,delay);
   const variation=.94+Math.random()*.12; // Presentation-only timbre variation.
-  tone((crit?155:185)*variation,crit ? .19 : .12,crit ? .38 : .26,'triangle',delay,crit?41:65);
+  tone((crit?155:185)*variation,crit ? .19 : .12,(crit ? .38 : .26)*(playedImpact?.45:1),'triangle',delay,crit?41:65);
   if(crit||finisher){tone(92*variation,fast?.08:.16,.17,'sine',delay,35);hiss(.045,.14,5600,delay+.012)}
   if(sound==='metal'){
    tone(980,.16,.15,'triangle',delay,730);
@@ -79,7 +81,7 @@ const AudioGame = (()=>{
  // Original procedural spell sound bank: layered tonal glints, sweeps and filtered noise.
  const lastCue=new Map();let cueWindow=0,cueCount=0,cueSerial=0;
  function magicProfile(kind,element){
-  if(kind==='epic')return ({epicEcho:'time',epicReactor:'fire',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse'})[element]||'arcane';
+  if(kind==='epic')return ({epicEcho:'time',epicReactor:'reactor',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse'})[element]||'arcane';
   if(kind==='proc'||kind==='dot')return ({fire:'fire',poison:'poison',frost:'ice',lightning:'lightning',holy:'holy',shadow:'curse',arcane:'arcane',bleed:'bleed'})[element]||'arcane';
   return kind;
  }
@@ -89,8 +91,8 @@ const AudioGame = (()=>{
   if(now-cueWindow>.18){cueWindow=now;cueCount=0}
   if(now-(lastCue.get(key)??-10)<(fast?.13:.09)||cueCount>=(fast?3:5))return;
   lastCue.set(key,now);cueCount++;
-  forgePlay(key,t,fast?.12:.22);
-  const d=fast?.62:1,v=fast?.68:1,pitch=1+((++cueSerial%5)-2)*.026;
+  const sampled=forgePlay(key,t,fast?.12:.22);
+  const d=fast?.62:1,v=(fast?.68:1)*(sampled?.28:1),pitch=1+((++cueSerial%5)-2)*.026;
   const note=(a,b,len,gain,type='sine',offset=0)=>tone(a*pitch,len*d,gain*v,type,t+offset*d,b*pitch);
   const air=(len,gain,filter,offset=0)=>hiss(Math.min(.33,len*d),gain*v,filter,t+offset*d);
   const chord=(notes,step=.045,vol=.06)=>notes.forEach((n,i)=>note(n,n*.99,.19,vol,'sine',i*step));
@@ -110,7 +112,7 @@ const AudioGame = (()=>{
    case'silence':note(780,60,.17,.07,'triangle');air(.12,.05,550);break;
    case'curse':note(165,90,.30,.07,'triangle');note(233,151,.25,.045,'sine',.04);air(.18,.06,1150);break;
    case'poison':note(320,175,.17,.05,'sine');note(210,390,.12,.04,'sine',.07);air(.14,.055,800);break;
-   case'fire':air(.25,.15,2500);note(130,42,.23,.12,'triangle');note(440,170,.12,.06,'triangle',.04);break;
+   case'reactor':case'fire':air(.25,.15,2500);note(130,42,.23,.12,'triangle');note(440,170,.12,.06,'triangle',.04);break;
    case'lightning':air(.10,.12,7600);note(1550,140,.13,.12,'triangle');note(880,220,.075,.06,'triangle',.05);break;
    case'phase':note(180,890,.20,.08,'sine');note(790,230,.18,.06,'triangle',.04);air(.14,.06,3200);break;
    case'arcane':note(330,940,.22,.075,'sine');note(660,1320,.16,.055,'triangle',.045);chord([440,659],.06,.035);break;
@@ -140,23 +142,24 @@ const AudioGame = (()=>{
    }
   }
  }
- const forgeDecoded=new Map(),forgePending=new Map(),forgeLast=new Map();let forgeActive=0;
+ const forgeDecoded=new Map(),forgePending=new Map(),forgeLast=new Map(),forgeFailed=new Map(),forgeTimes=new Map();let forgeActive=0;
  function forgeDecode(path){
-  if(!ctx||forgeDecoded.has(path)||forgePending.has(path))return;
-  const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=40)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>{}).finally(()=>forgePending.delete(path));forgePending.set(path,job);
+  if(!ctx||forgeDecoded.has(path)||forgePending.has(path)||forgePending.size>=8||Date.now()-(forgeFailed.get(path)||0)<30000)return;
+  const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=64)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>forgeFailed.set(path,Date.now())).finally(()=>forgePending.delete(path));forgePending.set(path,job);
  }
- function forgeWarm(){if(!ctx)return;for(const k of ['swing','heavySwing','metal','blunt','arcane','heal','ice','lightning','fire','ward','counter','safe','shrineFlush','shrineBubbles','shrineMagic']){const p=window.kwForgeAssets?.soundFiles(k)?.[0];if(p)forgeDecode(p)}}
+ function forgeWarm(){if(!ctx)return;for(const k of ['click','open','close','nav','metal','blunt','arcane','heal','ice','lightning','fire','ward','counter','safe','shrineFlush','shrineBubbles','shrineMagic','revive']){const p=window.kwForgeAssets?.audioFiles(k)?.[0];if(p)forgeDecode(p)}}
  function forgePlay(key,delay=0,volume=.22){
   if(!enabled('sfx')||forgeActive>=8)return false;
-  const paths=window.kwForgeAssets?.soundFiles(key)||[];if(!paths.length)return false;
-  const ready=paths.filter(p=>forgeDecoded.has(p)),choices=ready.filter(p=>p!==forgeLast.get(key));
+  const paths=window.kwForgeAssets?.audioFiles(key)||[];if(!paths.length)return false;
+  const allReady=paths.filter(p=>forgeDecoded.has(p)),preferred=allReady.filter(p=>p.startsWith('assets/audio/extended/')),ready=preferred.length?preferred:allReady,choices=ready.filter(p=>p!==forgeLast.get(key));
   const pool=choices.length?choices:ready;const next=paths.find(p=>!forgeDecoded.has(p)&&!forgePending.has(p));if(next&&forgePending.size<8)forgeDecode(next);
   if(!pool.length)return false;
+  const now=ctx.currentTime+Math.max(0,delay),last=forgeTimes.get(key)??-10;if(Math.abs(now-last)<.045)return true;forgeTimes.set(key,now);
   const path=pool[Math.floor(Math.random()*pool.length)],buffer=forgeDecoded.get(path),src=ctx.createBufferSource(),g=ctx.createGain();forgeLast.set(key,path);
-  src.buffer=buffer;src.playbackRate.value=.95+Math.random()*.10;g.gain.value=volume;src.connect(g);g.connect(fxGain);forgeActive++;src.onended=()=>{forgeActive--;src.disconnect();g.disconnect()};src.start(ctx.currentTime+Math.max(0,delay));return true;
+  src.buffer=buffer;src.playbackRate.value=.95+Math.random()*.10;const duration=Math.min(buffer.duration/src.playbackRate.value,volume<=.13?.38:1.65);g.gain.setValueAtTime(volume,now);g.gain.setValueAtTime(volume,now+Math.max(0,duration-.055));g.gain.linearRampToValueAtTime(0,now+duration);src.connect(g);g.connect(fxGain);forgeActive++;src.onended=()=>{forgeActive--;src.disconnect();g.disconnect()};src.start(now);src.stop(now+duration+.005);return true;
  }
- function fx(k){if(!enabled('sfx'))return;if(k==='shrineFlush')forgePlay('shrineBubbles',.16,.20);const sampled=forgePlay(k,0,/^(click|nav|toggle|confirm|cancel|open|close)$/.test(k)?.16:.23);if(sampled&&!k.startsWith('shrine'))return;if(k==='safe'){tone(145,.14,.11,'triangle',0,70);hiss(.08,.09,1900,.10);tone(490,.18,.06,'sine',.14,740);return}if(/^shrine(?:Open|Return|Locked|Offer|Flush|Collect|Magic|Enchant|Epic)$/.test(k)){shrineSound(k);return}if(!sampleFx(k))syntheticFx(k)}
- function syntheticFx(k){if(!enabled('sfx'))return;switch(k){case'click':tone(190,.045,.055,'triangle',0,110);hiss(.025,.025,1800);break;case'nav':tone(150,.075,.07,'sine',0,240);tone(300,.045,.025,'triangle',.025,180);break;case'toggle':tone(220,.06,.065,'triangle',0,330);break;case'confirm':melody([48,55,60],.055,.08,'triangle');break;case'cancel':tone(240,.09,.07,'triangle',0,100);break;case'hit':hiss(.075,.12,1700);tone(175,.11,.15,'triangle',0,65);tone(510,.045,.04,'sine',.015,200);break;case'enemyHit':hiss(.13,.14,650);tone(95,.12,.18,'sine',0,42);break;case'crit':hiss(.15,.17,4200);tone(65,.23,.13,'sine',0,34);tone(230,.20,.18,'sawtooth',0,75);tone(800,.12,.09,'triangle',.02,460);break;case'heal':melody([72,76,79],.045,.045,'sine');break;case'counter':tone(390,.075,.09,'triangle',0,160);break;case'fight':melody([45,45,52,57],.12,.16,'triangle');break;case'win':melody([60,64,67,72],.105,.15);break;case'lose':melody([57,53,48,43],.16,.15);break;case'cash':hiss(.045,.045,4800);melody([48,55,60],.055,.065,'triangle');break;case'equip':tone(270,.12,.14,'triangle',0,420);tone(640,.12,.08,'sine',.05);break;case'upgrade':melody([60,67,72],.085);break;case'build':hiss(.1,.13,900);tone(105,.12,.13,'triangle');tone(150,.12,.1,'triangle',.14);break;case'key':melody([72,76,79,84],.075,.13);break;case'gem':melody([81,85,88],.08,.10,'sine');break;case'loot0':case'loot1':melody([69,74],.075,.10);break;case'loot2':melody([67,71,74],.09,.12);break;case'loot3':melody([65,69,72,77],.12,.14);break;case'loot5':melody([48,55,60,64,67,72,79],.105,.13,'triangle');melody([60,64,67,72,76,84],.13,.08,'sine');break;case'loot4':for(let i=0;i<3;i++)melody([[60,64,67,72,76],[67,71,74,79,84],[72,76,79,84,88]][i],.12,.08,'sine');break;case'level':tone(85,.17,.12,'sine',0,45);hiss(.065,.035,1600);tone(330,.12,.045,'triangle',.07,220);break;case'badge':melody([72,76,79,83],.11,.10);break;case'travel':tone(170,.25,.13,'triangle',0,250);hiss(.15,.08,1800,.12);break;case'refill':tone(300,.2,.12,'sine',0,680);break;case'shrine':tone(180,.4,.12,'sine',0,45);hiss(.38,.10,600);melody([48,55,60,67],.12,.07);break;case'reroll':hiss(.2,.11,3600);melody([60,65,71],.07,.12);break;}}
+ function fx(k){if(!enabled('sfx'))return;if(k==='shrineFlush')forgePlay('shrineBubbles',.16,.20);const sampled=forgePlay(k,0,/^(click|nav|toggle|confirm|cancel|open|close)$/.test(k)?.16:.23);if(sampled&&!k.startsWith('shrine'))return;if(sampled&&['shrineOpen','shrineReturn','shrineLocked','shrineMagic','shrineEnchant','shrineEpic'].includes(k))return;if(k==='npc'){tone(340,.09,.035,'sine',0,460);return}if(k==='mining'){hiss(.06,.10,2500);tone(180,.10,.10,'triangle',0,70);return}if(k==='portalOpen'||k==='portalClose'){tone(k==='portalOpen'?220:680,.25,.08,'sine',0,k==='portalOpen'?680:220);return}if(k==='safe'){tone(145,.14,.11,'triangle',0,70);hiss(.08,.09,1900,.10);tone(490,.18,.06,'sine',.14,740);return}if(/^shrine(?:Open|Return|Locked|Offer|Flush|Collect|Magic|Enchant|Epic)$/.test(k)){shrineSound(k);return}if(!sampleFx(k))syntheticFx(k)}
+ function syntheticFx(k){if(!enabled('sfx'))return;switch(k){case'open':case'close':tone(k==='open'?230:400,.1,.06,'triangle',0,k==='open'?400:230);break;case'click':tone(190,.045,.055,'triangle',0,110);hiss(.025,.025,1800);break;case'nav':tone(150,.075,.07,'sine',0,240);tone(300,.045,.025,'triangle',.025,180);break;case'toggle':tone(220,.06,.065,'triangle',0,330);break;case'confirm':melody([48,55,60],.055,.08,'triangle');break;case'cancel':tone(240,.09,.07,'triangle',0,100);break;case'hit':hiss(.075,.12,1700);tone(175,.11,.15,'triangle',0,65);tone(510,.045,.04,'sine',.015,200);break;case'enemyHit':hiss(.13,.14,650);tone(95,.12,.18,'sine',0,42);break;case'crit':hiss(.15,.17,4200);tone(65,.23,.13,'sine',0,34);tone(230,.20,.18,'sawtooth',0,75);tone(800,.12,.09,'triangle',.02,460);break;case'heal':melody([72,76,79],.045,.045,'sine');break;case'counter':tone(390,.075,.09,'triangle',0,160);break;case'fight':melody([45,45,52,57],.12,.16,'triangle');break;case'win':melody([60,64,67,72],.105,.15);break;case'lose':melody([57,53,48,43],.16,.15);break;case'cash':hiss(.045,.045,4800);melody([48,55,60],.055,.065,'triangle');break;case'equip':tone(270,.12,.14,'triangle',0,420);tone(640,.12,.08,'sine',.05);break;case'upgrade':melody([60,67,72],.085);break;case'build':hiss(.1,.13,900);tone(105,.12,.13,'triangle');tone(150,.12,.1,'triangle',.14);break;case'key':melody([72,76,79,84],.075,.13);break;case'gem':melody([81,85,88],.08,.10,'sine');break;case'loot0':case'loot1':melody([69,74],.075,.10);break;case'loot2':melody([67,71,74],.09,.12);break;case'loot3':melody([65,69,72,77],.12,.14);break;case'loot5':melody([48,55,60,64,67,72,79],.105,.13,'triangle');melody([60,64,67,72,76,84],.13,.08,'sine');break;case'loot4':for(let i=0;i<3;i++)melody([[60,64,67,72,76],[67,71,74,79,84],[72,76,79,84,88]][i],.12,.08,'sine');break;case'level':tone(85,.17,.12,'sine',0,45);hiss(.065,.035,1600);tone(330,.12,.045,'triangle',.07,220);break;case'badge':melody([72,76,79,83],.11,.10);break;case'travel':tone(170,.25,.13,'triangle',0,250);hiss(.15,.08,1800,.12);break;case'refill':tone(300,.2,.12,'sine',0,680);break;case'shrine':tone(180,.4,.12,'sine',0,45);hiss(.38,.10,600);melody([48,55,60,67],.12,.07);break;case'reroll':hiss(.2,.11,3600);melody([60,65,71],.07,.12);break;}}
  function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;}}
  function stopVoice(){voiceSerial++;if(levelClip){levelClip.onended=null;levelClip.onerror=null;levelClip.pause();levelClip=null;}if(levelSpeech){levelSpeech.onend=null;levelSpeech.onerror=null;levelSpeech=null;try{speech?.cancel()}catch(e){}}clearTimeout(voiceTimer);clearTimeout(subtitleTimer);if(voiceSource){let old=voiceSource;voiceSource=null;try{old.onended=null;old.stop()}catch(e){}}activeKey=null;talking=false;subtitle(null);apply()}
  function voiceMode(mode){cfg.voiceMode=mode==='text'?'text':'cartoon';persist();stopVoice();}

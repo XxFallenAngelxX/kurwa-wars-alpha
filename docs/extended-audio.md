@@ -1,0 +1,2 @@
+# Extended SFX bank
+Uses CC0 Kenney Impact and Sci-Fi Sounds and Qvantor / Chisper Magic Sound Effects. Install the complete asset overlay in the repository root. The separate assets/audio/extended/manifest.json is optional; missing assets fall back to Forge, existing SFX or synthesis. OGG mono 32 kHz, shortened one-shots, no WAV duplicates. Run npm run build, npm run check and node scripts/test-extended-audio.mjs after installing assets. The previous Forge parallax bank remains independent.

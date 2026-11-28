@@ -6,5 +6,5 @@ for(const [kind,element] of [['counter',''],['leech',''],['revive',''],['double'
  ctx.currentTime+=1;const n=calls.length;scope.combatCue({kind,element,delay:100});assert(calls.length>n,kind+' '+element);assert(calls.slice(n).flat().filter(x=>typeof x==='number').every(Number.isFinite));
 }
 const n=calls.length;scope.combatCue({kind:'epic',element:'epicSanctuary'});assert.equal(calls.length,n);
-assert.notEqual(scope.magicProfile('epic','epicFreeze'),scope.magicProfile('epic','epicCurse'));
+assert.notEqual(scope.magicProfile('epic','epicFreeze'),scope.magicProfile('epic','epicCurse'));assert.equal(scope.magicProfile('epic','epicReactor'),'reactor');
 console.log('OK: layered spell audio profiles, finite envelopes and repeat suppression');
