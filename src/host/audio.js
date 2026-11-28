@@ -59,7 +59,9 @@ const AudioGame = (()=>{
    return
   }
   const impact=sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='rubber'?'rubber':crit||finisher?'heavyImpact':'blunt';
-  combatSample(impact,delay,fast,crit||finisher?1.10:1);
+  const played=combatSample(impact,delay,fast,crit||finisher?1.10:1);
+  // Use existing physical material samples while optional high-quality samples load.
+  if(!played)mechanicalSample(sound==='metal'?'metal':sound==='rubber'?'soft':'stone',delay,(crit||finisher)?.22:.13,fast?.98:.86);
  }
  // Original recordings only, with separate repeat control for passive and rare effects.
  function magicProfile(kind,element){
@@ -111,7 +113,7 @@ const AudioGame = (()=>{
   if(forgePending.has(path))return forgePending.get(path);if(!ctx||forgeDecoded.has(path)||forgePending.size>=8||Date.now()-(forgeFailed.get(path)||0)<30000)return Promise.resolve();
   const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=96)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>forgeFailed.set(path,Date.now())).finally(()=>forgePending.delete(path));forgePending.set(path,job);return job;
  }
- function forgeWarm(){if(!ctx||forgeWarmJob)return forgeWarmJob;const keys=['blunt','heavyImpact','metal','rubber','projectile','counter','stun','glass','double','bleed','arcane','heal','regen','ice','lightning','fire','ward','revive','curse','leech','holy','phase','time','cleanse','silence','recoup','poison','reactor','energy','flush','shrineMagic','shrineEnchant','shrineEpic','fusionStart','fusionCollect','portalOpen','portalClose','engineScooter','engineMoped','engineLada','engineBenz','engineHeli','walk','scooterRattle','magicHum','loot3','loot4','loot5','gem'];const paths=[...new Set(keys.flatMap(k=>(window.kwForgeAssets?.audioFiles(k)||[]).slice(0,2)))];let index=0;forgeWarmJob=Promise.all(Array.from({length:4},async()=>{while(index<paths.length){await forgeDecode(paths[index++])}})).finally(()=>{forgeWarmJob=null;syncAmbient()});return forgeWarmJob}
+ function forgeWarm(){if(!ctx||forgeWarmJob)return forgeWarmJob;const keys=['blunt','heavyImpact','metal','rubber','projectile','counter','stun','glass','double','bleed','arcane','heal','regen','ice','lightning','fire','ward','revive','curse','leech','holy','phase','time','cleanse','silence','recoup','poison','reactor','energy','flush','shrineMagic','shrineEnchant','shrineEpic','fusionStart','fusionCollect','portalOpen','portalClose','engineScooter','engineMoped','engineLada','engineBenz','engineHeli','walk','scooterRattle','magicHum','loot3','loot4','loot5','gem'];const paths=[...new Set(keys.flatMap(k=>(window.kwForgeAssets?.audioFiles(k)||[]).slice(0,2)))];let index=0;forgeWarmJob=Promise.all(Array.from({length:2},async()=>{while(index<paths.length){await forgeDecode(paths[index++]);await new Promise(resolve=>setTimeout(resolve,0))}})).finally(()=>{forgeWarmJob=null;syncAmbient()});return forgeWarmJob}
  function forgePlay(key,delay=0,volume=.22,options={}){
   if(!enabled('sfx')||forgeActive>=8)return false;
   const paths=window.kwForgeAssets?.audioFiles(key)||[];if(!paths.length)return false;
@@ -127,8 +129,8 @@ const AudioGame = (()=>{
  garage:[240,.12,50,.018,.21,.018],workshop:[420,.12,80,.022,.62,.025],factory:[300,.13,62,.022,.85,.025],
  warehouse:[180,.065,49,.009,.16,.012],mine:[480,.105,46,.018,.13,.026],scrap:[720,.095,57,.008,.38,.018],
  shrine:[370,.085,86,.014,.29,.023],magic:[900,.06,130,.012,.31,.012],motor:[210,.13,76,.028,1.1,.021],
- travel:[850,.095,44,.007,.18,.025],night:[1100,.06,47,.007,.12,.012],dungeon:[310,.09,38,.018,.11,.022],
- arena:[650,.055,61,.008,.39,.013],fight:[180,.016,48,.004,.30,.004],victory:[0,0,0,0,0,0],
+ travel:[850,.095,44,.007,.18,.025],night:[1100,.06,47,.007,.12,.012],dungeon:[245,.105,38,.014,.095,.026],
+ arena:[650,.055,61,.008,.39,.013],fight:[155,.025,43,.006,.24,.006],victory:[0,0,0,0,0,0],
  travelFoot:[850,.075,44,.004,.18,.02],travelScooter:[0,0,0,0,0,0],travelMoped:[0,0,0,0,0,0],travelLada:[0,0,0,0,0,0],travelBenz:[0,0,0,0,0,0],travelHeli:[0,0,0,0,0,0],market:[620,.055,64,.008,.32,.012],kiosk:[330,.075,52,.013,.25,.013],quiet:[0,0,0,0,0,0]
  };
  let ambientVoice=null,ambientBuffer=null;

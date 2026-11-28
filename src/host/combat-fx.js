@@ -129,6 +129,8 @@
   }
   impactDebris(x,y,r,p,dir,seed,fast?4:major?10:6);
   if(heavy){
+   // Ground contact and dissipating dust, aligned with the impact direction.
+   if(!fast){for(let i=0;i<3;i++){const q2=ease(clamp(p*1.25-i*.12,0,1));if(q2>0){const dx=dir*(i+1)*r*.16+dir*r*q2*.4;glow(x+dx,y+r*.45-r*q2*.11,r*(.13+q2*.25),'#9b846d',(1-q2)*.24)}}}
    ctx.save();ctx.translate(x+dir*r*.18,y+r*.34);ctx.scale(1,.36);
    ring(0,0,r*(.22+q*1.12),'#aa8d78',major?2.4:1.4,f*.61);ctx.restore();
    glow(x+dir*q*r*.42,y+r*.42,r*(.38+q*.49),'#766053',f*.20);
@@ -332,7 +334,7 @@
   const base=a.getBoundingClientRect();if(base.width<1||base.height<1){clear();return}
   const dpr=Math.min(window.devicePixelRatio||1,1.5),w=Math.ceil(base.width*dpr),h=Math.ceil(base.height*dpr);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  Object.assign(canvas.style,{left:base.left+'px',top:base.top+'px',width:base.width+'px',height:base.height+'px'});canvas.hidden=false;
+  const pos={left:base.left+'px',top:base.top+'px',width:base.width+'px',height:base.height+'px'};for(const [k,v] of Object.entries(pos))if(canvas.style[k]!==v)canvas.style[k]=v;canvas.hidden=false;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,base.width,base.height);
   const rs=portraits.map(el=>rect(el,base));let active=false;
   if(a.classList.contains('battleActive'))fighters.forEach((f,i)=>{const ids=styles(f);if(ids.length){active=true;ids.forEach((key,j)=>aura(rs[i],key,now,i+j*.7,j>0))}});

@@ -1,7 +1,9 @@
 (()=> {
 'use strict';
 const css=`
-.world45Strip>.kwAmbient{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.world45Strip>.kwAmbient{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;background:linear-gradient(0deg,#17142128,transparent 30%),linear-gradient(180deg,#12172a18,transparent 44%)}
+.kwAmbient::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 26% 78%,#d5a06b18,transparent 44%),radial-gradient(ellipse at 75% 30%,#7595b317,transparent 52%)}
+.kwAmbient i.kwFxOffscreen,.kwWorldFxHidden .kwAmbient i,.kwWorldFxHidden .world45Npc>img{animation-play-state:paused!important}
 .kwAmbient i{position:absolute;display:block;pointer-events:none}
 .kwAmbient .kwLight{width:var(--w);height:var(--h);transform:translate(-50%,-32%);background:radial-gradient(ellipse at 50% 30%,#fff0bfaa 0%,#ffbf5366 19%,#f59c3428 45%,transparent 73%);mix-blend-mode:screen;animation:kwLightPower var(--duration) linear infinite}
 .kwAmbient .kwCore{width:calc(var(--w)*.2);height:calc(var(--h)*.16);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#fff4c7d9,#ffc35877 40%,transparent 75%);mix-blend-mode:screen;animation:kwLightPower var(--duration) linear infinite}
@@ -22,7 +24,7 @@ const css=`
 `;
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
 const mount=document.getElementById('mount');if(!mount)return;
-const detected=new Map();
+const detected=new Map();let observedStrip=null,observer=null;
 function scanLights(url){
  if(detected.has(url))return detected.get(url);
  const promise=new Promise(resolve=>{const im=new Image();im.onload=()=>{try{
@@ -37,14 +39,16 @@ function scanLights(url){
  }catch(e){console.warn('World FX light scan',e);resolve([])}};im.onerror=()=>resolve([]);im.src=url});
  detected.set(url,promise);return promise;
 }
-function add(layer,kind,x,y,delay,extra=''){const el=document.createElement('i');el.className=kind;el.style.cssText='left:'+x+'%;top:'+y+'%;animation-delay:'+(-performance.now()/1000+delay)+'s;'+extra;layer.append(el)}
-function update(){const strip=mount.querySelector('.world45Strip');if(!strip)return;let layer=strip.querySelector(':scope > .kwAmbient');if(!layer){layer=document.createElement('div');layer.className='kwAmbient';layer.setAttribute('aria-hidden','true');strip.prepend(layer);
- for(const [x,y] of [[28,79],[70,83],[92,76]])for(let j=0;j<4;j++)add(layer,'kwVapor',x,y,-j*1.5);
- for(let j=0;j<16;j++)add(layer,'kwMote',4+j*6,42+(j*17)%42,-j*.8);
+function add(layer,kind,x,y,delay,extra=''){const el=document.createElement('i');el.className=kind;el.style.cssText='left:'+x+'%;top:'+y+'%;animation-delay:'+(-performance.now()/1000+delay)+'s;'+extra;layer.append(el);observer?.observe(el)}
+function update(){const strip=mount.querySelector('.world45Strip');if(strip!==observedStrip){observer?.disconnect();observer=null;observedStrip=strip;if(strip&&typeof IntersectionObserver==='function')observer=new IntersectionObserver(entries=>{for(const e of entries)e.target.classList.toggle('kwFxOffscreen',!e.isIntersecting)},{root:strip.closest('.worldViewport')||null,rootMargin:'40px'});}if(!strip)return;let layer=strip.querySelector(':scope > .kwAmbient');if(!layer){layer=document.createElement('div');layer.className='kwAmbient';layer.setAttribute('aria-hidden','true');strip.prepend(layer);
+ for(const [x,y] of [[28,79],[70,83],[92,76]])for(let j=0;j<3;j++)add(layer,'kwVapor',x,y,-j*2);
+ for(let j=0;j<12;j++)add(layer,'kwMote',4+j*8,42+(j*17)%42,-j*.8);
  }
  const bg=strip.style.backgroundImage;const m=bg.match(/^url\(["']?(.*?)["']?\)$/);const url=m?.[1];if(!url||url.includes('#kwasset-')||layer.dataset.lightSource===url)return;layer.dataset.lightSource=url;
- scanLights(url).then(points=>{if(!layer.isConnected||layer.dataset.lightSource!==url)return;layer.querySelectorAll('.kwLight,.kwCore').forEach(n=>n.remove());points.forEach((p,i)=>{const extra='--w:7%;--h:37%;--duration:'+(3.4+i*.61)+'s;';add(layer,'kwLight',p.x,p.y,-i*.77,extra);add(layer,'kwCore',p.x,p.y,-i*.77,extra)})});
+ scanLights(url).then(points=>{if(!layer.isConnected||layer.dataset.lightSource!==url)return;layer.querySelectorAll('.kwLight,.kwCore').forEach(n=>{observer?.unobserve(n);n.remove()});points.forEach((p,i)=>{const extra='--w:7%;--h:37%;--duration:'+(3.4+i*.61)+'s;';add(layer,'kwLight',p.x,p.y,-i*.77,extra);add(layer,'kwCore',p.x,p.y,-i*.77,extra)})});
 }
 let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update()})}
-new MutationObserver(schedule).observe(mount,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});schedule();
+window.kwWorldFxSync=schedule;
+document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('kwWorldFxHidden',document.hidden);if(!document.hidden)schedule()});
+schedule();
 })();

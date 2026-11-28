@@ -104,3 +104,11 @@ test('NPC inspection copies actual XP and equipment without changing active save
 test('no server inspection',()=>{serverBoot={};let x=kwRankResolve('npc','npc_0');serverBoot=null;return x===null});s=beforeRank;
 results;`);
 console.log('OK virtual players:',out.join('; '));
+
+// Verify resumable steps visit every simulated player exactly once, even with one-player slices.
+const stepCode=read('src/engine/core/13-virtual-players.js');
+const slicer=new Function('KW_SIM_STEP','KW_SIM_DAY','KW_SIM_TYPES','rand','kwSimSchedule','kwSimSession','kwSimRegen','kwSimJobs',stepCode.slice(stepCode.indexOf('function kwSimStepBegin('),stepCode.indexOf('function kwSimAdvance('))+'return {kwSimStepBegin,kwSimStepSlice}') (900000,86400000,[[]],()=>0,()=>[],()=>{},p=>p.visits++,()=>{});
+const sliceWorld={clock:0,steps:0,players:Array.from({length:1000},()=>({visits:0}))},sliceStep=slicer.kwSimStepBegin(sliceWorld);
+for(let i=0;i<1000;i++)assert.equal(slicer.kwSimStepSlice(sliceWorld,sliceStep,0),i===999);
+assert.equal(sliceWorld.steps,1);assert.equal(sliceWorld.clock,900000);assert(sliceWorld.players.every(p=>p.visits===1));
+console.log('OK 1000-player resumable simulation step');

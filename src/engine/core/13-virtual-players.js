@@ -496,13 +496,22 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
  if(lastSlot&&!a.pending&&!a.travel&&!a.expedition&&!q.shift){let hours=p.style===0?8:p.style===2?4:6,pay=Math.floor(hours*(65+q.level*12+3*Math.pow(Math.max(0,q.level-20),1.4))*(1+roomBonus(8,q.rooms[8])));q.shift={end:end+hours*3600000,pay}}
  kwSimRegen(p,end);return true;
 }
-function kwSimStep(w){
- let start=w.clock;w.clock+=KW_SIM_STEP;w.steps++;let day=Math.floor(start/KW_SIM_DAY),slot=Math.floor(((start%KW_SIM_DAY)+KW_SIM_DAY)%KW_SIM_DAY/KW_SIM_STEP),used=new Set(),n=w.players.length,offset=rand(n);
- for(let i=0;i<n;i++){let p=w.players[(i+offset)%n],slots=kwSimSchedule(p,day);
-  if(slots.includes(slot))kwSimSession(p,KW_SIM_TYPES[p.style]||KW_SIM_TYPES[0],start,w.clock,w,used,slot===slots.at(-1));
-  else{kwSimRegen(p,w.clock);kwSimJobs(p,w.clock)}
- }
+// Resumable simulation step: preserve player order and shared matchmaking state.
+function kwSimStepBegin(w){
+ const start=w.clock;w.clock+=KW_SIM_STEP;w.steps++;
+ return {start,day:Math.floor(start/KW_SIM_DAY),slot:Math.floor(((start%KW_SIM_DAY)+KW_SIM_DAY)%KW_SIM_DAY/KW_SIM_STEP),used:new Set(),n:w.players.length,offset:rand(w.players.length),i:0};
 }
+function kwSimStepSlice(w,step,deadline=Infinity){
+ while(step.i<step.n){
+  const p=w.players[(step.i+step.offset)%step.n],slots=kwSimSchedule(p,step.day);step.i++;
+  if(slots.includes(step.slot))kwSimSession(p,KW_SIM_TYPES[p.style]||KW_SIM_TYPES[0],step.start,w.clock,w,step.used,step.slot===slots.at(-1));
+  else{kwSimRegen(p,w.clock);kwSimJobs(p,w.clock)}
+  if(deadline!==Infinity&&Date.now()>=deadline)break;
+ }
+ return step.i===step.n;
+}
+function kwSimStep(w){const step=kwSimStepBegin(w);kwSimStepSlice(w,step)}
+
 function kwSimAdvance(w,now=Date.now(),limit=4){
  if(!w)return false;
  // Never silently discard days. Catch up a bounded number of steps per invocation.
@@ -511,13 +520,13 @@ function kwSimAdvance(w,now=Date.now(),limit=4){
  return n?kwSimWrite(w):false;
 }
 function kwSimOffer(state,rating,avoid=null){
- if(kwSimBusy)return null;let w=kwSimRead();if(!w)return null;kwSimAdvance(w);
+ if(kwSimBusy)return null;let w=kwSimRead();if(!w)return null;
  const p=kwSimOpponent(w,null,totals(state.eq,state),state.level,rating,new Set(),avoid);if(!p)return null;
  const r=kwSimArenaTerms(state.level),rival={id:p.id,name:p.name,avatar:p.avatar,role:'player',stats:kwSimStats(p),cp:kwSimCP(p),inspection:kwRankInspectionState(p.state)};
  return {...r,offeredAt:Date.now(),heroLevel:state.level,l:p.state.level,cost:0,type:p.avatar%foeTypes.length,ai:0,arena:true,bg:2,enemy:profileEscape(p.name),rival};
 }
 function kwSimRank(){
- if(serverBoot)return [];let w=kwSimRead();if(!w)return [];if(!kwSimBusy)kwSimAdvance(w);
+ if(serverBoot)return [];let w=kwSimRead();if(!w)return [];// Ranking reads the last completed pool; background catch-up updates it.
  return w.players.map(p=>({p:{id:p.id,name:p.name,avatar:p.avatar,role:'player',simulated:true},r:{level:p.state.level,cp:kwSimCP(p),arenaWins:p.state.arena.wins,arenaLosses:p.state.arena.losses,bosses:(p.state.d||[]).reduce((n,v)=>n+v,0)}}));
 }
 function kwSimArenaTick(b){
@@ -555,12 +564,12 @@ function kwSimGMMarkup(){
 function kwSimReset(count){if(!gmAllowed()||serverBoot||kwSimBusy||battle?.running||![50,100,500,1000].includes(count))return false;const w=kwSimCreate(count);if(!kwSimWrite(w)){render();return false;}arenaState().offer=null;save();kwSimStatus='Reset: '+count+' NPC';render();return true;}
 function kwSimRun(days){
  if(!gmAllowed()||serverBoot||kwSimBusy||battle?.running||![1,7,30,60,90].includes(days))return false;
- let w=kwSimRead();if(!w)return false;let remaining=days*96,total=remaining;kwSimBusy=true;kwSimStatus='Simulation running';render();
+ let w=kwSimRead();if(!w)return false;let remaining=days*96,total=remaining,step=null;kwSimBusy=true;kwSimStatus='Simulation running';render();
  function batch(){
   if(!gmAllowed()){kwSimBusy=false;return}
   try{
-   const end=Date.now()+18;
-   do{kwSimStep(w);remaining--;}while(remaining>0&&Date.now()<end);
+   const end=Date.now()+6;
+   do{step??=kwSimStepBegin(w);if(!kwSimStepSlice(w,step,end))break;step=null;remaining--;}while(remaining>0&&Date.now()<end);
    if(remaining>0){kwSimStatus='Simulation '+Math.floor(100*(total-remaining)/total)+'%';setTimeout(batch,0);return}
    kwSimStatus=kwSimWrite(w)?'Completed: +'+days+' days':'Save failed';
    arenaState().offer=null;save();
@@ -569,7 +578,24 @@ function kwSimRun(days){
  }
  setTimeout(batch,0);return true;
 }
-// Cheap, bounded catch-up; never advance a pool while its real arena duel is open.
+// Background catch-up publishes completed batches only; real arena duels stay isolated.
+function kwSimCatchUp(w,now=Date.now()){
+ if(!w||kwSimBusy||battle?.running)return false;
+ let remaining=Math.min(4,Math.max(0,Math.floor((now-w.wall)/KW_SIM_STEP)));if(!remaining)return false;
+ if(typeof structuredClone!=='function')return kwSimAdvance(w,now);
+ const key=kwSimKey(),copy=structuredClone(w);let step=null;kwSimBusy=true;
+ function batch(){
+  if(key!==kwSimKey()){kwSimBusy=false;return}
+  try{
+   const end=Date.now()+6;
+   do{step??=kwSimStepBegin(copy);if(!kwSimStepSlice(copy,step,end))break;step=null;copy.wall+=KW_SIM_STEP;remaining--;}while(remaining>0&&Date.now()<end);
+   if(remaining){setTimeout(batch,0);return}
+   kwSimWrite(copy);
+  }catch(e){kwSimLastError='Simulation failed: '+String(e.message||e)}
+  kwSimBusy=false;if(['Rangliste','Arena'].includes(page))render();
+ }
+ setTimeout(batch,0);return true;
+}
 setInterval(()=>{if(serverBoot||onboard52||kwSimBusy||battle?.running)return;
- const w=kwSimRead();if(w&&(Date.now()-w.wall>=KW_SIM_STEP||w.recoverySteps>0)&&kwSimAdvance(w)&&['Rangliste','Arena'].includes(page))render();
+ const w=kwSimRead();if(w&&Date.now()-w.wall>=KW_SIM_STEP)kwSimCatchUp(w);
 },15000);
