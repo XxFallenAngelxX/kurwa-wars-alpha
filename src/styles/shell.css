@@ -295,3 +295,11 @@ body{background:#15111a;color:#fff1d4;font:14px system-ui;margin:0}#connection{p
 .kwVictoryScene.kwCodexSkipped { visibility:hidden; }
 .kwVictoryScene.kwCodexSkipped .kwCodexClosed { animation:none!important;opacity:1;transform:none; }
 .kwCodexFlight { animation-duration:var(--kw-flight-duration,.82s); }
+
+/* Independent combat effects layer; no hit-testing or layout impact. */
+#kwCombatFxCanvas{position:fixed;pointer-events:none;z-index:4;display:block;border:0;background:transparent;max-width:none;max-height:none}
+#kwCombatFxCanvas[hidden]{display:none}
+html.kwCombatFxOn #app .arena img.combatProjectile{display:none}
+#app .arena[data-kw-fx-speed="3"] .hit{animation-duration:150ms}
+#app .arena[data-kw-fx-speed="3"] .fightart.struck{animation-duration:95ms}
+@media(prefers-reduced-motion:reduce){#kwCombatFxCanvas{display:none!important}}
