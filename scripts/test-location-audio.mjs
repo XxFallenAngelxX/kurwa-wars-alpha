@@ -9,4 +9,4 @@ scope.desired='mine';scope.syncAmbient();assert.equal(scope.state().id,'mine');a
 scope.enabled=()=>false;scope.syncAmbient();assert.equal(scope.state(),null);
 for(const key of ['refill','buildingOpen','productionStart','productionCollect','fusionStart','fusionCollect','scrapSearch','expeditionStart'])assert(scope.interactionSound(key));
 runInNewContext(core.slice(core.indexOf('function audioScene()'),core.indexOf('function audioView()')), {page:'Garage'});
-assert(core.includes("Kristallmine:'mine'")&&core.includes("Opferraum:'shrine'"));assert(read('src/engine/core/10-headquarters.js').includes("fx?.('productionStart')"));console.log('OK: location profiles, crossfade, same-scene idempotence, mute cleanup and action sounds');
+assert(core.includes("Kristallmine:'mine'")&&core.includes("Opferraum:'shrine'"));assert(read('src/engine/core/10-headquarters.js').includes("fx?.('hqStart'+i)"));console.log('OK: location profiles, crossfade, same-scene idempotence, mute cleanup and action sounds');
