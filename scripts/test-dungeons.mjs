@@ -14,7 +14,7 @@ for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length>=15&&z[2]
 const s={level:50,d:old.map(x=>x.length),keys:old.map((_,i)=>i<=4)};
 assert.ok(unlocked(s,4));assert.equal(eligible(s,5),false);s.d[4]=zones[4][2].length;assert.ok(eligible(s,5));s.keys[5]=true;s.d[4]=old[4].length;assert.ok(unlocked(s,5));
 assert.match(combat,/DUNGEON_ORIGINAL_BOSSES\.slice\(ENDGAME_START\)/);
-assert.match(combat,/b\.activityReward\?/);
+assert.match(combat,/b\.activityReward&&!b\.activityLoot\?\.qty&&!b\.activityLoot\?\.crystals\?/);
 console.log('OK expanded dungeon content:',zones.map(z=>z[2].length).join(', '));
 
 // Fog of war is checked across every progression state, including the final fight.

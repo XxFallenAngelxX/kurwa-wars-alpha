@@ -15,6 +15,8 @@ const groups=[{sound:'metal'},{sound:'blunt'},{sound:'rubber'},{sound:'projectil
 const variants=new Set();
 for(const g of groups){const local=new Set(Array.from({length:20},(_,i)=>fx.profile(g,i)));assert(local.size>=3);for(const v of local)variants.add(v)}
 assert.equal(variants.size,23);assert.equal(fx.profile({sound:'metal'},0),'crescent');assert.notEqual(fx.profile({sound:'metal'},0),fx.profile({sound:'metal'},1));
+const frameBounds={x:10,y:20,w:100,h:100};
+for(let i=0;i<11;i++){const [x,y]=fx.flameAnchor(frameBounds,i);assert(x>=10&&x<=110&&y>=68&&y<=120);assert.deepEqual(Array.from(fx.flameAnchor(frameBounds,i)),Array.from(fx.flameAnchor(frameBounds,i)))}
 fx.clear();fx.sync();
 const core=read('src/engine/core/06-combat-world-ui.js');
 assert(core.includes("parent.kwCombatFX?.clear()"));
@@ -22,6 +24,8 @@ assert(core.includes("if(skippingBattle||(!damage&&!dodge))return null;"));
 assert(core.includes("const attack=b.running&&elapsed<"));
 assert(core.includes("finisher:!dodge"));
 assert(core.includes('data-kw-fx-encounter'));
+assert(core.includes('kwFxAttack')&&core.includes('kwFxCast'));
+assert(core.includes('fast?180:540'));
 assert(core.includes("kwBattleCue(b,'counter'"));
 assert(core.includes("kwBattleCue(b,'heal'"));
 assert(read('src/host/browser-ui.js').includes('window.kwCombatFX?.attack(hit)'));

@@ -338,3 +338,40 @@ html.kwCombatFxOn #app .arena img.combatProjectile{display:none}
 #app .kwLootInstant .kwLootOpen,#app .kwLootInstant .kwLootCard{animation:none;opacity:1;transform:none}
 #app .kwLootInstant .kwLootGlow{display:none}
 @media(prefers-reduced-motion:reduce){#app .kwLootClosed,#app .kwLootGlow,#app .kwLootSkip{display:none}#app .kwLootOpen,#app .kwLootCard{animation:none;opacity:1;transform:none}}
+
+/* Combat feel: move the character image, not the frame or the hit coordinates. */
+#app .arena .fighter{--kw-lunge-dir:1}
+#app .arena .fighter.foe{--kw-lunge-dir:-1}
+html #app .arena .fightart.kwFxAttack:not(.fallen)>img,
+html #app .arena .foe .fightart.kwFxAttack:not(.fallen)>img{
+ animation:kwFxLunge var(--kw-strike-duration,270ms) cubic-bezier(.22,.7,.32,1) calc(-1 * var(--attack-elapsed,0ms)) both;
+ transform-origin:50% 70%;
+}
+html #app .arena .fightart.kwFxCast:not(.fallen)>img,
+html #app .arena .foe .fightart.kwFxCast:not(.fallen)>img{
+ animation:kwFxCastMotion var(--kw-strike-duration,270ms) ease-out calc(-1 * var(--attack-elapsed,0ms)) both;
+ transform-origin:50% 70%;
+}
+@keyframes kwFxLunge{
+ 0%{transform:translateX(0) scale(1)}
+ 18%{transform:translateX(calc(-4px * var(--kw-lunge-dir))) scale(.97) rotate(calc(-2deg * var(--kw-lunge-dir)))}
+ 46%{transform:translateX(calc(9px * var(--kw-lunge-dir))) scale(1.115) rotate(calc(2deg * var(--kw-lunge-dir)))}
+ 65%{transform:translateX(calc(5px * var(--kw-lunge-dir))) scale(1.065)}
+ 100%{transform:none}
+}
+@keyframes kwFxCastMotion{
+ 0%{transform:none;filter:brightness(1)}
+ 20%{transform:translateX(calc(3px * var(--kw-lunge-dir))) scale(1.05);filter:brightness(1.25)}
+ 46%{transform:translateX(calc(-5px * var(--kw-lunge-dir))) scale(.98);filter:brightness(1.15)}
+ 100%{transform:none;filter:brightness(1)}
+}
+html #app .arena .fightart.struck:not(.criticalStrike):not(.fallen){animation:kwFxDirectionalImpact 180ms cubic-bezier(.12,.7,.35,1) calc(var(--attack-travel,0ms) - var(--attack-elapsed,0ms))}
+@keyframes kwFxDirectionalImpact{
+ 0%,100%{transform:none}
+ 23%{transform:translateX(calc(-5px * var(--kw-lunge-dir))) scale(.96)}
+ 54%{transform:translateX(calc(2px * var(--kw-lunge-dir))) scale(1.02)}
+}
+html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not(.fallen){animation-duration:85ms}
+@media(prefers-reduced-motion:reduce){
+ html #app .arena .fightart.kwFxAttack>img,html #app .arena .fightart.kwFxCast>img,html #app .arena .fightart.struck:not(.criticalStrike):not(.fallen){animation:none!important}
+}

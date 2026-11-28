@@ -29,7 +29,7 @@ const AudioGame = (()=>{
  function enabled(k){return ctx&&ctx.state==='running'&&!document.hidden&&!cfg.muted&&cfg[k]>0}
  function tone(f,d,v=.18,type='sine',delay=0,end=f){if(!enabled('sfx'))return;let t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.007);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(fxGain);o.start(t);o.stop(t+d+.01)}
  function hiss(d,v,filter=1200,delay=0){if(!enabled('sfx'))return;let t=ctx.currentTime+delay,n=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();n.buffer=noise;f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f);f.connect(g);g.connect(fxGain);n.start(t);n.stop(t+d)}
- function combatAttack({sound,travel,crit,dodge}){
+ function combatAttack({sound,travel,crit,dodge,finisher,fast}){
   if(!enabled('sfx'))return;
   const delay=travel/1000;
   const wind=ctx.createBufferSource(),band=ctx.createBiquadFilter(),sweep=ctx.createGain();
@@ -53,11 +53,13 @@ const AudioGame = (()=>{
    tone(580,.06,.045,'sine',.018,110);
   }else if(sound==='projectile')tone(460,.055,.065,'triangle',0,125);
   else if(sound==='rubber')tone(330,.052,.055,'sine',0,520);
-  if(dodge)return;
+  if(dodge){hiss(.06,.095,4400,delay);return}
 
   // A short transient and a lower thump make the impact audible over the music.
   hiss(crit ? .11 : .065,crit ? .32 : .22,sound==='metal'?4500:2200,delay);
-  tone(crit?155:185,crit ? .19 : .12,crit ? .38 : .26,'triangle',delay,crit?41:65);
+  const variation=.94+Math.random()*.12; // Presentation-only timbre variation.
+  tone((crit?155:185)*variation,crit ? .19 : .12,crit ? .38 : .26,'triangle',delay,crit?41:65);
+  if(crit||finisher){tone(92*variation,fast?.08:.16,.17,'sine',delay,35);hiss(.045,.14,5600,delay+.012)}
   if(sound==='metal'){
    tone(980,.16,.15,'triangle',delay,730);
    tone(1720,.095,.065,'sine',delay+.004,1110);

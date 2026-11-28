@@ -59,22 +59,47 @@
  function burst(x,y,r,color,p,seed,n=8){for(let i=0;i<n;i++){const a=i*Math.PI*2/n+seed;const d=r*(.35+ease(p));line(x+Math.cos(a)*d*.24,y+Math.sin(a)*d*.24,x+Math.cos(a)*d,y+Math.sin(a)*d,color,Math.max(.8,(1-p)*2.4),(1-p)*.72)}}
  function glyph(x,y,r,color,a,t){ring(x,y,r,color,1.3,a);ring(x,y,r*.78,color,.8,a*.55);for(let i=0;i<6;i++){const angle=i*Math.PI/3+t;diamond(x+Math.cos(angle)*r,y+Math.sin(angle)*r,Math.max(1,r*.085),color,a,angle+Math.PI/2)}}
  function edge(r,k){const n=((k%1)+1)%1*2*(r.w+r.h);if(n<r.w)return [r.x+n,r.y];if(n<r.w+r.h)return [r.x+r.w,r.y+n-r.w];if(n<2*r.w+r.h)return [r.x+2*r.w+r.h-n,r.y+r.h];return [r.x,r.y+2*(r.w+r.h)-n]}
- function aura(r,id,now,seed){
-  const color=palette[id];if(!color)return;const t=now*.001,pulse=.5+.5*Math.sin(t*3.3+seed),m=Math.min(r.w,r.h),scale=clamp(m/100,.65,1.2);
+ // Fixed emitters: the fire is attached to the bottom and lower corners, never circulating across the face.
+ function flameAnchor(r,i,count=11){
+  const k=i/Math.max(1,count-1);
+  if(i===0)return [r.x+2,r.y+r.h*.48];
+  if(i===count-1)return [r.x+r.w-2,r.y+r.h*.48];
+  if(i===1)return [r.x+2,r.y+r.h*.77];
+  if(i===count-2)return [r.x+r.w-2,r.y+r.h*.77];
+  return [r.x+r.w*k,r.y+r.h-2];
+ }
+ function flame(x,y,h,w,lean,color,core,a){
+  const g=ctx.createLinearGradient(x,y,x+lean,y-h);g.addColorStop(0,rgba(core,a*.93));g.addColorStop(.30,rgba(color,a*.82));g.addColorStop(.76,rgba(color,a*.32));g.addColorStop(1,rgba(color,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-w,y);ctx.quadraticCurveTo(x-w*1.15+lean*.5,y-h*.45,x+lean,y-h);ctx.quadraticCurveTo(x+lean*.25+w*.8,y-h*.56,x+w,y);ctx.closePath();ctx.fill();
+ }
+ function aura(r,id,now,seed,secondary=false){
+  const color=palette[id];if(!color)return;
+  const t=now*.001,pulse=.5+.5*Math.sin(t*2.6+seed),m=Math.min(r.w,r.h),scale=clamp(m/100,.55,1.3);
   if(m<8)return;ctx.save();
-  // Breathing outer and inner light without painting over the portrait.
-  stroke(color,7*scale,.07+.06*pulse);ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);stroke(color,3*scale,.22+.12*pulse);ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);stroke(color,1.2,.65+.2*pulse);ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
   const fire=['fire','poison','rage','fury'].includes(id),electric=id==='lightning'||id==='arcane',cold=id==='frost',dark=id==='shadow'||id==='wound',light=id==='holy';
-  for(let i=0;i<10;i++){
-   const k=(t*(electric?.19:fire?.07:.035)+i/10+seed*.17)%1,[x,y]=edge(r,k),f=(Math.sin(t*7+i*4+seed)+1)*.5;
-   if(fire){const h=(7+f*15)*scale,w=(3+f*3)*scale,lean=Math.sin(t*4+i)*5*scale;
-    const g=ctx.createLinearGradient(x,y,x+lean,y-h);g.addColorStop(0,rgba(id==='poison'?'#cbff62':'#fff0a0',.75));g.addColorStop(.35,rgba(color,.58));g.addColorStop(1,rgba(color,0));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-w,y+1);ctx.quadraticCurveTo(x-w*.65+lean,y-h*.52,x+lean,y-h);ctx.quadraticCurveTo(x+w+lean,y-h*.25,x+w,y+1);ctx.closePath();ctx.fill();
-    if(i%2===0){const life=(t*.72+i*.23+seed)%1;glow(x+lean*life,y-life*19*scale,(2.5-life)*scale,color,(1-life)*.65)}}
-   else if(electric){if(f>.48){const [x2,y2]=edge(r,k+.042);bolt(x,y,x2,y2,color,f*.8,Math.floor(t*16)+i,1.2*scale)}if(id==='arcane'&&i%3===0)diamond(x,y,3.5*scale,color,.7,t)}
-   else if(cold){const h=(3+f*4)*scale;diamond(x,y,h,color,.65,i*.7);line(x-h,y,x+h,y,'#e9fbff',.7,f*.75);if(i%2===0)glow(x,y,7*scale,color,.24)}
-   else if(dark){const wave=Math.sin(t*1.8+i)*5*scale;glow(x+wave,y-wave,10*scale,color,.19+f*.22);if(i%3===0)ring(x,y,(4+f*4)*scale,color,.8,.38)}
-   else if(light){diamond(x,y,3.2*scale,'#fff4c0',.45+f*.5,t+i);if(i%2===0)glow(x,y,9*scale,color,.37)}
-   else{glow(x,y,5*scale,color,.35+f*.22);if(i%2===0)diamond(x,y,2.8*scale,color,.65,t+i)}
+  const opacity=secondary?.5:1;
+  stroke(color,(secondary?2:5)*scale,(.13+.06*pulse)*opacity);ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);
+  stroke(color,1.2,(.56+.2*pulse)*opacity);ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
+  if(fire){
+   const core=id==='poison'?'#c5ff73':id==='rage'||id==='fury'?'#ffb568':'#ffe0a2',count=11;
+   // Stable emitters, individual smooth rise cycles and narrower cores; no random teleports.
+   for(let i=0;i<count;i++){
+    const [x,y]=flameAnchor(r,i,count),phase=t*(1.6+random(i+seed)*.6)+i*1.91+seed,f=.5+.5*Math.sin(phase*2.1),q=.5+.5*Math.sin(phase*3.4+i),side=i<2||i>=count-2;
+    const h=(side?8+f*10:11+f*14)*scale*(secondary?.72:1),w=(2.7+q*2.7)*scale,lean=Math.sin(phase*1.7)*4*scale;
+    flame(x,y,h,w*1.45,lean,color,core,.47*opacity);
+    flame(x,y,h*.78,w*.64,lean*.7,color,core,.86*opacity);
+    const life=(t*.62+i*.19+seed)%1,alpha=Math.sin(Math.PI*life)*.57*opacity;
+    if(i%2===0){const ex=x+lean*life+Math.sin(life*4+i)*3*scale,ey=y-life*22*scale;glow(ex,ey,(1.7+q)*scale,color,alpha)}
+   }
+   ctx.restore();return;
+  }
+  for(let i=0;i<8;i++){
+   const k=(t*(electric?.11:.035)+i/8+seed*.17)%1,[x,y]=edge(r,k),v=(Math.sin(t*5+i*4+seed)+1)*.5;
+   if(electric){if(v>.56){const [x2,y2]=edge(r,k+.032);bolt(x,y,x2,y2,color,v*.65*opacity,Math.floor(t*9)+i,1.1*scale)}if(id==='arcane'&&i%3===0)diamond(x,y,3*scale,color,.65*opacity,t)}
+   else if(cold){diamond(x,y,(2+v*3)*scale,color,.7*opacity,i*.7);if(i%2===0)glow(x,y,6*scale,color,.2*opacity)}
+   else if(dark){const wave=Math.sin(t*1.6+i)*3*scale;glow(x+wave,y-wave,8*scale,color,(.13+v*.18)*opacity)}
+   else if(light){diamond(x,y,2.8*scale,'#fff4c0',(.4+v*.4)*opacity,t+i);if(i%2===0)glow(x,y,6*scale,color,.3*opacity)}
+   else{glow(x,y,4*scale,color,(.26+v*.2)*opacity)}
   }ctx.restore();
  }
  function styles(f){return [...new Set(Array.from(f.classList).filter(x=>x.startsWith('kwStatus-')||x.startsWith('kwAura-')||x.startsWith('kwFrame-')).map(x=>x.replace(/^kw(?:Status|Aura|Frame)-/,'')).filter(x=>palette[x]))].slice(0,2)}
@@ -83,7 +108,7 @@
   const color=palette[e.aura]||(e.sound==='arcane'?'#b68aff':e.sound==='energy'?'#7aeaff':e.sound==='rubber'?'#ffd16d':e.sound==='metal'?'#d9ecff':'#f5ddbc'),gold='#ffc56a',major=e.crit||e.finisher,angle=dir*(random(seed)*1.5-.75),ranged=e.ranged||['orb','spiral','rune','rift','beam','pulse','plasma'].includes(v);
   if(dt<0)return true;
   if(dt<e.travel){
-   const p=clamp(dt/Math.max(1,e.travel),0,1),x=lerp(a.cx,b.cx,p),y=lerp(a.cy,b.cy,p)-Math.sin(Math.PI*p)*(ranged?r*.12:r*.34),fade=Math.sin(Math.PI*p);
+   const p=clamp(dt/Math.max(1,e.travel),0,1),q=p*p*(2-p),x=lerp(a.cx+dir*a.w*.19,b.cx,q),y=lerp(a.cy,b.cy,q)-Math.sin(Math.PI*q)*(ranged?r*.12:r*.26),fade=Math.sin(Math.PI*p);
    if(ranged){
     const tail=r*(v==='beam'?1.55:.8);for(let i=3;i>=0;i--){const q=clamp(p-i*.055,0,1),tx=lerp(a.cx,b.cx,q),ty=lerp(a.cy,b.cy,q)-Math.sin(Math.PI*q)*r*.12;glow(tx,ty,r*(.24-i*.035),color,.46-i*.07)}
     if(v==='beam'||v==='plasma'){line(x-dir*tail,y,x,y,color,4.5,.82);line(x-dir*tail*.7,y,x,y,'#fff4dc',1.4,.92)}
@@ -92,7 +117,8 @@
     else if(v==='comet'){for(let i=1;i<=4;i++)glow(x-dir*tail*i/5,y+Math.sin(i*.8+p*5)*r*.09,r*(.2-i*.026),color,.65-i*.11);glow(x,y,r*.20,'#fff4dc',.9)}
     else{line(x-dir*tail,y,x,y,color,2.8,.9);diamond(x,y,r*.12,'#fff4dc',.9,Math.PI/2);if(v==='orb'||v==='pulse')ring(x,y,r*.24,color,1.4,.9)}
    }else{
-    slash(x,y,r*(v==='spin'?1:.83),angle+(v==='vertical'?Math.PI/2:0),color,fade*.96,p,v==='vertical'?.38:.56);
+    slash(x,y,r*(v==='spin'?1.12:.93),angle+(v==='vertical'?Math.PI/2:0),color,fade*.96,p,v==='vertical'?.38:.56);
+    for(let i=1;i<=2;i++){const trail=clamp(q-i*.13,0,1);slash(lerp(a.cx+dir*a.w*.19,b.cx,trail),y,r*(.75-i*.09),angle-i*.18,color,fade*(.20-i*.045),p)}
     if(v==='cross'||v==='rake')slash(x,y,r*.65,-angle+.9,color,fade*.65,p);
     if(v==='whip'||v==='bounce')ring(x,y,r*.24,color,1.8,fade);
     if(v==='crush'||v==='hammer')burst(x,y,r*.43,color,1-p,angle,5);
@@ -101,6 +127,8 @@
   const p=(dt-e.travel)/e.impact;if(p>=1)return false;const f=1-p,x=b.cx,y=b.cy,amp=e.finisher?1.3:e.crit?1.15:1;
   if(e.dodge){for(let i=0;i<5;i++)line(x+dir*(i*4+ease(p)*r*.7),y-r*.42+i*5,x-dir*r*.3+ease(p)*r*.55,y-r*.42+i*5,'#bceaff',1.2,f*.65);return true}
   glow(x,y,r*(.8+p*.8),color,f*f*(major?.68:.43));
+  // A compact impact star gives an immediate point of contact before the slower debris.
+  const flash=Math.max(0,1-p*5);if(flash){burst(x,y,r*.7,color,1-flash,angle,major?8:5);diamond(x,y,r*.22,'#fff4dc',flash*.85,angle);diamond(x,y,r*.15,'#fff4dc',flash*.8,angle+Math.PI/2)}
   if(major)glow(x,y,r*.8,gold,f*f*.47);
   if(['crescent','cross','vertical','spin','rake','whip'].includes(v)){
    slash(x,y,r*amp*(.85+p*.36),angle+(v==='vertical'?Math.PI/2:0)+(v==='spin'?p*1.8:0),color,f,p,v==='vertical'?.35:.58);
@@ -117,7 +145,7 @@
    else glyph(x,y,r*(.4+ease(p)*.68),color,f*.83,p*3);
    if(v==='spiral'||v==='plasma')slash(x,y,r*.72,-angle+p*2,color,f*.72,p);
   }else{burst(x,y,r*.82,color,p,angle,v==='fan'?7:5);if(v==='comet')slash(x,y,r*.9,angle,color,f*.7,p);if(v==='tracer')line(x-dir*r*.6,y,x+dir*r*.4,y,'#fff4dc',1.4,f*.85)}
-  ring(x,y,r*(.28+ease(p)*(major?1.55:.95)),major?gold:color,major?2.2:1.1,f*.62);
+  if(major||['quake','hammer','pulse','pop','orb'].includes(v))ring(x,y,r*(.28+ease(p)*(major?1.55:.95)),major?gold:color,major?2.2:1.1,f*.62);
   if(major){ring(x,y,r*(.24+ease(p)*.91),'#fff0bf',1.2,f*.75);burst(x,y,r*1.04,gold,p,angle,8)}
   const shape=e.aura==='frost'?'shard':e.aura==='fire'||e.aura==='poison'?'ember':e.aura==='holy'||e.aura==='shadow'?'mote':'spark';
   sparks(x,y,r*(major?1.7:1.35),color,p,e.fast?6:major?18:11,seed,shape);
@@ -150,12 +178,12 @@
   Object.assign(canvas.style,{left:base.left+'px',top:base.top+'px',width:base.width+'px',height:base.height+'px'});canvas.hidden=false;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,base.width,base.height);
   const rs=portraits.map(el=>rect(el,base));let active=false;
-  if(a.classList.contains('battleActive'))fighters.forEach((f,i)=>{const ids=styles(f);if(ids.length){active=true;ids.forEach((key,j)=>aura(rs[i],key,now,i+j*.7))}});
+  if(a.classList.contains('battleActive'))fighters.forEach((f,i)=>{const ids=styles(f);if(ids.length){active=true;ids.forEach((key,j)=>aura(rs[i],key,now,i+j*.7,j>0))}});
   queue=queue.filter(e=>String(e.encounter)===id&&now-e.at<maxAge&&(e.kind==='attack'?paintAttack(e,rs,now):paintCue(e,rs,now)));
   health(a,base,now);
   if(active||queue.length||bars.length)schedule();else canvas.hidden=true;
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else sync()});
  reduced?.addEventListener?.('change',()=>{clear();if(!reduced.matches)sync()});
- window.kwCombatFX={attack,cue,sync,clear,timing,profile};
+ window.kwCombatFX={attack,cue,sync,clear,timing,profile,flameAnchor};
 })();
