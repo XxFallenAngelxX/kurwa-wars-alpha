@@ -459,3 +459,11 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
  49%{transform:translateX(calc(5px * var(--kw-lunge-dir))) scale(1.04,.96)}
  73%{transform:translateX(calc(-2px * var(--kw-lunge-dir)))}
 }
+
+/* Overlevel equipment: preserve rarity colours on names; mark penalty independently. */
+#app .slot.kwOverlevel{border-color:#dc535e!important;box-shadow:inset 0 0 0 1px #b92f42,0 0 5px #a32b4250}
+#app .kwMalusSlot{position:absolute;bottom:1px;left:1px;font-size:9px;line-height:1.15;font-weight:900;color:#ff9ba5;background:#391c24e8;border-radius:3px;padding:1px 2px;pointer-events:none;z-index:2}
+#app .kwGearMalus{display:grid;gap:3px;border:1px solid #a34550;border-radius:7px;padding:6px;background:#351c28;color:#ff9da7;font-size:11px}
+#app .kwGearMalus strong{font-size:13px;color:#ff7785}
+#app .kwGearMalus>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+#app .kwGearMalus s{color:#b5a3a8}#app .kwGearMalus small{color:#ff9da7}

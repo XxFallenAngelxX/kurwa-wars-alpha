@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const source=readFileSync(new URL('../src/engine/core/04-progression.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('const WEAPON_CLASSES='),source.indexOf('function reward('))+'\nthis.weaponClasses=WEAPON_CLASSES;';
 const state={stats:[20,10,10,10,10],level:1,eq:[],rooms:Array(13).fill(0)};
-const context={s:state,catalog:[['Klobürste',0]],Math,Number,roomBonus:()=>0,gearLevel:()=>0,combatValues:()=>({}),gmRoll:p=>p,hubLabel:(...labels)=>labels[0]};
+const context={itemReq:i=>Math.ceil(i.l*.85),combatMods:[],s:state,catalog:[['Klobürste',0]],Math,Number,roomBonus:()=>0,gearLevel:()=>0,combatValues:()=>({}),gmRoll:p=>p,hubLabel:(...labels)=>labels[0]};
 runInNewContext(code,context);
 const gear=(a,def=0)=>({a,slot:0,v:[0,0,0,0,0],atk:10,def,hp:0});
 state.eq=[gear(0,7)];const melee=context.totals();

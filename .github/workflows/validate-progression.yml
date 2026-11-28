@@ -29,6 +29,7 @@ jobs:
       - run: node scripts/test-activities.mjs
       - run: node scripts/test-virtual-players.mjs
       - run: node scripts/test-combat-stats.mjs
+      - run: node scripts/test-gear-progression.mjs
       - run: node scripts/test-combat-fx.mjs
       - run: node scripts/test-combat-audio.mjs
       - run: node scripts/test-shrine-chamber.mjs

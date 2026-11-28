@@ -197,12 +197,12 @@ function kwSimDispose(p,it){
 function kwSimGear(p,it){
  let q=p.state,a=kwSimModel(p);if(!it)return;
  q.codex.items[catalog[it.a][0]]=true;let old=q.eq[it.slot],next=q.eq.slice();next[it.slot]=it;
- if(itemReq(it)<=q.level&&combatPower(totals(next,q),q.level)>kwSimCP(p)){q.eq=next;if(old)kwSimDispose(p,old);kwSimCount(p,'gearUpgrades');return}
+ if(kwCanEquip(it,q.level)&&combatPower(totals(next,q),q.level)>kwSimCP(p)){q.eq=next;if(old)kwSimDispose(p,old);kwSimCount(p,'gearUpgrades');return}
  // Keep at most one promising future item per slot, instead of permanently discarding it.
  if(itemReq(it)>q.level&&itemReq(it)<=q.level+5){let k=a.reserve.findIndex(x=>x.slot===it.slot),r=a.reserve[k];if(!r||r.l<it.l){if(r){a.reserve[k]=it;kwSimDispose(p,r);return}else if(kwSimInventorySlots(p)<kwSimInventoryCap(p)){a.reserve.push(it);return}}}
  kwSimDispose(p,it);
 }
-function kwSimReserve(p){let a=kwSimModel(p),ready=a.reserve.filter(i=>itemReq(i)<=p.state.level);a.reserve=a.reserve.filter(i=>itemReq(i)>p.state.level);for(const i of ready)kwSimGear(p,i)}
+function kwSimReserve(p){let a=kwSimModel(p),ready=a.reserve.filter(i=>kwCanEquip(i,p.state.level));a.reserve=a.reserve.filter(i=>!kwCanEquip(i,p.state.level));for(const i of ready)kwSimGear(p,i)}
 function kwSimShop(p,now){
  const q=p.state,a=kwSimModel(p);if(a.nextShop>now&&a.shopLevel===q.level)return false;
  a.nextShop=now+21600000;a.shopLevel=q.level;let best=null,cp=kwSimCP(p);
@@ -210,7 +210,7 @@ function kwSimShop(p,now){
  for(let k=0;k<6;k++){
   if(Math.random()<.24){if(typeof materialPool!=='function')continue;let pool=materialPool(q.level);if(!pool.length)continue;let m=pick(pool),cost=materialShopPrice(m.id,q);if(q.gold>=cost*3&&(a.material[m.id]||0)<4&&kwSimMat(p,m.id,1)){q.gold-=cost;kwSimCount(p,'purchases')}continue}
   let it=make(pick(REGULAR_POOL),Math.max(1,q.level+pick([-2,-1,0,1,2])),typeof shopRarity==='function'?shopRarity():0),premium=Math.random()<(it.r>=3?.45:.12),cost=typeof shopPrice==='function'?shopPrice(it,premium,q):kwSimShopCost(it,q);
-  if(!Number.isFinite(cost)||cost>(premium?q.premium:q.gold)||itemReq(it)>q.level)continue;
+  if(!Number.isFinite(cost)||cost>(premium?q.premium:q.gold)||!kwCanEquip(it,q.level))continue;
   let next=q.eq.slice();next[it.slot]=it;let gain=combatPower(totals(next,q),q.level)-cp;
   if(gain>0&&(!best||gain>best.gain))best={it,cost,premium,gain};
  }
@@ -375,7 +375,7 @@ function kwSimDrops(p,o,result){
  const roll=n=>Math.random()<battleDropChance(n,b);
  if(roll(gearDropBaseChance(o)+roomBonus(3,q.rooms[3])+(o.rideDrop||0))){
   let l=o.fairy?Math.min(o.l,Math.floor(result.level/.85)-2):o.l+(o.d!==undefined?1:0),min=typeof bossLootMinimum==='function'?bossLootMinimum(o,q):0;
-  let it=kwGenerateGear(Math.max(1,l),result.level,o,min,1);if(typeof lootSpecial47==='function')it=lootSpecial47(it,l,o,Math.random,result.level,1);kwSimGear(p,it);kwSimCount(p,'gearDrops')
+  let it=kwGenerateGear(Math.max(1,l),result.level,o,min,1);if(typeof lootSpecial47==='function')it=lootSpecial47(it,it.l,o,Math.random,result.level,1);kwSimGear(p,it);kwSimCount(p,'gearDrops')
  }
  if(roll((o.d!==undefined||o.tower?.35:.20)+roomBonus(4,q.rooms[4])+(o.rideGems||0))){let n=1+rand(3);q.premium+=n;kwSimCount(p,'crystals',n)}
  if(typeof materialPool==='function'&&roll(o.d!==undefined?.85:o.event?.25:o.tower?.40:o.cost===15?.65:o.cost===10?.40:.25)){

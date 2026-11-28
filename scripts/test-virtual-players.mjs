@@ -22,7 +22,7 @@ let activeProfile={id:'real',role:'player',name:'Real',avatar:0},profiles=[activ
 const PROFILE_AVATARS=['a','b'],ARENA_COOLDOWN=600000,catalog=[['a',0],['b',1]],foeTypes=[['f']],REGULAR_POOL=[0,1];
 const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)];
 const memory=new Map();function profileRead(k){return JSON.parse(memory.get(k)||'null')}function profileWrite(k,v){memory.set(k,JSON.stringify(v));return true}
-function weaponClass(){return 'melee'}function itemReq(){return 1}function price(){return 50}function roomBonus(){return 0}function make(a,l,r){return {a,l,r,slot:catalog[a][1],v:[0,0,0,0,0]}}function gmAllowed(){return gm}function setInterval(){}function xpNeed(){return 100}
+function weaponClass(){return 'melee'}function itemReq(){return 1}function kwCanEquip(i,l){return itemReq(i)<=l+5}function price(){return 50}function roomBonus(){return 0}function make(a,l,r){return {a,l,r,slot:catalog[a][1],v:[0,0,0,0,0]}}function gmAllowed(){return gm}function setInterval(){}function xpNeed(){return 100}
 function fresh(){return {level:1,gold:500,xp:0,energy:100,stats:[10,10,10,10,10],rooms:Array(13).fill(0),eq:[{a:0,slot:0,v:[0,0,0,0,0]},null,null,null,null,null],wins:0}}
 function totals(eq,state){return {hp:100+state.level*10,atk:20+state.stats[0],def:10,crit:.1,dodge:.05,a:state.stats}}
 function combatPower(p,l){return p.hp+p.atk+l}function reduction(a,l){return a/(a+45+11*l)}
