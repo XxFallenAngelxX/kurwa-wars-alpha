@@ -23,9 +23,10 @@ const DUNGEON_ORIGINAL_LEVELS=zones.map((z,i)=>z[2].map((_,k)=>i<ENDGAME_START?z
 DUNGEON_EXTENSION_ROSTERS.forEach((r,i)=>zones[i][2].push(...r));
 const DUNGEON_PREVIOUS_COUNTS=zones.map(z=>z[2].length);
 function storyBossLevel(i,k){let old=DUNGEON_ORIGINAL_LEVELS[i],last=old.at(-1),previous=DUNGEON_PREVIOUS_COUNTS[i];if(k<old.length)return old[Math.max(0,k)];if(k>=previous)return DUNGEON_END_LEVELS[i]+k-previous+1;let count=previous-old.length;return Math.round(last+(DUNGEON_END_LEVELS[i]-last)*(k-old.length+1)/count)}
-// A key already earned before the expansion remains valid. New key drops still require the preceding dungeon to be cleared.
+// Earned keys remain valid. New key drops require 75% of the current preceding dungeon roster (rounded up).
 function dungeonUnlocked(state,i){return !!zones[i]&&!!state.keys?.[i]&&state.level>=zones[i][1]}
-function dungeonKeyEligible(state,i){return !!zones[i]&&!state.keys?.[i]&&state.level>=zones[i][1]&&(i===0||(state.d?.[i-1]||0)>=DUNGEON_PREVIOUS_COUNTS[i-1])}
+function dungeonKeyRequiredBosses(i){return i>0&&zones[i-1]?Math.ceil(zones[i-1][2].length*0.75):0}
+function dungeonKeyEligible(state,i){return !!zones[i]&&!state.keys?.[i]&&state.level>=zones[i][1]&&(i===0||(state.d?.[i-1]||0)>=dungeonKeyRequiredBosses(i))}
 
 
 const npcArt=["@@LOCAL:19f05957a7e44ca1c1bf.webp@@", "@@LOCAL:d83925a47041a5f90661.webp@@", "@@LOCAL:25bc9f6be0c65d3f2553.webp@@"],cashArt="@@LOCAL:765bd18d88277aeffb15.webp@@";const BAG_CAP=18; let key='kwars5'; const tabs=['Held','Garage','Dungeons','Nachtdienst'],navicons=['♟','⌂','☠','☾'];let roomPage=0,badgePage=0,shiftHours=2;let page='Held',ip=0,mp=0,dp=0,sel=null,battle=null,timer=null,msg='',offers=[],fast=false;const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('src/engine/core/02-content-items.js'),enemy=read('src/engine/core/05-materials-enemies.js'),combat=read('src/engine/core/06-combat-world-ui.js');
-const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
+const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonKeyRequiredBosses,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
 const {zones,DUNGEON_ORIGINAL_BOSSES:old,DUNGEON_EXTENSION_ROSTERS:extra,DUNGEON_ORIGINAL_LEVELS:levels,DUNGEON_PREVIOUS_COUNTS:previous,storyBossLevel:level,dungeonUnlocked:unlocked,dungeonKeyEligible:eligible,foes}=world;
 assert.equal(zones.length,14);
 for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previous[i]+5);assert.deepEqual(z[2].slice(0,old[i].length),old[i]);assert.equal(new Set(z[2].map(b=>b[1])).size,z[2].length);
@@ -11,8 +11,25 @@ for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previou
  for(let k=0;k<z[2].length;k++){assert.ok(Number.isInteger(level(i,k)));if(k<levels[i].length)assert.equal(level(i,k),levels[i][k]);if(k>0)assert.ok(level(i,k)>=level(i,k-1))}
  if(i+1<zones.length)assert.ok(level(i,z[2].length-1)>=zones[i+1][1]);
 }
-const s={level:50,d:old.map(x=>x.length),keys:old.map((_,i)=>i<=4)};
-assert.ok(unlocked(s,4));assert.equal(eligible(s,5),false);s.d[4]=zones[4][2].length;assert.ok(eligible(s,5));s.keys[5]=true;s.d[4]=old[4].length;assert.ok(unlocked(s,5));
+// The full current roster, including added encounters, determines the 75% threshold.
+for(let i=0;i<zones.length;i++){
+ const state={level:zones[i][1],d:zones.map(()=>0),keys:zones.map(()=>false)};
+ const threshold=i===0?0:Math.ceil(zones[i-1][2].length*0.75);
+ assert.equal(world.dungeonKeyRequiredBosses(i),threshold);
+ if(i>0){
+  state.d[i-1]=threshold-1;assert.equal(eligible(state,i),false,'Early key: '+i);
+  state.d[i-1]=threshold;
+ }
+ assert.equal(eligible(state,i),true,'Key at 75%: '+i);
+ state.level=zones[i][1]-1;assert.equal(eligible(state,i),false,'Level requirement: '+i);
+ state.level=zones[i][1];state.keys[i]=true;
+ assert.equal(eligible(state,i),false,'Duplicate key: '+i);
+ if(i>0)state.d[i-1]=0;
+ assert.equal(unlocked(state,i),true,'Previously earned key remains valid: '+i);
+}
+assert.equal(world.dungeonKeyRequiredBosses(1),15);
+assert.match(combat,/function nextKey\(\)\{return zones\.findIndex\(\(z,i\)=>dungeonKeyEligible\(s,i\)&&!hasDungeonKey\(i\)\)\}/);
+console.log('OK dungeon keys: 75% thresholds, level gates and existing unlocks');
 assert.match(combat,/DUNGEON_ORIGINAL_BOSSES\.slice\(ENDGAME_START\)/);
 assert.match(combat,/b\.activityReward&&!b\.activityLoot\?\.qty&&!b\.activityLoot\?\.crystals\?/);
 console.log('OK expanded dungeon content:',zones.map(z=>z[2].length).join(', '));
