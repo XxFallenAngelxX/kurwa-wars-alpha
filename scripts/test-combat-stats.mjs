@@ -94,3 +94,39 @@ assert.equal(displayedAttack({running:true,hit:lastHit},1100).damage,50);
 assert.equal(displayedAttack({running:false,hit:lastHit},1100),null);
 assert.equal(displayedAttack({running:true,hit:lastHit},2000),null);
 console.log('OK: finished and expired hits are not animated again');
+
+// Enemy profiles reuse real set and enchant definitions, without random state or changing existing IDs.
+const enemySpecial=readFileSync(new URL('../src/engine/features/03-special-loot.js',import.meta.url),'utf8');
+const enemyPart=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i);return s.slice(i,j)};
+const enemyLine=(s,p)=>{const l=s.split('\n').find(x=>x.startsWith(p));assert(l);return l};
+const enemyCtx={};
+runInNewContext([
+ 'const KW_ANIMAL26_START=100;const zones=[["test",1,Array(20)]];',
+ enemyLine(content,'function scale('),
+ enemyLine(content,'const combatMods='),
+ enemyPart(enemySpecial,'const SET47=','const SET47_BASES='),
+ enemyPart(enemySpecial,'const ENCHANT47=','function set47('),
+ enemyLine(enemySpecial,'function apply47Bonus('),
+ enemyLine(enemySpecial,'function enchantBonuses47('),
+ enemyPart(content,'const KW_ENEMY_ANIMAL_PROFILES=','function reduction('),
+ 'this.data={SET47,ENCHANT47,KW_ENEMY_ANIMAL_PROFILES}'
+].join('\n'),enemyCtx);
+assert.equal(enemyCtx.data.KW_ENEMY_ANIMAL_PROFILES.length,50);
+const seenSets=new Set(),seenEnchants=new Set();
+for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
+ for(const mode of [{difficulty:1},{difficulty:1.34},{d:0,bossIndex:19}]){
+  const o={type,l,...mode},a=enemyCtx.enemyStats(o),b=enemyCtx.enemyStats(o);
+  assert.equal(JSON.stringify(a),JSON.stringify(b));
+  assert(a.hp>0&&a.atk>0&&a.enemyTraits.length>0);
+  assert((a.dodge||0)<=.30&&a.crit<=.50);
+  for(const k of ['pctPoison','pctFire','pctFrost','pctLightning','pctHoly','pctShadow','pctArcane'])assert((a[k]||0)<=.25);
+  if(mode.difficulty===1){assert.equal(a.enemySet,undefined);assert.equal(a.enemyEnchant,undefined)}
+  else if(l>=30){assert.equal(a.enemySet.pieces,mode.d===0?(l>=60?4:3):2);seenSets.add(a.enemySet.index)}
+  if(a.enemyEnchant!==undefined){const e=enemyCtx.data.ENCHANT47[a.enemyEnchant];assert(e);assert.notEqual(e.trait,'shrineTravel');if(e.trait&&e.trait!=='shrineSurvival')assert.equal(a[e.trait],true);seenEnchants.add(a.enemyEnchant)}
+ }
+}
+assert.equal(enemyCtx.enemyStats({type:107,l:50}).enemyTraits[0],'poison');
+assert.equal(enemyCtx.enemyStats({type:104,l:20}).enemyTraits[0],'bleed');
+assert.equal(seenSets.size,6);
+assert(seenEnchants.size>20);
+console.log('OK deterministic PvE profiles, actual set tiers, enchantment traits and caps');

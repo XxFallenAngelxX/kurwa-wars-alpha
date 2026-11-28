@@ -335,7 +335,7 @@ function kwSimGemSocket(p){
  for(const i of q.eq.filter(Boolean)){let j=socketList(i).indexOf(null);if(j<0)continue;let primary=weaponClass(q.eq[0])==='ranged'?2:0,k=keys.find(k=>a.material[k]>0&&[primary,3,4].includes(gemData(k).family.stat));if(!k)continue;let g=gemData(k);if(kwSimConsume(p,{[k]:1})){i.sockets[j]=k;i.v[g.family.stat]+=gemPower(g.tier);kwSimCount(p,'sockets')}}
 }
 
-/* Headless PvE follows normal combat, including asymmetric dodge and healing curse.
+/* Headless PvE follows normal combat, including both sides' dodge and healing curse.
    Keep the arena duel engine separate; the live player combat UI is unchanged. */
 function kwSimPveTurn(b,random=Math.random){
  const player=b.turn++%2===0,e=b.effects,p=b.p,f=b.foe,actor=player?p:f,fx=b.fx[player?0:1],target=b.fx[player?1:0],hpKey=player?'h':'e',otherKey=player?'e':'h';
@@ -344,20 +344,21 @@ function kwSimPveTurn(b,random=Math.random){
  const epic=(action,damage=0,crit=false)=>{const a={hp:b[hpKey],stats:actor,weaponFx:fx},q={hp:b[otherKey],stats:player?f:p,weaponFx:target};let n=damage;const noop=()=>{};if(action==='start')kwEpicStart(a,q,b.turn,noop);else if(action==='guard')n=kwEpicGuard(a,q,damage,b.turn,noop);else kwEpicHit(a,q,damage,crit,b.turn,noop);b[hpKey]=a.hp;b[otherKey]=q.hp;return n};epic('start');
  for(const [,v] of kwWeaponDot(fx))b[hpKey]-=Math.min(b[hpKey],v);
  const revive=(side)=>{const key=side?'h':'e';b[key]=kwRevive(b[key],side?p:f,b.fx[side?0:1],b.turn)};
- revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else b.e=Math.min(b.eh,b.e+n)}
- if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,b.bleedDamage);dec('bleed')}
+ revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else kwPveFoeHeal(b,n,fx)}
+ kwPveFoeTurnStart(b,player,fx);if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,b.bleedDamage);dec('bleed')}
  if(b.e>0&&b.h>0&&!kwControlBegin(fx)){
-  if(!player&&random()<kwWeaponDodge(p.dodge,b.fx[0]))dec('weaken');
+  if((player?f.dodge>0:true)&&random()<kwWeaponDodge(player?f.dodge:p.dodge,target)){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
   else{
    let crit=random()<(actor.crit||0),rage=1+Math.min(4,Math.floor((b.turn-1)/2)*.045),armor=f.def*(b.phase===1?1.35:1);
    let attack=player?p.atk*(e.fury?1.12:1):f.atk*(b.phase===2?1.25:1)*(e.weaken?.85:1);
-   let damage=Math.min(b[otherKey],kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(attack,fx),kwReviveArmor(player?armor:p.def,target,b.turn),b.o.l,.85+random()*.3,crit,rage,actor.shrineCritical?.35:0),target,player?f:p));
-   damage=epic('guard',damage,crit);if(!player&&p.shrineSurvival&&!p.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.h){damage=Math.max(0,b.h-1);target.shrineSurvivalUsed=true}
-   b[otherKey]-=damage;epic('hit',damage,crit);revive(!player);dec(player?'fury':'weaken');
+   let damage=Math.min(b[otherKey],kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(attack,fx)*kwPveFoeAttackFactor(b,player),kwReviveArmor(player?armor:p.def,target,b.turn),b.o.l,.85+random()*.3,crit,rage,actor.shrineCritical?.35:0),target,player?f:p));
+   damage=kwPveFoeSurvival(b,player,epic('guard',damage,crit),target);if(!player&&p.shrineSurvival&&!p.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.h){damage=Math.max(0,b.h-1);target.shrineSurvivalUsed=true}
+   b[otherKey]-=damage;epic('hit',damage,crit);revive(!player);dec(player?'fury':'weaken');kwPveFoeDecay(b,player);
    if(player&&damage>0){heal(damage*(p.pctLeech||0));if(b.e>0){if(random()<(p.pctBleed||0)){effect('bleed',2);b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))effect('weaken',2)}if(crit&&random()<(p.pctFury||0))effect('fury',2)}
    else if(!player&&b.h>0&&damage>0){heal(damage*(p.pctRecoup||0));if(b.e>0&&random()<(p.pctCounter||0)){let n=Math.min(b.e,Math.max(1,Math.round(p.atk*.5*(1-reduction(armor,b.o.l)))));b.e-=n;heal(n*(p.pctLeech||0))}}
+   kwPveFoePassives(b,player,damage,crit,b.fx[1],random);
    if(b.h>0&&b.e>0){let a=p.myth47||[];if(player&&b.turn%6===5&&a[0])b.e-=Math.min(b.e,Math.round(damage*.18*a[0]));if(!player&&b.turn%6===0){if(a[1])heal(p.hp*.02*a[1]);if(a[2]&&b.e>0)b.e-=Math.min(b.e,Math.round(p.atk*.25*a[2]*(1-reduction(armor,b.o.l))))}}
-   if(b[hpKey]>0&&damage>0&&!fx.epicSilence?.turns){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],proc.extra);if(player)heal(proc.heal);else b.e=Math.min(b.eh,b.e+proc.heal);if(actor.shrineDouble&&random()<.20)b[otherKey]-=Math.min(b[otherKey],Math.max(1,Math.round(damage*.70)));b[otherKey]-=Math.min(b[otherKey],kwShrineStrike(actor,damage,fx))}
+   if(b[hpKey]>0&&damage>0&&!fx.epicSilence?.turns){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],proc.extra);if(player)heal(proc.heal);else kwPveFoeHeal(b,proc.heal,fx);if(actor.shrineDouble&&random()<.20)b[otherKey]-=Math.min(b[otherKey],Math.max(1,Math.round(damage*.70)));b[otherKey]-=Math.min(b[otherKey],kwShrineStrike(actor,damage,fx))}
   }
  }
  revive(true);revive(false);kwControlEnd(fx);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);

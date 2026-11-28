@@ -40,7 +40,45 @@ function gearText(eq=s.eq){return gearLevel(eq).toLocaleString(s.lang==='en'?'en
 let roll, flavor, arenaName;
 
 function scale(l){return 1+.36*Math.pow(Math.max(0,l-1),1.18)}
-function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1);return {hp:Math.round(150*z*v*extra*tier),atk:Math.round(33*z*v*extra*tier),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l}}
+// Deterministic enemy traits, using the same equipment bonuses as player characters.
+const KW_ENEMY_ANIMAL_PROFILES=['poison','lightning','fire','shadow','bleed','armor','fire','poison','bleed','poison','arcane','armor','fury','poison','shadow','lightning','fury','armor','dodge','armor','bleed','lightning','poison','shadow','armor','fire','leech','dodge','armor','regen','poison','lightning','poison','shadow','fury','regen','poison','arcane','fire','fury','bleed','leech','shadow','armor','lightning','frost','poison','armor','counter','arcane'];
+function kwEnemyProfile(o,p){
+ const l=p.l,type=Math.max(0,Math.floor(Number(o.type)||0)),boss=o.d!==undefined||!!o.tower||!!o.fairy,hard=Number(o.difficulty)>=1.3||o.cost===15,elite=boss||hard;
+ const seed=(Math.imul(type+1,2654435761)^Math.imul(l+1,1597334677)^Math.imul((o.floor||o.bossIndex||0)+1,2246822519))>>>0;
+ const pool=['bleed','armor','dodge','poison','fire','frost','leech','counter','lightning','regen','holy','shadow','arcane','fury','weaken','recoup'];
+ const animal=typeof KW_ANIMAL26_START!=='undefined'?KW_ENEMY_ANIMAL_PROFILES[type-KW_ANIMAL26_START]:undefined;
+ const gates={poison:5,fire:10,frost:15,leech:20,weaken:25,lightning:30,holy:40,shadow:50,arcane:60,regen:10,counter:10,recoup:15,fury:5,armor:1,dodge:5,bleed:1};
+ const available=pool.filter(k=>l>=gates[k]),preferred=animal||pool[type%pool.length],primary=l>=gates[preferred]?preferred:available[type%available.length];
+ const keys={bleed:'pctBleed',poison:'pctPoison',fire:'pctFire',frost:'pctFrost',lightning:'pctLightning',holy:'pctHoly',shadow:'pctShadow',arcane:'pctArcane',leech:'pctLeech',regen:'pctRegen',counter:'pctCounter',weaken:'pctWeaken',fury:'pctFury',recoup:'pctRecoup'};
+ const caps={pctBleed:.4,pctLeech:.25,pctRegen:.04,pctCounter:.3,pctWeaken:.4,pctFury:.45,pctRecoup:.2};
+ const apply=(kind,factor=1)=>{
+  if(kind==='armor'){p.def=Math.round(p.def*(1+.18*factor));return}
+  if(kind==='dodge'){p.dodge=Math.min(.30,(p.dodge||0)+.06*factor);return}
+  const k=keys[kind];if(!k)return;
+  const v=kind==='leech'?.06:kind==='regen'?.009:kind==='recoup'?.05:kind==='counter'?.12:kind==='fury'?.15:.18;
+  p[k]=Math.min(caps[k]??.25,(p[k]||0)+v*factor);
+ };
+ const factor=(boss?1.25:hard?1.1:.8)*(l<10?.65:1);
+ apply(primary,factor);p.enemyTraits=[primary];
+ if(elite&&l>=10){const alternatives=available.filter(k=>k!==primary),secondary=alternatives[(seed>>>8)%alternatives.length];apply(secondary,.65*factor);p.enemyTraits.push(secondary)}
+ if(elite&&l>=30&&typeof SET47!=='undefined'){
+  const final=o.d!==undefined&&typeof zones!=='undefined'&&o.bossIndex===zones[o.d]?.[2]?.length-1;
+  const revive=boss&&l>=100&&(final||o.floor>0&&o.floor%25===0)&&seed%4===0;
+  const index=revive?5:({armor:1,counter:1,leech:3,regen:3,poison:4,bleed:4,lightning:2,fury:2}[primary]??seed%5);
+  const pieces=boss?(l>=60?4:3):2;p.enemySet={index,pieces};
+  for(let j=0;j<pieces-1;j++)apply47Bonus(p,...SET47[index].b[j]);
+ }
+ if(elite&&l>=10&&typeof ENCHANT47!=='undefined'){
+  const normal=ENCHANT47.map((e,i)=>({e,i})).filter(({e})=>!e.epic&&e.trait!=='shrineTravel');
+  const epic=ENCHANT47.map((e,i)=>({e,i})).filter(({e})=>e.epic&&e.trait!=='shrineRevive');
+  const pool=boss&&l>=60&&seed%2===0?epic:normal,chosen=pool[(seed>>>16)%pool.length];p.enemyEnchant=chosen.i;
+  for(const [k,v] of enchantBonuses47(chosen.e))apply47Bonus(p,k,v);
+  if(chosen.e.trait&&!(chosen.e.trait==='shrineSurvival'&&p.shrineRevive))p[chosen.e.trait]=true;
+ }
+ const aura=['poison','fire','frost','lightning','holy','shadow','arcane','bleed','leech','weaken'].filter(k=>p[keys[k]]>0).sort((a,b)=>p[keys[b]]-p[keys[a]])[0];
+ p.weaponAura=aura||'';return p;
+}
+function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1);return kwEnemyProfile(o,{hp:Math.round(150*z*v*extra*tier),atk:Math.round(33*z*v*extra*tier),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l})}
 function reduction(armor,l){let a=Math.max(0,armor);return Math.min(.65,a/(a+45+11*Math.max(1,l)))}
 function difficultyLabel(o){return o.difficulty===.76?'Leicht':o.difficulty===1.34?'Schwer':'Normal'}
 
