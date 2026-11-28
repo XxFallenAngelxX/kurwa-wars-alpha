@@ -72,9 +72,15 @@ function kwKickPacks(){
   kwLoadPack(i).then(()=>{kwRetryAfter.delete(i);window.kwRefreshAssets?.()},e=>{kwRetryAfter.set(i,Date.now()+5000);console.warn(e.message)}).finally(()=>kwLoadingPacks.delete(i));
  }
 }
+// Direct image URLs: no Base64 parsing, Blob retention or whole-pack download.
+function kwDirectAsset(key){
+ if(!Object.hasOwn(kwAssetPackIndex,key)||!/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))return null;
+ return new URL('./assets/raw/images/'+encodeURIComponent(key)+'?v='+kwPackVersions[kwAssetPackIndex[key]],document.baseURI).href;
+}
 function kwResolveAssets(text){
  if(typeof text!=='string')return text;
  const result=text.replace(kwAssetMarker,(marker,key)=>{
+  const direct=kwDirectAsset(key);if(direct)return direct;
   if(kwVisibleUrls.has(key))return kwVisibleUrls.get(key);
   const raw=KW_ASSETS[key];if(typeof raw!=='string'||!raw.startsWith('data:'))return marker;
   const split=raw.indexOf(','),type=raw.slice(5,raw.indexOf(';')),encoded=raw.slice(split+1);
@@ -85,9 +91,9 @@ function kwResolveAssets(text){
 }
 async function kwPrepareAssets(markup,styles){
  const keys=kwFindAssetKeys(markup,styles);
- for(const key of keys)if(Object.hasOwn(kwAssetPackIndex,key))kwRequiredPacks.add(kwAssetPackIndex[key]);
+ for(const key of keys)if(Object.hasOwn(kwAssetPackIndex,key)&&!kwDirectAsset(key))kwRequiredPacks.add(kwAssetPackIndex[key]);
  // Never block a game view on a graphics transfer. Polling refreshes resolved assets.
- setTimeout(kwKickPacks,0);
+ if(kwRequiredPacks.size)setTimeout(kwKickPacks,0);
  return {markup:kwResolveAssets(markup),styles:kwResolveAssets(styles)};
 }
 window.kwLoadHostAudio=()=>typeof AUDIO_ASSETS!=='undefined'?Promise.resolve():kwLoadScript('./assets/audio/host-audio.js?v=f8eeb461');

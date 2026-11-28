@@ -346,10 +346,8 @@ function kwUiSoundMark(e){kwUiSoundBefore=kwUiSoundState();kwUiSoundUntil=perfor
 function kwUiSoundSync(events){if(!kwUiSoundBefore||performance.now()>kwUiSoundUntil){kwUiSoundBefore=null;return}const before=kwUiSoundBefore,after=kwUiSoundState(),keys=new Set((events||[]).filter(e=>e[0]==='fx').map(e=>e[1]));const intent=kwUiSoundIntent;kwUiSoundBefore=null;kwUiSoundIntent='';if(intent==='audio')return;if(intent==='select'){if(!keys.size)AudioGame.fx('select');return}if(before.modal!==after.modal){const key=after.modal?(AudioGame.debug().desired==='factory'||AudioGame.debug().desired==='workshop'?'buildingOpen':'open'):'close';if(!keys.size)AudioGame.fx(key)}else if(before.screen!==after.screen||before.nav!==after.nav){if(!keys.size)AudioGame.fx('nav')}else if(!keys.size&&!(events||[]).some(e=>e[0]==='voice'))AudioGame.fx('click')}
 function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=x.styles;if(x.lang)document.documentElement.lang=x.lang;
  if(x.markup!==undefined){let oldScreen=mount.querySelector('main'),oldHeading=oldScreen?.querySelector('h2')?.textContent;let scrolls=[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);let details=[...mount.querySelectorAll('details')].map(e=>e.open);let worldOld=mount.querySelector('.worldViewport');if(worldOld)kwWorldScroll=worldOld.scrollLeft;if(!mount.firstElementChild||mount.firstElementChild.id!=='app'){mount.innerHTML=x.markup}else{let tmp=document.createElement('template');tmp.innerHTML=x.markup;let next=tmp.content.firstElementChild,cur=mount.firstElementChild;if(!next||next.id!=='app'){mount.innerHTML=x.markup}else{let parts=[...next.children],old=[...cur.children];if(parts.length!==old.length||parts.some((el,i)=>el.tagName!==old[i].tagName||el.id!==old[i].id)){mount.innerHTML=x.markup}else{for(let i=0;i<parts.length;i++){if(kwComparableMarkup(old[i],parts[i])!==parts[i].outerHTML&&!kwPatchWorldScreen(old[i],parts[i])&&!kwPatchChatDock(old[i],parts[i]))old[i].replaceWith(parts[i])}}}}let worldNew=mount.querySelector('.worldViewport');if(worldNew)worldNew.scrollLeft=kwWorldScroll;[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=e.matches('main,.kwAchievementList,.kwRankList')&&e.closest('main')?.querySelector('h2')?.textContent!==oldHeading?0:scrolls[i]||0);[...mount.querySelectorAll('details')].forEach((e,i)=>e.open=!!details[i]);}etag=x.etag||etag;
- kwSyncPortraitBreathing();
+ if(x.markup!==undefined){kwSyncPortraitBreathing();window.kwWorldFxSync?.();kwSyncLootReveal();kwSyncForgeTravel();}
  window.kwCombatFX?.sync();
- kwSyncLootReveal();
- kwSyncForgeTravel();
  try{AudioGame.scene(x.scene);for(const [k,v] of x.events||[]){if(k==='fx'||k==='voice')AudioGame[k](v)}if(x.markup!==undefined)kwUiSoundSync(x.events);for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(!kwStorageOK?'Browser blockiert lokale Speicherung. Spielstand bleibt nur bis zum Schließen erhalten.':x.result?.ok===false?x.result.reason:'');}
 window.kwPlayCombatAttack=hit=>{window.kwCombatFX?.attack(hit);AudioGame.combatAttack(hit)};
 window.kwCombatFx=(sound,delay)=>setTimeout(()=>AudioGame.fx(sound),delay*1000);
@@ -360,7 +358,7 @@ window.kwRequestCombatView=function(){
  const refresh=()=>{
   if(busy){requestAnimationFrame(refresh);return;}
   kwCombatViewPending=false;
-  send('/api/game/view');
+  send('/api/game/view',{etag});
  };
  requestAnimationFrame(refresh);
 };

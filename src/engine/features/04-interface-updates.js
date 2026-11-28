@@ -32,11 +32,11 @@ function updateAdventureBar(){
  bar.querySelector('.adventureBarFill').style.width=progress+'%';
  bar.setAttribute('aria-label',title+' · '+state);
 }
+let kwSnapshotCache=null;
 window.__snapshot=function(drain=true){
  chat46Sync();updateAdventureBar();if(typeof kwBattleInspectSync==='function')kwBattleInspectSync();const app=$('app'),modal=$('modal'),isModal=!modal.hidden;if(page==='Admin'&&window.__gmLevelDraft!==null&&$('gmLevel'))$('gmLevel').value=window.__gmLevelDraft;
  if($('profileInput'))$('profileInput').value=window.__profileDraft;const roots=[...app.querySelectorAll('button,input,select,[onclick]')];
- const clone=app.cloneNode(true),copies=[...clone.querySelectorAll('button,input,select,[onclick]')];
- const audioStatus=clone.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=parent.localAudioStatus();
+ const audioText=app.querySelector('#audioStatus')?parent.localAudioStatus():'';
  const old=window.__tokens, next=new Map(),controls=new Map(),counts=new Map();
   let context=page+'|'+(isModal?'modal':'main')+'|'+(sel||'');
   if(page==='Händler')context+='|'+s.shop.map(q=>q.i?.id+':'+q.sold).join(',');
@@ -45,6 +45,13 @@ window.__snapshot=function(drain=true){
   if(page==='Dungeons')context+='|'+dp+'|'+dungeonMode+'|'+s.d.join(',')+'|'+s.tower+'|'+fairyProgress();
   if(page==='Pfandspiel')context+='|'+(s.pf?.round?.id||'')+'|'+(s.pf?.round?.moves||0);
 
+ // Unchanged snapshots reuse sanitized markup. Actions always rebuild live controls.
+ const subText=$('npcSubtitle'),now=Date.now(),dialogue=page==='Kampf'&&battle?['player','enemy'].map(k=>{const d=battle.dialogue45?.[k];return d&&d.until>now?d.text:''}):[subText?.hidden,subText?.textContent];
+ const signature=JSON.stringify([context,s.lang,audioText,dialogue,roots.filter(e=>e.tagName==='INPUT'||e.tagName==='SELECT').map(e=>[e.value,e.tagName==='SELECT'?Array.from(e.options,o=>o.selected):null]),app.outerHTML]);
+ if(drain&&kwSnapshotCache?.signature===signature)return {markup:kwSnapshotCache.markup,lang:s.lang,scene:audioScene(),events:window.__events.splice(0)};
+ kwSnapshotCache=null;
+ const clone=app.cloneNode(true),copies=[...clone.querySelectorAll('button,input,select,[onclick]')];
+ const audioStatus=clone.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=audioText;
  for(let i=0;i<roots.length;i++){
   const e=roots[i],c=copies[i];if(!c)continue;
   if(e.tagName==='INPUT'||e.tagName==='SELECT'){c.setAttribute('value',e.value);if(e.tagName==='SELECT')for(let j=0;j<c.options.length;j++)c.options[j].toggleAttribute('selected',e.options[j].selected);}
@@ -68,7 +75,8 @@ window.__snapshot=function(drain=true){
  const clean=root=>{for(const el of [root,...root.querySelectorAll('*')])for(const a of [...el.attributes]){if(/^on/i.test(a.name))el.removeAttribute(a.name);else if(a.value.includes('http://kw-engine.invalid'))el.setAttribute(a.name,a.value.split('http://kw-engine.invalid').join(''));}root.querySelectorAll('script,iframe,object,embed').forEach(e=>e.remove());};
  world45Dialogues(clone);clean(clone);const walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);let nodes=[];while(walker.nextNode())if(walker.currentNode.nodeValue.includes('◆'))nodes.push(walker.currentNode);for(let node of nodes){let f=document.createDocumentFragment(),parts=node.nodeValue.split('◆');parts.forEach((v,j)=>{if(j){let img=document.createElement('img');img.className='crystal52Icon';img.src='@@LOCAL:kw52_crystal.webp@@';img.alt=hubLabel('Kristalle','Crystals','Кристаллы');f.append(img)}f.append(document.createTextNode(v))});node.replaceWith(f)}let sub=null;
  const events=drain?window.__events.splice(0):[];
- return {markup:clone.outerHTML+(sub?sub.outerHTML:''),lang:s.lang,scene:audioScene(),events};
+ const markup=clone.outerHTML+(sub?sub.outerHTML:'');if(drain)kwSnapshotCache={signature,markup};
+ return {markup,lang:s.lang,scene:audioScene(),events};
 };
 window.__act=function(token,value,confirmed){
  window.__snapshot(false);const c=window.__controls.get(token);if(!c)return {ok:false,reason:'Ansicht geändert. Bitte erneut auswählen.'};

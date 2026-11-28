@@ -48,6 +48,11 @@ const runtimeIndex=JSON.parse(loaderSource.match(/const kwAssetPackIndex=(\{[^\n
 const runtimeVersions=JSON.parse(loaderSource.match(/const kwPackVersions=(\[[^\n]+\]);/)[1]);
 assert.deepEqual(runtimeIndex,actualAssetIndex,'Runtime asset index differs from packed assets');
 assert.deepEqual(runtimeVersions,actualPackVersions,'Runtime asset pack versions are stale');
+for(const key of assetKeys)if(/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))assert(existsSync(resolve(root,'assets/raw/images/'+key)),'Missing direct image: '+key);
+const assetSandbox={window:{},document:{baseURI:'https://example.test/game/'},URL,KW_ASSETS:{},performance:{now:()=>0},setTimeout(){throw Error('Unexpected pack loading for direct image')}};
+runInNewContext(loaderSource+';this.direct=kwDirectAsset;this.resolveAsset=kwResolveAssets;this.placeholder=kwAssetPlaceholder;',assetSandbox);
+for(const key of assetKeys)if(/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))assert.equal(assetSandbox.resolveAsset(assetSandbox.placeholder(key)),assetSandbox.direct(key));
+assert.equal(assetSandbox.direct('../invalid.webp'),null);
 for(const m of template().matchAll(/@@LOCAL:([^@]+)@@/g))assert(assetKeys.has(m[1]),'Missing asset: '+m[1]);
 const layout=JSON.parse(read('world-layout.js').match(/=\s*(\{[\s\S]*\})\s*;/)[1]);
 assert.equal(Object.keys(layout).length,21);
