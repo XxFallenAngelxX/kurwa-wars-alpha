@@ -99,17 +99,28 @@ console.log('OK: finished and expired hits are not animated again');
 const enemySpecial=readFileSync(new URL('../src/engine/features/03-special-loot.js',import.meta.url),'utf8');
 const enemyPart=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i);return s.slice(i,j)};
 const enemyLine=(s,p)=>{const l=s.split('\n').find(x=>x.startsWith(p));assert(l);return l};
-const enemyCtx={};
+const enemyCtx={roomBonus:()=>0};
 runInNewContext([
- 'const KW_ANIMAL26_START=100;const zones=[["test",1,Array(20)]];',
+ 'const KW_ANIMAL26_START=100;const zones=[["test",1,Array(20)]];const ITEM_TITLE_VARIANTS=[];',
+ section('const portrait=','function itemArt'),
+ section('const UNIQUE_BASE=','const REGULAR_POOL='),
+ enemyLine(content,'const REGULAR_POOL='),
  enemyLine(content,'function scale('),
- enemyLine(content,'const combatMods='),
- enemyPart(enemySpecial,'const SET47=','const SET47_BASES='),
- enemyPart(enemySpecial,'const ENCHANT47=','function set47('),
+ enemyLine(content,'function gearLevel('),
+ enemyLine(content,'function relicGate('),
+ section('const affixDefs=','const ITEM_TITLE_VARIANTS='),
+ enemyLine(content,'function make('),
+ code,
+ enemyPart(enemySpecial,'const SET47=','function set47('),
+ enemyLine(enemySpecial,'function set47('),
+ enemyLine(enemySpecial,'function myth47('),
+ enemyLine(enemySpecial,'function enchant47('),
+ enemyLine(enemySpecial,'function counts47('),
  enemyLine(enemySpecial,'function apply47Bonus('),
  enemyLine(enemySpecial,'function enchantBonuses47('),
+ enemyLine(enemySpecial,'const old47Totals='),
  enemyPart(content,'const KW_ENEMY_ANIMAL_PROFILES=','function reduction('),
- 'this.data={SET47,ENCHANT47,KW_ENEMY_ANIMAL_PROFILES}'
+ 'this.data={SET47,SET47_BASES,ENCHANT47,KW_ENEMY_ANIMAL_PROFILES,catalog}'
 ].join('\n'),enemyCtx);
 assert.equal(enemyCtx.data.KW_ENEMY_ANIMAL_PROFILES.length,50);
 const seenSets=new Set(),seenEnchants=new Set();
@@ -118,6 +129,13 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
   const o={type,l,...mode},a=enemyCtx.enemyStats(o),b=enemyCtx.enemyStats(o);
   assert.equal(JSON.stringify(a),JSON.stringify(b));
   assert(a.hp>0&&a.atk>0&&a.enemyTraits.length>0);
+  const eq=a.equipment.eq;assert.equal(eq.length,6);assert.equal(new Set(eq.map(i=>i.id)).size,6);
+  for(let i=0;i<6;i++){assert.equal(eq[i].slot,i);assert.equal(enemyCtx.data.catalog[eq[i].a][1],i);assert(eq[i].mods.length>0);assert(eq[i].v.every(Number.isFinite));}
+  const computed=enemyCtx.totals(eq,a.equipment);
+  for(const key of Object.keys(computed))assert.equal(JSON.stringify(a[key]),JSON.stringify(computed[key]),'stat from actual equipment: '+key);
+  if(a.enemySet){assert.equal(eq.filter(i=>i.set47===a.enemySet.index).length,a.enemySet.pieces);for(const it of eq.filter(i=>i.set47===a.enemySet.index)){const base=enemyCtx.data.SET47_BASES[a.enemySet.index][it.slot];if(base>=0)assert.equal(it.a,base)}}
+  if(a.enemyEnchant!==undefined){const it=eq.find(i=>i.enchant47===a.enemyEnchant);assert(it);const enchant=enemyCtx.data.ENCHANT47[a.enemyEnchant];if(enchant.slot!==undefined)assert.equal(it.slot,enchant.slot)}
+
   assert(Number.isFinite(a.dodge)&&a.dodge>=0&&a.dodge<=.30&&a.crit<=.50);
   for(const k of ['pctPoison','pctFire','pctFrost','pctLightning','pctHoly','pctShadow','pctArcane'])assert((a[k]||0)<=.25);
   if(mode.difficulty===1){assert.equal(a.enemySet,undefined);assert.equal(a.enemyEnchant,undefined)}
@@ -131,4 +149,10 @@ assert(enemyCtx.enemyStats({type:103,l:5}).pctLeech>0);
 assert(enemyCtx.enemyStats({type:103,l:50}).pctLeech>0);
 assert.equal(seenSets.size,6);
 assert(seenEnchants.size>20);
-console.log('OK deterministic PvE profiles, actual set tiers, enchantment traits and caps');
+const example=enemyCtx.enemyStats({type:107,l:50,d:0,bossIndex:10}),empty=Array(6).fill(null),without=enemyCtx.totals(empty,example.equipment);
+assert(example.atk>without.atk&&example.hp>without.hp&&example.def>without.def);
+assert(example.pctPoison>0&&without.pctPoison===0);
+assert.equal(without.shrineRevive,undefined);
+assert(fightSource.includes('b.foe.equipment?.eq[0]'));
+assert(fightSource.includes('b.o.rival?.inspection||p.equipment'));
+console.log('OK deterministic real PvE equipment, shared totals, set counts, enchant slots, proc and weapon identity');
