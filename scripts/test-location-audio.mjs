@@ -8,5 +8,5 @@ scope.syncAmbient();assert.equal(scope.state().id,'garage');const first=scope.st
 scope.desired='mine';scope.syncAmbient();assert.equal(scope.state().id,'mine');assert(first.sources.every(n=>n.stopped));
 scope.enabled=()=>false;scope.syncAmbient();assert.equal(scope.state(),null);
 for(const key of ['refill','buildingOpen','productionStart','productionCollect','fusionStart','fusionCollect','scrapSearch','expeditionStart'])assert(scope.interactionSound(key));
-runInNewContext(core.slice(core.indexOf('function audioScene()'),core.indexOf('function audioView()')), {page:'Garage'});
+const state={page:'Garage',s:{travel:null}};runInNewContext(core.slice(core.indexOf('function audioScene()'),core.indexOf('function audioView()')),state);assert.equal(state.audioScene(),'garage');state.page='Missionen';state.s.travel={end:Date.now()+10000,o:{ride:4}};assert.equal(state.audioScene(),'travelHeli');
 assert(core.includes("Kristallmine:'mine'")&&core.includes("Opferraum:'shrine'"));assert(read('src/engine/core/10-headquarters.js').includes("fx?.('hqStart'+i)"));console.log('OK: location profiles, crossfade, same-scene idempotence, mute cleanup and action sounds');

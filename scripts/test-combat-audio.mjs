@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
-const src=readFileSync(new URL('../src/host/audio.js',import.meta.url),'utf8');const calls=[],ctx={currentTime:0};
-const scope={ctx,forgePlay:()=>false,enabled:()=>true,tone:(...args)=>calls.push(args),hiss:(...args)=>calls.push(args)};
-runInNewContext(src.slice(src.indexOf(' const lastCue='),src.indexOf(' function melody(')),scope);
-for(const [kind,element] of [['counter',''],['leech',''],['revive',''],['double',''],['flush',''],['heal',''],['proc','fire'],['proc','frost'],['proc','lightning'],['proc','poison'],['epic','epicCurse'],['epic','epicFreeze'],['epic','epicStun'],['epic','epicSlow'],['epic','epicCleanse'],['epic','epicSilence'],['epic','epicSoul'],['epic','epicSanctuary']]){
- ctx.currentTime+=1;const n=calls.length;scope.combatCue({kind,element,delay:100});assert(calls.length>n,kind+' '+element);assert(calls.slice(n).flat().filter(x=>typeof x==='number').every(Number.isFinite));
-}
-const n=calls.length;scope.combatCue({kind:'epic',element:'epicSanctuary'});assert.equal(calls.length,n);
-assert.notEqual(scope.magicProfile('epic','epicFreeze'),scope.magicProfile('epic','epicCurse'));assert.equal(scope.magicProfile('epic','epicReactor'),'reactor');
-console.log('OK: layered spell audio profiles, finite envelopes and repeat suppression');
+const src=readFileSync(new URL('../src/host/audio.js',import.meta.url),'utf8'),calls=[],ctx={currentTime:0};
+const scope={ctx,forgePlay:(...x)=>{calls.push(x);return true},enabled:()=>true,tone:()=>{throw Error('No synthetic combat audio')},hiss:()=>{throw Error('No synthetic combat audio')}};
+runInNewContext(src.slice(src.indexOf(' function combatAttack('),src.indexOf(' function melody(')),scope);
+for(const [kind,element,key] of [['counter','','counter'],['leech','','leech'],['revive','','revive'],['double','','double'],['flush','','flush'],['heal','','heal'],['proc','fire','fire'],['proc','frost','ice'],['proc','lightning','lightning'],['proc','poison','poison'],['epic','epicCurse','curse'],['epic','epicFreeze','ice'],['epic','epicStun','stun'],['epic','epicSlow','time'],['epic','epicCleanse','cleanse'],['epic','epicSilence','silence'],['epic','epicSoul','leech'],['epic','epicSanctuary','heal']]){ctx.currentTime++;let n=calls.length;scope.combatCue({kind,element,delay:100});assert.equal(calls.length,n+1);assert.equal(calls.at(-1)[0],key)}
+let n=calls.length;scope.combatCue({kind:'epic',element:'epicSanctuary'});assert.equal(calls.length,n);scope.combatAttack({sound:'metal',travel:120,crit:true});assert.equal(calls.at(-1)[0],'metal');scope.combatAttack({sound:'arcane',travel:120,aura:'fire'});assert.equal(calls.at(-1)[0],'arcane');assert.equal(scope.magicProfile('epic','epicReactor'),'reactor');console.log('OK: sample-only combat, distinct magic routes, no tone/noise overlays');
