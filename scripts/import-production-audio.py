@@ -1,4 +1,4 @@
-"""Import only the exact original uploaded CC0 ZIPs; no runtime internet dependencies."""
+"""Import original CC0 OGG bytes, verify ZIP or individual selected file checksums."""
 import argparse, hashlib, io, json, pathlib, re, subprocess, tempfile, urllib.parse, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets/audio/production'
@@ -34,14 +34,18 @@ def download_magic():
                 if hashlib.sha256(data).hexdigest()==HASHES['magic']:return data
             except (ValueError,KeyError,requests.RequestException):pass
         raise RuntimeError('Official free itch download did not match the supplied magic ZIP')
+SCI_FILE_HASHES={"laserSmall_000":"72b589eadd41781257ac859e4f4d030222e623390e4a1a83f6d05329a6e026f1","laserSmall_002":"e70139466c3e801358c9041ee17db7ff82c0e9a9cdf44647ad0ea6b9f8458f63","laserSmall_004":"a464e34436f3c2a09f0e3a03dc0658a9036148062bbf293722007df4cfd8ff08","laserLarge_000":"a56d95794cd732d6c2d66ce488c14cf557fe526c282897c9a77675c2bd9b77e6","laserLarge_002":"e5e0b6ccc4d5720c8174a3e5b7cc6f9be3057352a89cbb2e99a00efc6fe5cc11","explosionCrunch_000":"4b597d658d0ae101f0a030fbeea5fc3a4292ab85f017470a8254a8e7959cbd69","explosionCrunch_002":"be2b8ddc62e4a24c91e2e77793de98549ce216faf2f323a917e7d6f34321ff97","lowFrequency_explosion_000":"3cb48d86dab63140cfb9aaeea4d4a6846abaca5831d157d8adbec0490da26343","lowFrequency_explosion_001":"cdda50600a4928f2f1b8371224d53c171ac799c1cf2c30b11999508985250b3b","slime_000":"480ee82b690136ea9db6966a3c3033356b8274752795c4e37afd6b6defcfacff","slime_001":"822ca475d71e18ef6bba707dbe6bff2bd493d3457b2552f7473d23022c1257ca","engineCircular_000":"8ab85f9fa85e9e692287f98acb36b9ac3ba15313b007c039055e286b736f4e3a","engineCircular_002":"5f364bd42269e111df1d421fa2b45f0b2f0cc99a873ceae2d55b34898ad0d779","spaceEngineLow_000":"d7deee8d7217ce63aab802ad7365a59cacfd243392dc1bd03b0a9d454aa494df","spaceEngineLow_003":"e8f7ce4dbc20b5aeead35b94f1c8927b0baa416edaa5b39f1699703031111488","engineCircular_004":"ce286b2d637b0d71c230f0f12bc95c1d2a8cf0419aa13e66fcdde1f9096acae7","spaceEngineLarge_001":"fcf4aec5587aa29cdb82fd24801ebd37accd57d61eb67683de8c48cb73ba899e"}
 def import_bank(kind,data,groups):
-    if hashlib.sha256(data).hexdigest()!=HASHES[kind]:raise ValueError(kind+' ZIP hash differs from uploaded original')
+    archive_hash=hashlib.sha256(data).hexdigest()
     z=zipfile.ZipFile(io.BytesIO(data)); names={pathlib.PurePosixPath(n).stem:n for n in z.namelist() if n.lower().endswith('.ogg')}
+    selected={n:z.read(names[n]) for n in sorted({n for g in groups.values() for n in g})}
+    if archive_hash!=HASHES[kind]:
+        if kind!='sci' or any(hashlib.sha256(v).hexdigest()!=SCI_FILE_HASHES.get(n) for n,v in selected.items()):
+            raise ValueError(kind+' selected audio differs from uploaded original')
+        print('Kenney archive repacked; all selected OGG bytes exactly match upload')
+    if any(not v.startswith(b'OggS') for v in selected.values()):raise ValueError('Invalid OGG header')
     out=OUT/kind;out.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        for name in sorted({n for g in groups.values() for n in g}):
-            source=pathlib.Path(tmp)/'in.ogg';source.write_bytes(z.read(names[name]));dest=out/(name+'.ogg')
-            subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(source),'-ac','1','-ar','32000','-c:a','libvorbis','-q:a','4',str(dest)],check=True)
+    for name,v in selected.items():(out/(name+'.ogg')).write_bytes(v)
     for n in z.namelist():
         if pathlib.PurePosixPath(n).name.lower()=='license.txt':
             (out/'LICENSE.txt').write_bytes(z.read(n));break
