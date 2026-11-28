@@ -156,3 +156,5 @@ assert.equal(without.shrineRevive,undefined);
 assert(fightSource.includes('b.foe.equipment?.eq[0]'));
 assert(fightSource.includes('b.o.rival?.inspection||p.equipment'));
 console.log('OK deterministic real PvE equipment, shared totals, set counts, enchant slots, proc and weapon identity');
+
+for(const l of [12,30,60,150]){const base=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10});for(const rank of [1,5,10]){const elite=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10,eliteRank:rank});assert(elite.hp>base.hp&&elite.atk>base.atk);assert.equal(elite.equipment.eq.length,6);assert(elite.enemyTraits.length>=2);const recomputed=enemyCtx.totals(elite.equipment.eq,elite.equipment);assert.equal(elite.atk,recomputed.atk);assert.equal(elite.hp,recomputed.hp)}}console.log('OK: stronger elite encounters derive combat power from actual equipment');

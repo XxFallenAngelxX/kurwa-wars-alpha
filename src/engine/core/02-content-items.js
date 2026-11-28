@@ -22,10 +22,15 @@ const DUNGEON_END_LEVELS=[8,12,17,24,39,60,87,128,180,235,420,620,820,1100];
 const DUNGEON_ORIGINAL_LEVELS=zones.map((z,i)=>z[2].map((_,k)=>i<ENDGAME_START?z[1]+k:[220,400,600,800][i-ENDGAME_START]+k*[20,30,35,50][i-ENDGAME_START]));
 DUNGEON_EXTENSION_ROSTERS.forEach((r,i)=>zones[i][2].push(...r));
 const DUNGEON_PREVIOUS_COUNTS=zones.map(z=>z[2].length);
-function storyBossLevel(i,k){let old=DUNGEON_ORIGINAL_LEVELS[i],last=old.at(-1),previous=DUNGEON_PREVIOUS_COUNTS[i];if(k<old.length)return old[Math.max(0,k)];if(k>=previous)return DUNGEON_END_LEVELS[i]+k-previous+1;let count=previous-old.length;return Math.round(last+(DUNGEON_END_LEVELS[i]-last)*(k-old.length+1)/count)}
-// Earned keys remain valid. New key drops require 75% of the current preceding dungeon roster (rounded up).
+// The existing story and five animal encounters keep their stable indices.
+const DUNGEON_STORY_COUNTS=DUNGEON_PREVIOUS_COUNTS.map(n=>n+5),DUNGEON_ELITE_COUNT=10;
+function dungeonEliteRank(i,k){return Math.max(0,Math.min(DUNGEON_ELITE_COUNT,k-DUNGEON_STORY_COUNTS[i]+1))}
+function storyBossLevel(i,k){let old=DUNGEON_ORIGINAL_LEVELS[i],last=old.at(-1),previous=DUNGEON_PREVIOUS_COUNTS[i];if(k<old.length)return old[Math.max(0,k)];if(k>=DUNGEON_STORY_COUNTS[i]){const end=DUNGEON_END_LEVELS[i]+5;return end+dungeonEliteRank(i,k)*Math.max(1,Math.ceil(end*.025))}if(k>=previous)return DUNGEON_END_LEVELS[i]+k-previous+1;let count=previous-old.length;return Math.round(last+(DUNGEON_END_LEVELS[i]-last)*(k-old.length+1)/count)}
+function storyDungeonEncounter(i,k){const z=zones[i],l=storyBossLevel(i,k),eliteRank=dungeonEliteRank(i,k),reward=eliteRank?1.18+eliteRank*.025:1;return {enemy:z[2][k][1],type:z[2][k][0],l,cost:0,g:Math.round((150+l*45)*reward),x:Math.round((80+l*18)*reward),d:i,bossIndex:k,eliteRank,variance:1.15}}
+
+// Elite extensions are optional for unlocking later story zones. Preserve the established 75% story threshold.
 function dungeonUnlocked(state,i){return !!zones[i]&&!!state.keys?.[i]&&state.level>=zones[i][1]}
-function dungeonKeyRequiredBosses(i){return i>0&&zones[i-1]?Math.ceil(zones[i-1][2].length*0.75):0}
+function dungeonKeyRequiredBosses(i){return i>0&&zones[i-1]?Math.ceil(DUNGEON_STORY_COUNTS[i-1]*0.75):0}
 function dungeonKeyEligible(state,i){return !!zones[i]&&!state.keys?.[i]&&state.level>=zones[i][1]&&(i===0||(state.d?.[i-1]||0)>=dungeonKeyRequiredBosses(i))}
 
 
@@ -43,7 +48,7 @@ function scale(l){return 1+.36*Math.pow(Math.max(0,l-1),1.18)}
 // Deterministic enemy traits, using the same equipment bonuses as player characters.
 const KW_ENEMY_ANIMAL_PROFILES=['poison','lightning','fire','shadow','bleed','armor','fire','poison','bleed','poison','arcane','armor','fury','poison','shadow','lightning','fury','armor','dodge','armor','bleed','lightning','poison','shadow','armor','fire','leech','dodge','armor','regen','poison','lightning','poison','shadow','fury','regen','poison','arcane','fire','fury','bleed','leech','shadow','armor','lightning','frost','poison','armor','counter','arcane'];
 function kwEnemyProfile(o,baseline){
- const l=baseline.l,type=Math.max(0,Math.floor(Number(o.type)||0)),boss=o.d!==undefined||!!o.tower||!!o.fairy,hard=Number(o.difficulty)>=1.3||o.cost===15,elite=boss||hard;
+ const l=baseline.l,type=Math.max(0,Math.floor(Number(o.type)||0)),boss=o.d!==undefined||!!o.tower||!!o.fairy,hard=Number(o.difficulty)>=1.3||o.cost===15,elite=boss||hard,rank=Math.max(0,Math.min(10,Number(o.eliteRank)||0));
  const seed=(Math.imul(type+1,2654435761)^Math.imul(l+1,1597334677)^Math.imul((o.floor||o.bossIndex||0)+1,2246822519))>>>0;
  let rng=seed;const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
  const pool=['bleed','armor','dodge','poison','fire','frost','leech','counter','lightning','regen','holy','shadow','arcane','fury','weaken','recoup'];
@@ -52,7 +57,7 @@ function kwEnemyProfile(o,baseline){
  const primary=l>=gates[preferred]?preferred:vampire&&l>=gates.leech?'leech':available[type%available.length],traits=[primary];
  const elemental=new Set(KW_WEAPON_AFFIXES.map(x=>x[0]));
  if(vampire&&primary!=='leech'&&l>=gates.leech)traits.push('leech');
- if(elite&&l>=10){const alternatives=available.filter(k=>!traits.includes(k)&&!(elemental.has(k)&&traits.some(x=>elemental.has(x))));if(alternatives.length)traits.push(alternatives[(seed>>>8)%alternatives.length])}
+ if(elite&&l>=10){const target=rank?(rank>=6?3:2):2;while(traits.length<target){const alternatives=available.filter(k=>!traits.includes(k)&&!(elemental.has(k)&&traits.some(x=>elemental.has(x))));if(!alternatives.length)break;traits.push(alternatives[((seed>>>8)+traits.length-1)%alternatives.length])}}
  const keys={armor:'def',dodge:'v1',bleed:'pctBleed',poison:'pctPoison',fire:'pctFire',frost:'pctFrost',lightning:'pctLightning',holy:'pctHoly',shadow:'pctShadow',arcane:'pctArcane',leech:'pctLeech',regen:'pctRegen',counter:'pctCounter',weaken:'pctWeaken',fury:'pctFury',recoup:'pctRecoup'};
  const forced=Array(6).fill(-1),preferredSlots={armor:[4,1,5],dodge:[2,1,3],leech:[3,5,0],regen:[2,4,3],counter:[5,1,4],recoup:[3,4,2],bleed:[0,5,3],weaken:[5,0,1],fury:[1,5,3]};
  for(const trait of traits){const slots=elemental.has(trait)?[0]:(preferredSlots[trait]||[5,3,1]);const slot=slots.find(k=>forced[k]<0)??(!elemental.has(trait)?forced.findIndex((n,k)=>k!==0&&n<0):-1);if(slot>=0)forced[slot]=affixDefs.findIndex(d=>d[2]===keys[trait])}
@@ -69,7 +74,7 @@ function kwEnemyProfile(o,baseline){
  if(elite&&l>=10){
   const normal=ENCHANT47.map((e,i)=>({e,i})).filter(({e})=>!e.epic&&e.trait!=='shrineTravel');
   const epic=ENCHANT47.map((e,i)=>({e,i})).filter(({e})=>e.epic&&e.trait!=='shrineRevive');
-  const choices=boss&&l>=60&&seed%2===0?epic:normal;
+  const choices=boss&&l>=60&&(seed%2===0||rank>=7)?epic:normal;
   enemyEnchant=choices[(seed>>>16)%choices.length].i;
  }
  const setSlots=new Set();
@@ -78,8 +83,8 @@ function kwEnemyProfile(o,baseline){
   const candidates=REGULAR_POOL.filter(a=>catalog[a][1]===slot),setSlot=setSlots.has(slot),setBase=setSlot?SET47_BASES[enemySet.index][slot]:-1;
   const a=setBase>=0?setBase:candidates[Math.floor(random()*candidates.length)];
   // Lower gear level than encounter level preserves the existing NPC difficulty curve.
-  const r=setSlot?4:boss?(l>=30?2:1):hard&&l>=10?1:0;
-  const il=Math.max(1,Math.floor(l*(setSlot?.27:boss?.40:hard?.42:.48)));
+  const r=setSlot?4:rank?(l>=30?Math.min(4,2+Math.floor(rank/4)):Math.min(3,1+Math.floor(rank/4))):boss?(l>=30?2:1):hard&&l>=10?1:0;
+  const il=Math.max(1,Math.floor(l*(rank?(setSlot?.43+rank*.018:.50+rank*.023):setSlot?.27:boss?.40:hard?.42:.48)));
   const item=make(a,il,r,{random,id:'foe-'+seed.toString(36)+'-'+slot,preferredAffix:forced[slot],effectLevel:l});
   if(setSlot)item.set47=enemySet.index;return item;
  });
@@ -89,7 +94,7 @@ function kwEnemyProfile(o,baseline){
  const p=totals(eq,state);
  return {...p,l,enemyTraits:traits,enemySet,enemyEnchant,equipment:state};
 }
-function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1);return kwEnemyProfile(o,{hp:Math.round(150*z*v*extra*tier),atk:Math.round(33*z*v*extra*tier),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l})}
+function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1),rank=Math.max(0,Math.min(10,Number(o.eliteRank)||0)),hpFactor=rank?1.4+rank*.11:1,atkFactor=rank?1.18+rank*.055:1;return kwEnemyProfile(o,{hp:Math.round(150*z*v*extra*tier*hpFactor),atk:Math.round(33*z*v*extra*tier*atkFactor),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l})}
 function reduction(armor,l){let a=Math.max(0,armor);return Math.min(.65,a/(a+45+11*Math.max(1,l)))}
 function difficultyLabel(o){return o.difficulty===.76?'Leicht':o.difficulty===1.34?'Schwer':'Normal'}
 

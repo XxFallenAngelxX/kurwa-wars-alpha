@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('src/engine/core/02-content-items.js'),enemy=read('src/engine/core/05-materials-enemies.js'),combat=read('src/engine/core/06-combat-world-ui.js');
-const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonKeyRequiredBosses,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
+const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,DUNGEON_STORY_COUNTS,DUNGEON_ELITE_ROSTERS,dungeonEliteRank,storyDungeonEncounter,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonKeyRequiredBosses,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
 const {zones,DUNGEON_ORIGINAL_BOSSES:old,DUNGEON_EXTENSION_ROSTERS:extra,DUNGEON_ORIGINAL_LEVELS:levels,DUNGEON_PREVIOUS_COUNTS:previous,storyBossLevel:level,dungeonUnlocked:unlocked,dungeonKeyEligible:eligible,foes}=world;
 assert.equal(zones.length,14);
-for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previous[i]+5);assert.deepEqual(z[2].slice(0,old[i].length),old[i]);assert.equal(new Set(z[2].map(b=>b[1])).size,z[2].length);
- for(const [type,name] of z[2].slice(previous[i])){assert.equal(foes[type][0],name);assert.ok(foes[type][1]?.includes("kw_animal26_enemy_"))}
+for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previous[i]+15);assert.deepEqual(z[2].slice(0,old[i].length),old[i]);assert.equal(new Set(z[2].map(b=>b[1])).size,z[2].length);
+ for(const [type,name] of z[2].slice(previous[i],previous[i]+5)){assert.equal(foes[type][0],name);assert.ok(foes[type][1]?.includes("kw_animal26_enemy_"))}
  const art=new Set();for(const [type,name] of extra[i]){assert.equal(foes[type][0],name);assert.ok(foes[type][1]?.startsWith('@@LOCAL:'));assert.ok(!art.has(foes[type][1]));art.add(foes[type][1])}
  for(let k=0;k<z[2].length;k++){assert.ok(Number.isInteger(level(i,k)));if(k<levels[i].length)assert.equal(level(i,k),levels[i][k]);if(k>0)assert.ok(level(i,k)>=level(i,k-1))}
  if(i+1<zones.length)assert.ok(level(i,z[2].length-1)>=zones[i+1][1]);
 }
-// The full current roster, including added encounters, determines the 75% threshold.
+// Elite stages do not postpone previously established story key thresholds.
 for(let i=0;i<zones.length;i++){
  const state={level:zones[i][1],d:zones.map(()=>0),keys:zones.map(()=>false)};
- const threshold=i===0?0:Math.ceil(zones[i-1][2].length*0.75);
+ const threshold=i===0?0:Math.ceil(world.DUNGEON_STORY_COUNTS[i-1]*0.75);
  assert.equal(world.dungeonKeyRequiredBosses(i),threshold);
  if(i>0){
   state.d[i-1]=threshold-1;assert.equal(eligible(state,i),false,'Early key: '+i);
@@ -28,6 +28,7 @@ for(let i=0;i<zones.length;i++){
  assert.equal(unlocked(state,i),true,'Previously earned key remains valid: '+i);
 }
 assert.equal(world.dungeonKeyRequiredBosses(1),15);
+for(let i=0;i<14;i++){const start=world.DUNGEON_STORY_COUNTS[i],z=zones[i];assert.equal(world.DUNGEON_ELITE_ROSTERS[i].length,10);for(let j=0;j<10;j++){const k=start+j,o=world.storyDungeonEncounter(i,k);assert.equal(o.eliteRank,j+1);assert.equal(o.type,z[2][k][0]);assert.equal(foes[o.type][0],o.enemy);assert(o.l>level(i,k-1));assert(o.g>0&&o.x>0)}}
 assert.match(combat,/function nextKey\(\)\{return zones\.findIndex\(\(z,i\)=>dungeonKeyEligible\(s,i\)&&!hasDungeonKey\(i\)\)\}/);
 console.log('OK dungeon keys: 75% thresholds, level gates and existing unlocks');
 assert.match(combat,/DUNGEON_ORIGINAL_BOSSES\.slice\(ENDGAME_START\)/);

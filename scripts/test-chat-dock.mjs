@@ -21,3 +21,5 @@ assert.match(ui,/!kwPatchChatDock\(old\[i\],parts\[i\]\)/);
 assert.match(css,/transform:translateX\(calc\(-100% \+ 39px\)\)/);
 assert.match(css,/visibility:hidden; pointer-events:none/);
 console.log('OK chat dock: filters, ordering, scroll follow, isolated overlay');
+
+assert(css.includes('#app:has(.kwDungeonPager)>#kwChatDock #kwChatToggle{display:none}'));assert(read('src/engine/core/12-milestones-profiles.js').includes('id="kwDungeonChatToggle"'));assert(chat.includes("const pager=$('kwDungeonChatToggle')"));console.log('OK: dungeon pager chat has its own central control');

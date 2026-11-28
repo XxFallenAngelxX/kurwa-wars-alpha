@@ -57,3 +57,14 @@
 @media(max-width:799px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(64px + 87px)}}
 @media(max-height:570px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(88px + 74px)}}
 @media(max-width:799px) and (max-height:570px){#app:has(.kw47ChamberViewport)>#kwChatDock{bottom:calc(52px + 74px)}}
+
+/* Dungeon pager owns its chat control: no floating hit target over either arrow. */
+#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(104px + 42px);transform:translateX(0);width:min(96%,420px)}
+#app:has(.kwDungeonPager)>#kwChatDock #kwChatToggle{display:none}
+#app:has(.kwDungeonPager)>#kwChatDock:not(.isOpen){visibility:hidden}
+#app .kwDungeonPager{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+#app .kwDungeonPagerCenter{display:flex;justify-content:center;align-items:center;gap:9px;min-width:0}
+#app .kwDungeonPagerCenter button{min-height:32px;padding:4px 12px;font-size:11px;color:#f6d8a1}
+@media(max-width:799px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(64px + 42px)}}
+@media(max-height:570px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(88px + 38px)}}
+@media(max-width:799px) and (max-height:570px){#app:has(.kwDungeonPager)>#kwChatDock{bottom:calc(52px + 38px)}}

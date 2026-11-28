@@ -56,6 +56,7 @@ function chat46Draw(){
  toggle.title=label;toggle.setAttribute('aria-label',label+(s.chat46Unread?' · '+s.chat46Unread:''));
  const toggleMarkup='<span class="kwChatGlyph">'+(chat46Expanded?'‹':'›')+'</span><span>'+hubLabel('Chat','Chat','Чат')+'</span>'+(s.chat46Unread&&!chat46Expanded?'<b class="kwChatUnread">'+Math.min(99,s.chat46Unread)+'</b>':'');
  if(toggle.innerHTML!==toggleMarkup)toggle.innerHTML=toggleMarkup;
+ const pager=$('kwDungeonChatToggle');if(pager){pager.setAttribute('aria-expanded',String(chat46Expanded));pager.setAttribute('aria-label',label);pager.innerHTML=hubLabel('Chat','Chat','Чат')+(s.chat46Unread&&!chat46Expanded?' · '+Math.min(99,s.chat46Unread):'')+(chat46Expanded?' ▾':' ▴')}
  const opts=[['all',hubLabel('Allgemein','General','Общий')],['dialogue',hubLabel('Dialoge','Dialogue','Диалоги')],['combat',hubLabel('Kampf','Combat','Бой')],['loot',hubLabel('Loot','Loot','Добыча')],['system',hubLabel('System','System','Система')],['private',hubLabel('Privat','Private','Личные')]];
  const filters=panel.querySelector('.kwChatFilters'),tabMarkup=opts.map(([k,n])=>'<button '+(!chat46Expanded?'disabled ':'')+'class="'+(k===chat46FilterKey?'active':'')+'" onclick="chat46Filter(\''+k+'\')" aria-pressed="'+(k===chat46FilterKey)+'">'+logEscape(n)+'</button>').join('');
  if(filters.innerHTML!==tabMarkup)filters.innerHTML=tabMarkup;

@@ -411,3 +411,10 @@
 
 /* Localized boss lore wraps on narrow screens without growing the step grid. */
 #app .dungeonStoryScene>.dungeonBossFlavor { width:min(100%,350px); box-sizing:border-box; padding:2px 5px; line-height:1.25; text-align:center; overflow-wrap:anywhere; font-style:italic; color:#d2bfaa; }
+
+/* Ten elite stages share the same compact fog-of-war grid. */
+#app .dungeonStorySteps{grid-template-columns:repeat(10,minmax(0,1fr));width:min(100%,310px,47dvh)}
+#app .dungeonStorySteps>.eliteStep{border-color:#8f444a;background:#301b22}
+#app .dungeonStorySteps>.eliteStep.current{border-color:#ff6959;box-shadow:0 0 6px #ff6b4777}
+#app .kwEliteLabel{color:#ff8c7c;font-weight:900;font-size:.85em;letter-spacing:.05em}
+@media(max-height:570px){#app .dungeonStorySteps{grid-template-columns:repeat(12,minmax(0,1fr));width:min(100%,310px,55dvh);gap:2px}#app .dungeonStoryScene>img{max-height:35%}}
