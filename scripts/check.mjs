@@ -1,4 +1,5 @@
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {Script,runInNewContext} from 'node:vm';
 import {root,read,template,generated} from './engine-build.mjs';
@@ -30,15 +31,23 @@ for(const page of ['index.html','gm.html']){
 }
 for(let i=1;i<=5;i++)paths.add('assets/packs/assets-'+i+'.js');
 paths.add('assets/audio/host-audio.js');
-const assetKeys=new Set();
+const assetKeys=new Set(),actualAssetIndex={},actualPackVersions=[];
 for(const p of paths){
  assert(existsSync(resolve(root,p)), 'Missing '+p);
  new Script(read(p),{filename:p});
  if(p.startsWith('assets/packs/')){
   const m=read(p).match(/^Object\.assign\(KW_ASSETS,(\{[\s\S]*\})\);\s*$/);
-  for(const key of Object.keys(JSON.parse(m[1])))assetKeys.add(key);
+  const pack=Number(p.match(/assets-(\d)\.js$/)[1])-1;
+  const bytes=readFileSync(resolve(root,p));
+  actualPackVersions[pack]=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,12);
+  for(const key of Object.keys(JSON.parse(m[1]))){assert(!assetKeys.has(key),'Duplicate packed asset: '+key);assetKeys.add(key);actualAssetIndex[key]=pack;}
  }
 }
+const loaderSource=read('src/host/asset-loader.js');
+const runtimeIndex=JSON.parse(loaderSource.match(/const kwAssetPackIndex=(\{[^\n]+\});/)[1]);
+const runtimeVersions=JSON.parse(loaderSource.match(/const kwPackVersions=(\[[^\n]+\]);/)[1]);
+assert.deepEqual(runtimeIndex,actualAssetIndex,'Runtime asset index differs from packed assets');
+assert.deepEqual(runtimeVersions,actualPackVersions,'Runtime asset pack versions are stale');
 for(const m of template().matchAll(/@@LOCAL:([^@]+)@@/g))assert(assetKeys.has(m[1]),'Missing asset: '+m[1]);
 const layout=JSON.parse(read('world-layout.js').match(/=\s*(\{[\s\S]*\})\s*;/)[1]);
 assert.equal(Object.keys(layout).length,21);
