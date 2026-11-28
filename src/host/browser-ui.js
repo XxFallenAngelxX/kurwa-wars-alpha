@@ -319,7 +319,7 @@ function kwSyncLootReveal(){
  const el=mount.querySelector('.kwLootReveal');
  if(!el){kwLootClockId=null;kwLootClockNode=null;return}
  const id=el.dataset.kwLootId,now=performance.now();
- if(id!==kwLootClockId){kwLootClockId=id;kwLootClockAt=now}
+ if(id!==kwLootClockId){kwLootClockId=id;kwLootClockAt=now;AudioGame.fx('safe')}
  if(el!==kwLootClockNode){kwLootClockNode=el;el.style.setProperty('--kw-loot-elapsed',Math.max(0,now-kwLootClockAt)+'ms')}
 }
 let kwForgeTravelRequest=0;
