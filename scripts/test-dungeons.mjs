@@ -68,3 +68,8 @@ assert.ok(ui.includes('dungeonBossFlavor(b[0],s.lang)'));assert.ok(ui.includes('
 console.log('OK localized story boss flavor and locked key hint');
 
 for(let i=0;i<14;i++){const end=world.DUNGEON_STORY_COUNTS[i]-1;assert.equal(world.storyDungeonEncounter(i,end).storyFinal,true);assert.equal(world.storyDungeonEncounter(i,end+1).storyFinal,false)}
+
+// The current opponent and stage are presented once; flavor is localized.
+const previews=new Function('hubLabel','s','num','logEscape','dungeonBossFlavor','FAIRY_FLOORS',combat.slice(combat.indexOf('function kwDungeonPreviewName('),combat.indexOf('function fairyView('))+'return {kwDungeonPreview,kwDungeonActions}')((...v)=>v[0],{lang:'de',eventBest:9},String,String,()=> 'Individuelle Beschreibung',100);
+for(const [mode,enemy,label,flags] of [['tower','Lift-Lich · Abschnitt 48','Abschnitt 48',{tower:true}],['event','Parkbischof · Abschnitt 48','Welle 48',{tower:true,event:true}],['fairy','Parkbischof','Runde 48/100',{tower:true,fairy:true}]]){const markup=previews.kwDungeonPreview({enemy,floor:48,l:73,type:7,g:2305,x:539,...flags},mode);assert.equal(markup.split(label).length,2);assert.match(markup,/Lv 73/);assert.match(markup,/2305 \$ · 539 XP/);assert.match(markup,/kwEncounterFlavor/);assert.doesNotMatch(markup,/47 Siege|Seltenheitsbonus|Gegner folgen|Survival/);if(mode!=='tower')assert.match(markup,/Individuelle Beschreibung/)}
+assert.match(previews.kwDungeonActions('tower','Kampf starten'),/id="kwDungeonChatToggle"/);assert.match(previews.kwDungeonActions('fairy','Abgeschlossen',true),/disabled/);console.log('OK compact dungeon previews');

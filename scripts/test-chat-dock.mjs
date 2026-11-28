@@ -23,3 +23,5 @@ assert.match(css,/visibility:hidden; pointer-events:none/);
 console.log('OK chat dock: filters, ordering, scroll follow, isolated overlay');
 
 assert(css.includes('#app:has(.kwDungeonPager)>#kwChatDock #kwChatToggle{display:none}'));assert(read('src/engine/core/12-milestones-profiles.js').includes('id="kwDungeonChatToggle"'));assert(chat.includes("const pager=$('kwDungeonChatToggle')"));console.log('OK: dungeon pager chat has its own central control');
+
+const combat=read('src/engine/core/06-combat-world-ui.js');assert.match(combat,/class="row kwDungeonPager kwCodexPager"/);assert.match(combat,/class="row kwDungeonPager kwEncounterActions"/);assert.match(combat,/onclick="codexPage--;render\(\)"/);assert.match(combat,/onclick="codexPage\+\+;render\(\)"/);console.log('OK codex and tower actions use isolated inline chat');
