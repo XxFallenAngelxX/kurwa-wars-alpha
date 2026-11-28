@@ -19,3 +19,5 @@ state.battle=b;state.kwSkipLootReveal();assert(b.lootSkipped);assert(state.kwLoo
 for(const kind of ['closed','open'])assert(existsSync(new URL('../assets/ui/loot-safe-'+kind+'.svg',import.meta.url)));
 assert(read('src/host/browser-ui.js').includes('kwSyncLootReveal()'));
 console.log('OK: loot reveal uses granted drops, five sprites, skip and no reward mutation');
+
+assert(html.includes('loot-safe-open.svg'));

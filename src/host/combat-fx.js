@@ -181,7 +181,13 @@
    const alpha=Math.min(1,p*8)*f;glow(r.cx,r.cy,size*1.7,moss,alpha*.58);spiral(r.cx,r.cy+size*.66,size*(.7+ease(p)*.85),moss,alpha,p,3);
    glyph(r.cx,r.cy,size*(.7+ease(p)*.55),cream,alpha*.88,p*3);bubbles(r,size,p,cream,seed);
    for(let i=0;i<5;i++){const x=r.cx+(i-2)*size*.34;line(x,r.cy+size*.7,x,r.cy-size*p,moss,1.8,alpha*.65)}
-   cueText(r.cx,r.cy-size*.95,cueLabel(e.kind),cream,p,13);cueText(r.cx,r.cy+size*.9,'1 HP',cream,p,11);
+   if(e.element==='cross'){
+    const y=r.cy-size*.08,scale=size*(.65+ease(p)*.4);
+    glow(r.cx,y,scale*1.1,'#ffdb76',alpha*.65);
+    ctx.save();ctx.translate(r.cx,y);ctx.fillStyle=rgba('#fff1ba',alpha*.94);ctx.fillRect(-scale*.12,-scale*.62,scale*.24,scale*1.24);ctx.fillRect(-scale*.43,-scale*.26,scale*.86,scale*.24);ctx.restore();
+    glyph(r.cx,y,scale*1.18,'#ffc76a',alpha*.9,p*2);burst(r.cx,y,scale,'#ffe4a5',p,seed,8);
+   }
+   cueText(r.cx,r.cy-size*.95,cueLabel(e.kind),cream,p,13);cueText(r.cx,r.cy+size*.9,(e.value||1)+' HP',cream,p,11);
   }else if(e.kind==='ward'){
    glyph(r.cx,r.cy,size*1.05,moss,f*.95,p);ring(r.cx,r.cy,size*(1+ease(p)*.35),cream,2.4,f*.9);bubbles(r,size*.7,p,cream,seed);cueText(r.cx,r.cy-size*.9,cueLabel(e.kind),cream,p,11);
   }else if(e.kind==='recoup'||e.kind==='regen'){

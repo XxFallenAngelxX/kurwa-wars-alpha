@@ -377,3 +377,21 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 }
 
 #app .kwLootBag{flex-basis:clamp(57px,15vw,96px);aspect-ratio:1.3}
+
+/* Compact two-column loot grid; safe is a small header emblem, not a competing column. */
+#app .combatRewards .kwLootReveal{position:relative;gap:5px;padding:6px}
+#app .kwLootHeader{min-height:32px;padding-left:47px;font-size:12px}
+#app .kwLootStage{display:block}
+#app .kwLootBag{position:absolute;left:5px;top:3px;width:43px;height:34px;aspect-ratio:auto}
+#app .kwLootItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%}
+#app .kwLootCard{min-height:42px;padding:4px;gap:5px}
+#app .kwLootCard>img{width:34px;height:34px;border-radius:4px;background:#17131b}
+#app .kwLootCard b{font-size:10px;line-height:1.17;overflow-wrap:break-word}
+#app .kwLootCard small{font-size:9px;color:#ddd0be}
+#app .kwLootCard:only-child{grid-column:1/-1}
+#app .kwLootSkip{min-height:26px}
+#app .kwEnchantEpic{border-color:#bf76f4!important;background:linear-gradient(125deg,#392145,#201721)!important;box-shadow:inset 0 0 10px #b67deb28}
+#app .kwEnchantEpic>b{color:#e2a9ff}
+#app .arena .kwReviveBadge{font-size:10px;color:#ffe4a0;white-space:nowrap}
+#app .arena .kwReviveBadge.cooling{color:#c9b8ac}
+@media(max-width:340px){#app .kwLootCard>img{width:28px;height:28px}#app .kwLootCard{gap:3px;padding:3px}}
