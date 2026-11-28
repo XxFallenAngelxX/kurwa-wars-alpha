@@ -1,4 +1,13 @@
-#app { grid-template-rows: 58px minmax(0,1fr) 38px 61px; }
+/* One full-width navigation row. */
+#app { grid-template-columns:minmax(0,1fr); grid-template-rows:58px minmax(0,1fr) 61px; column-gap:0; }
+#app>header { grid-area:1/1/2/2; }
+#app>#screen { grid-area:2/1/3/2; min-width:0; }
+#app>#nav { grid-area:3/1/4/2; min-width:0; padding:5px 4px max(5px,env(safe-area-inset-bottom)); }
+#app>#nav .kwNavStrip>button.ready:not(:disabled) { border-color:#efc56f; animation:kwNavReady 1s steps(1,end) infinite; }
+#app>#nav .kwNavStrip>button#adventureBar:not(.idle)::after { content:""; position:absolute; bottom:0; left:0; width:var(--kw-adventure-progress,0%); height:2px; background:#e6b45d; pointer-events:none; }
+@keyframes kwNavReady { 0%,100% { border-color:#efc56f; } 50% { border-color:#775128; } }
+@media(max-height:570px){#app{grid-template-rows:48px minmax(0,1fr) 49px}.journeyNotice{bottom:54px}}
+@media(prefers-reduced-motion:reduce){#app>#nav .kwNavStrip>button.ready{animation:none}}
 #app>header { position:relative; }
 .stat .statValue { min-width:0; max-width:none; min-height:24px; padding:1px 4px; border:0; background:transparent; box-shadow:none; color:#fff4d8; text-align:right; font-weight:800; text-decoration:underline dotted #b69a72; text-underline-offset:3px; }
 .worldHint,.sceneHint { display:none!important; }
@@ -22,34 +31,8 @@
  #app main:has(>.hero) .stat { min-height:22px; }
  #app main:has(>.hero) .stat button { min-height:21px; padding:0 2px; }
 }
-.adventureBar { position:absolute; z-index:5; top:46px; left:120px; right:8px; width:auto; height:29px; margin:0; }
- #app #screen>.toast { display:none; }
- #app main:has(>.hero) { overflow:hidden; padding:4px 6px; gap:3px; }
- #app main:has(>.hero)>h2 { display:none; }
- #app main:has(>.hero)>.hero { order:1; flex:none; height:clamp(115px,21dvh,180px); grid-template-columns:58px minmax(0,1fr) 58px; }
- #app main:has(>.hero)>.badgeStrip { order:2; }
- #app main:has(>.hero)>.stats { order:3; }
- #app main:has(>.hero)>.baghead { order:4; }
- #app main:has(>.hero)>.baggrid { order:5; flex:1; min-height:0; overflow:hidden; grid-template-columns:repeat(6,minmax(0,min(76px,calc((100dvh - 500px)/3)))); }
- #app main:has(>.hero)>.toast { display:none; }
- #app .hero .gearpair .slot { width:auto; height:calc(100% - 12px); max-width:100%; }
- #app .hero .gearpair label { font-size:9px; line-height:11px; }
- #app main:has(>.hero) .stats { padding:2px 4px; gap:1px 5px; }
- #app main:has(>.hero) .stat { min-height:22px; }
- #app main:has(>.hero) .stat button { min-height:21px; padding:0 2px; }
-}
-@media(max-width:799px) and (max-height:570px){
- #app { grid-template-rows:80px minmax(0,1fr) 0 49px; }
- #app main:has(>.hero)>.baggrid { grid-template-columns:repeat(6,minmax(0,min(76px,calc((100dvh - 448px)/3)))); }
-}
-.adventureBar { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; width:calc(100% - 16px); min-width:0; height:32px; margin:3px 8px; padding:4px 9px; overflow:hidden; border:1px solid #9c7549; border-radius:6px; background:#281e29; text-align:left; font-size:11px; }
-.adventureBarFill { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,#624a27,#96702f); transition:width .4s linear; pointer-events:none; }
-.adventureBarTitle,.adventureBarState { position:relative; z-index:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.adventureBarTitle { color:#ffe2a3; }
-.adventureBarState { flex:none; color:#fff2d7; font-variant-numeric:tabular-nums; }
-.adventureBar.ready { border-color:#efc56f; }
-.journeyNotice { bottom:102px; }
-@media(max-height:570px){ #app { grid-template-rows:48px minmax(0,1fr) 34px 49px; } .adventureBar { height:28px; margin-top:3px; margin-bottom:3px; } .journeyNotice { bottom:86px; } }
+#app #screen>.toast { display:none; }
+.journeyNotice { bottom:66px; }
 .arena { position:relative; flex:0 0 auto; min-height:0; align-items:start; }
 #app .arena { padding-top:39px; }
 #app .arena .battleControls { position:absolute; top:5px; right:5px; z-index:5; display:flex; align-items:center; gap:3px; }
@@ -90,22 +73,6 @@
  .arena .hit { animation-name:combatDamageStill; }
 }
 
-@media(max-width:799px){
- #app { grid-template-rows:58px minmax(0,1fr) 0 61px; }
- #app #nav { padding-right:calc(33.333% + 4px); }
- #app>.adventureBar { position:absolute; z-index:3; bottom:max(5px,env(safe-area-inset-bottom)); top:auto; left:calc(66.666% + 2px); right:calc(16.666% + 2px); width:auto; height:50px; margin:0; padding:2px; display:flex; flex-direction:column; justify-content:center; gap:1px; text-align:center; font-size:9px; }
- #app>.adventureBar.idle .adventureBarState,#app>.adventureBar:not(.idle) .adventureBarTitle { display:none; }
- #app #screen>.toast:has(.kwChatButton) { position:absolute; z-index:3; bottom:max(5px,env(safe-area-inset-bottom)); left:calc(83.333% + 2px); right:4px; height:50px; min-height:0; }
- #app .kwChatButton { height:100%; justify-content:center; text-align:center; font-size:10px; }
- #app .kwChatButton span { display:none; }
- #app .kwChatButton b { color:#fff1d4; }
-}
-@media(max-width:799px) and (max-height:570px){
- #app { grid-template-rows:48px minmax(0,1fr) 0 49px; }
- #app>.adventureBar,#app #screen>.toast:has(.kwChatButton) { height:40px; }
- #app main:has(>.hero)>.baggrid { grid-template-columns:repeat(6,minmax(0,min(76px,calc((100dvh - 408px)/3)))); }
-}
-
 /* Fight rewards live inside the combat log; no shrinking or overlapping rows. */
 #app #screen:has(>.arena) {
  overflow-y:auto;
@@ -144,54 +111,6 @@
 #app .fightResultActions { flex:none; gap:6px; }
 #app .fightResultActions button { flex:1; min-width:0; min-height:42px; }
 
-/* Five equal mobile tabs, including Adventure; no absolute overlay. */
-@media(max-width:799px){
- #app { grid-template-columns:0 repeat(5,minmax(0,1fr)) 0; column-gap:4px; }
- #app>header { grid-area:1/1/2/-1; }
- #app>#screen { grid-area:2/1/3/-1; min-width:0; }
- #app::after { content:""; grid-area:4/1/5/-1; background:#211923; border-top:2px solid var(--line); pointer-events:none; }
- #app>#nav {
-  grid-area:4/2/5/6; z-index:1;
-  grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
-  min-width:0; min-height:0; padding:7px 0 max(5px,env(safe-area-inset-bottom));
-  background:transparent; border:0;
- }
- #app>#nav>button,#app>.adventureBar {
-  min-width:0; min-height:0; padding:2px; border-radius:7px;
-  font-size:clamp(9px,2.8vw,11px); line-height:1.15;
-  white-space:normal; overflow-wrap:anywhere;
- }
- #app>.adventureBar {
-  position:relative; inset:auto; grid-area:4/6/5/7; z-index:1;
-  width:auto; height:auto; margin:7px 0 max(5px,env(safe-area-inset-bottom));
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
-  border-color:#a47b47; background:linear-gradient(#51404a,#29232b);
- }
- #app>.adventureBar.ready { border-color:#efc56f; }
- #app>.adventureBar::before {
-  content:"⚑"; position:relative; z-index:1; display:block;
-  font-size:20px; line-height:22px;
- }
- #app>.adventureBar .adventureBarTitle,#app>.adventureBar .adventureBarState {
-  max-width:100%; min-width:0; font:inherit; color:inherit;
-  white-space:normal; overflow-wrap:anywhere; text-overflow:clip;
- }
- #app>.adventureBar.idle .adventureBarState,#app>.adventureBar:not(.idle) .adventureBarTitle { display:none; }
-}
-@media(max-width:799px) and (max-height:570px){
- #app>#nav>button,#app>.adventureBar { font-size:clamp(9px,2.6vw,10px); }
- #app>.adventureBar::before,#app>#nav span { font-size:16px; line-height:18px; }
-}
-
-/* The ready progress fill itself flashes; no overlay or layout changes. */
-#app>.adventureBar.ready:not(:disabled)>.adventureBarFill {
- background:#765425;
- animation:kwAdventureReady 1s steps(1,end) infinite;
-}
-@keyframes kwAdventureReady {
- 0%,100% { background-color:#765425; }
- 50% { background-color:#d99b36; }
-}
 #app #screen>h2.navSectionHeading { display:none!important; }
 
 /* Illustrated, touch-friendly game guide */
