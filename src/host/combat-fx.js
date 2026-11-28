@@ -66,7 +66,10 @@
   if(!e.ranged)slash(b.cx,b.cy,r*(.85+p*.35),-dir*.8,color,f,p);
   ring(b.cx,b.cy,r*(.3+ease(p)*(e.crit||e.finisher?1.4:.85)),color,e.crit?2.4:1.3,f*.66);
   if(e.crit||e.finisher)ring(b.cx,b.cy,r*(.25+ease(p)*.8),'#fff0bf',1.4,f*.75);
-  sparks(b.cx,b.cy,r*(e.finisher?1.6:1.25),color,p,e.fast?6:e.crit||e.finisher?15:9,e.at*.017);return true;
+  sparks(b.cx,b.cy,r*(e.finisher?1.6:1.25),color,p,e.fast?6:e.crit||e.finisher?15:9,e.at*.017);
+  // The terminal engine view intentionally has no replayable hit markup.
+  if(e.finisher){ctx.save();ctx.globalAlpha=Math.min(1,p*8)*f;ctx.font='900 '+clamp(r*.48,13,29)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#241512';ctx.fillStyle='#ffdf94';const text='−'+Math.round(e.damage).toLocaleString()+(e.crit?'!':'');ctx.strokeText(text,b.cx,b.cy-r*p*.6);ctx.fillText(text,b.cx,b.cy-r*p*.6);ctx.restore()}
+  return true;
  }
  function paintCue(e,rs,now){const p=(now-e.at)/e.impact;if(p<0)return true;if(p>=1)return false;const r=rs[e.player?0:1],size=Math.min(r.w,r.h)*.35,f=1-p;
   if(e.kind==='counter'){const b=rs[e.player?1:0];slash(b.cx,b.cy,size,-.7,'#ffe09a',f,p);slash(b.cx,b.cy,size*.78,.7,'#fff1c1',f,p);sparks(b.cx,b.cy,size,'#ffd579',p,8,e.at)}
