@@ -109,7 +109,7 @@ zones.forEach((zone,i)=>{for(let k=0;k<5;k++){let n=(i*5+k)%KW_ANIMAL26_FOES.len
  // Pick ten stable, distinct existing enemies per zone. Prefer unique portrait art; never disturb the old roster.
 const DUNGEON_ELITE_ROSTERS=zones.map((zone,i)=>{
  const used=new Set(zone[2].map(b=>b[0])),names=new Set(zone[2].map(b=>b[1])),art=new Set(zone[2].map(b=>enemyArt(b[0]))),out=[];
- const pool=foeTypes.map((f,id)=>({id,name:f[0],score:(Math.imul(id+1,2654435761)^Math.imul(i+1,1597334677))>>>0})).sort((a,b)=>a.score-b.score);
+ const pool=foeTypes.slice(0,KW_ANIMAL26_START+KW_ANIMAL26_FOES.length).map((f,id)=>({id,name:f[0],score:(Math.imul(id+1,2654435761)^Math.imul(i+1,1597334677))>>>0})).sort((a,b)=>a.score-b.score);
  for(const uniqueArt of [true,false])for(const f of pool){if(out.length>=DUNGEON_ELITE_COUNT)break;if(used.has(f.id)||names.has(f.name)||!enemyArt(f.id)||(uniqueArt&&art.has(enemyArt(f.id))))continue;used.add(f.id);names.add(f.name);art.add(enemyArt(f.id));out.push([f.id,f.name])}
  zone[2].push(...out);return out;
 });

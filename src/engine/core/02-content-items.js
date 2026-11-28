@@ -26,7 +26,7 @@ const DUNGEON_PREVIOUS_COUNTS=zones.map(z=>z[2].length);
 const DUNGEON_STORY_COUNTS=DUNGEON_PREVIOUS_COUNTS.map(n=>n+5),DUNGEON_ELITE_COUNT=10;
 function dungeonEliteRank(i,k){return Math.max(0,Math.min(DUNGEON_ELITE_COUNT,k-DUNGEON_STORY_COUNTS[i]+1))}
 function storyBossLevel(i,k){let old=DUNGEON_ORIGINAL_LEVELS[i],last=old.at(-1),previous=DUNGEON_PREVIOUS_COUNTS[i];if(k<old.length)return old[Math.max(0,k)];if(k>=DUNGEON_STORY_COUNTS[i]){const end=DUNGEON_END_LEVELS[i]+5;return end+dungeonEliteRank(i,k)*Math.max(1,Math.ceil(end*.025))}if(k>=previous)return DUNGEON_END_LEVELS[i]+k-previous+1;let count=previous-old.length;return Math.round(last+(DUNGEON_END_LEVELS[i]-last)*(k-old.length+1)/count)}
-function storyDungeonEncounter(i,k){const z=zones[i],l=storyBossLevel(i,k),eliteRank=dungeonEliteRank(i,k),reward=eliteRank?1.18+eliteRank*.025:1;return {enemy:z[2][k][1],type:z[2][k][0],l,cost:0,g:Math.round((150+l*45)*reward),x:Math.round((80+l*18)*reward),d:i,bossIndex:k,eliteRank,variance:1.15}}
+function storyDungeonEncounter(i,k){const z=zones[i],l=storyBossLevel(i,k),eliteRank=dungeonEliteRank(i,k),reward=eliteRank?1.18+eliteRank*.025:1;return {enemy:z[2][k][1],type:z[2][k][0],l,cost:0,g:Math.round((150+l*45)*reward),x:Math.round((80+l*18)*reward),d:i,bossIndex:k,eliteRank,storyFinal:k===DUNGEON_STORY_COUNTS[i]-1,variance:1.15}}
 
 // Elite extensions are optional for unlocking later story zones. Preserve the established 75% story threshold.
 function dungeonUnlocked(state,i){return !!zones[i]&&!!state.keys?.[i]&&state.level>=zones[i][1]}
@@ -57,7 +57,7 @@ function kwEnemyProfile(o,baseline){
  const primary=l>=gates[preferred]?preferred:vampire&&l>=gates.leech?'leech':available[type%available.length],traits=[primary];
  const elemental=new Set(KW_WEAPON_AFFIXES.map(x=>x[0]));
  if(vampire&&primary!=='leech'&&l>=gates.leech)traits.push('leech');
- if(elite&&l>=10){const target=rank?(rank>=6?3:2):2;while(traits.length<target){const alternatives=available.filter(k=>!traits.includes(k)&&!(elemental.has(k)&&traits.some(x=>elemental.has(x))));if(!alternatives.length)break;traits.push(alternatives[((seed>>>8)+traits.length-1)%alternatives.length])}}
+ if(elite&&l>=10){const target=rank?(rank>=6?3:2):traits.length+1;while(traits.length<target){const alternatives=available.filter(k=>!traits.includes(k)&&!(elemental.has(k)&&traits.some(x=>elemental.has(x))));if(!alternatives.length)break;traits.push(alternatives[((seed>>>8)+traits.length-1)%alternatives.length])}}
  const keys={armor:'def',dodge:'v1',bleed:'pctBleed',poison:'pctPoison',fire:'pctFire',frost:'pctFrost',lightning:'pctLightning',holy:'pctHoly',shadow:'pctShadow',arcane:'pctArcane',leech:'pctLeech',regen:'pctRegen',counter:'pctCounter',weaken:'pctWeaken',fury:'pctFury',recoup:'pctRecoup'};
  const forced=Array(6).fill(-1),preferredSlots={armor:[4,1,5],dodge:[2,1,3],leech:[3,5,0],regen:[2,4,3],counter:[5,1,4],recoup:[3,4,2],bleed:[0,5,3],weaken:[5,0,1],fury:[1,5,3]};
  for(const trait of traits){const slots=elemental.has(trait)?[0]:(preferredSlots[trait]||[5,3,1]);const slot=slots.find(k=>forced[k]<0)??(!elemental.has(trait)?forced.findIndex((n,k)=>k!==0&&n<0):-1);if(slot>=0)forced[slot]=affixDefs.findIndex(d=>d[2]===keys[trait])}
@@ -66,7 +66,7 @@ function kwEnemyProfile(o,baseline){
  if(element){const index=affixDefs.findIndex(d=>d[2]===keys[element]);if(forced[0]!==index){const free=forced.findIndex((x,k)=>k!==0&&x<0);if(free>=0)forced[free]=forced[0];forced[0]=index}}
  let enemySet,enemyEnchant;
  if(elite&&l>=30){
-  const final=o.d!==undefined&&o.bossIndex===zones[o.d]?.[2]?.length-1;
+  const final=o.d!==undefined&&(o.storyFinal||o.bossIndex===zones[o.d]?.[2]?.length-1);
   const revive=boss&&l>=100&&(final||o.floor>0&&o.floor%25===0)&&seed%4===0;
   const index=revive?5:({armor:1,counter:1,leech:3,regen:3,poison:4,bleed:4,lightning:2,fury:2}[primary]??seed%5);
   enemySet={index,pieces:boss?(l>=60?4:3):2};

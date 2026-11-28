@@ -66,3 +66,5 @@ for(const z of zones)for(const [type] of z[2])for(const lang of ['de','en','ru']
 for(const [i,row] of world.KW_ANIMAL26_FOES.entries())for(const [l,lang] of ['de','en','ru'].entries())assert.equal(world.dungeonBossFlavor(world.KW_ANIMAL26_START+i,lang),row[3+l]);
 assert.ok(ui.includes('dungeonBossFlavor(b[0],s.lang)'));assert.ok(ui.includes('Schlüssel in Abenteuern finden'));assert.ok(!ui.includes("ready?'Schlüssel vorhanden'"));
 console.log('OK localized story boss flavor and locked key hint');
+
+for(let i=0;i<14;i++){const end=world.DUNGEON_STORY_COUNTS[i]-1;assert.equal(world.storyDungeonEncounter(i,end).storyFinal,true);assert.equal(world.storyDungeonEncounter(i,end+1).storyFinal,false)}

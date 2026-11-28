@@ -8,3 +8,4 @@ assert.equal(JSON.stringify(item),before);
 for(let level=1;level<101;level++)for(const [o,cap] of [[{},1],[{d:0,bossIndex:1},3],[{d:0,bossIndex:2},5]])assert.equal(ctx.kwDropLevel(999,level,o,()=>.99),level+cap);
 assert.equal(ctx.kwDropRarity(25,0,()=>.0001),5);assert.equal(ctx.kwDropRarity(25,0,()=>.003),4);assert.equal(ctx.kwDropRarity(1,5,()=>.99),0);assert.notEqual(ctx.kwDropRarity(10,5,()=>0),5);
 assert(special.includes('counts=counts47(active)')&&special.includes('e.trait&&factor===1'));assert(ui.includes('kwGearMalusMarkup(i)')&&ui.includes('!kwCanEquip(s.bag[k],s.level)'));console.log('OK: 0–5 gear penalty, +6 lock, scaled socket-inclusive stats and proc, immutable gear, loot caps, rarity gates');
+assert.equal(ctx.kwDropLevel(999,20,{d:0,bossIndex:1,storyFinal:true},()=>.99),25);
