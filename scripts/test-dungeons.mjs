@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('src/engine/core/02-content-items.js'),enemy=read('src/engine/core/05-materials-enemies.js'),combat=read('src/engine/core/06-combat-world-ui.js');
-const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
+const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
 const {zones,DUNGEON_ORIGINAL_BOSSES:old,DUNGEON_EXTENSION_ROSTERS:extra,DUNGEON_ORIGINAL_LEVELS:levels,DUNGEON_PREVIOUS_COUNTS:previous,storyBossLevel:level,dungeonUnlocked:unlocked,dungeonKeyEligible:eligible,foes}=world;
 assert.equal(zones.length,14);
 for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previous[i]+5);assert.deepEqual(z[2].slice(0,old[i].length),old[i]);assert.equal(new Set(z[2].map(b=>b[1])).size,z[2].length);
@@ -42,3 +42,9 @@ assert.match(ui,/dungeonLocationSprite\(i\)/);
 const listMarkup=ui.slice(ui.indexOf('else if(dungeonList)'),ui.indexOf('}else{let z=zones[dp]'));
 assert.ok(!listMarkup.includes('bossPortrait('));
 console.log('OK 14 distinct story dungeon locations');
+
+// Boss descriptions must stay localized, stable and available throughout story progression.
+for(const z of zones)for(const [type] of z[2])for(const lang of ['de','en','ru']){const desc=world.dungeonBossFlavor(type,lang);assert.ok(typeof desc==='string'&&desc.trim());assert.equal(desc,world.dungeonBossFlavor(type,lang));}
+for(const [i,row] of world.KW_ANIMAL26_FOES.entries())for(const [l,lang] of ['de','en','ru'].entries())assert.equal(world.dungeonBossFlavor(world.KW_ANIMAL26_START+i,lang),row[3+l]);
+assert.ok(ui.includes('dungeonBossFlavor(b[0],s.lang)'));assert.ok(ui.includes('Schlüssel in Abenteuern finden'));assert.ok(!ui.includes("ready?'Schlüssel vorhanden'"));
+console.log('OK localized story boss flavor and locked key hint');

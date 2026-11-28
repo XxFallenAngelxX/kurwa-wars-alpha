@@ -408,3 +408,6 @@
  #app .kwVictoryArena .fighter>small{font-size:9px}
  #app .kwVictoryArena .fightart{width:min(100%,112px,max(18px,calc(100cqh - 51px)))}
 }
+
+/* Localized boss lore wraps on narrow screens without growing the step grid. */
+#app .dungeonStoryScene>.dungeonBossFlavor { width:min(100%,350px); box-sizing:border-box; padding:2px 5px; line-height:1.25; text-align:center; overflow-wrap:anywhere; font-style:italic; color:#d2bfaa; }
