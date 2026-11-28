@@ -129,3 +129,32 @@
  .kwChamberRohrbertIdle,.kwChamberSpark { display:none; }
  .kwChamberLight,.kwChamberGlow { animation:none; opacity:.64; }
 }
+
+/* Full-height chamber, without a repeated page heading or a central text plate. */
+#app #screen:has(.kw47ChamberViewport){padding:4px 4px 5px;gap:4px}
+#app .kw47ChamberViewport.grow{min-height:0;flex:1 1 0;background:radial-gradient(ellipse at center,#38263b,#17121b 76%);border-radius:9px}
+#app .kw47ChamberArt{width:min(100cqw,calc(100cqh * 760 / 905));border-radius:9px}
+#app .kw48Hot{min-width:36px;min-height:36px;border-radius:9px;gap:2px;padding:4px 7px;background:linear-gradient(145deg,#2b222de8,#15111be0);box-shadow:0 2px 7px #000a}
+#app .kw48Hot span{font-size:15px;color:#f7db9f}
+#app .kw48Hot small{font-size:10px;font-weight:800}
+#app .kw48Lever{left:18%;top:35%}
+#app .kw48Rohrbert{left:28%;top:82%}
+#app .kw48Bench{left:79%;top:76%}
+#app .kwChamberPortal{position:absolute;left:56.8%;top:39%;width:22%;height:20%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,#b6f35a44,transparent 70%);opacity:.28}
+#app .isReady>.kwChamberPortal{animation:kwChamberReady 1.8s ease-in-out infinite;box-shadow:0 0 18px #aaff6455}
+@keyframes kwChamberReady{0%,100%{opacity:.35;transform:translate(-50%,-50%) scale(.86)}50%{opacity:.9;transform:translate(-50%,-50%) scale(1.12)}}
+#app .kw48Actions{flex:none;display:grid;gap:5px;padding:6px;border-color:#8e714c;background:linear-gradient(155deg,#372b3c,#241b29);box-shadow:inset 0 0 10px #160d19}
+#app .kw48ManaHead{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#app .kw48ManaHead b{font-size:12px;color:#ffe5bc;line-height:1.15}
+#app .kw48ManaHead small{font-size:11px;white-space:nowrap}
+#app .kw48ManaBar{height:7px;border-color:#9d865b}
+#app .kw48ManaBar i{background:linear-gradient(#c2ff85,#75a844);box-shadow:0 0 7px #9ce55a}
+#app .kw48ActionGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#app .kw48ActionGrid>button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:42px;padding:3px 2px;gap:2px;border-radius:7px;font-size:11px;line-height:1.08}
+#app .kw48ActionGrid>button span{font-size:14px;line-height:14px;color:#e9c790}
+#app .kw48ActionGrid>button b{font-size:11px;overflow-wrap:anywhere}
+#app .kw48ActionGrid>button small{color:inherit;font-size:10px;opacity:.8}
+#app .kw48Flush:not(.primary){color:#bfb0aa;background:#262029;border-color:#6f5b50}
+#app .kw48Actions.isReady .kw48Flush{box-shadow:0 0 9px #bbef7660}
+@media(max-height:580px){#app .kw48Actions{padding:4px;gap:3px}#app .kw48ActionGrid>button{min-height:34px}#app .kw48ManaHead b,#app .kw48ManaHead small{font-size:10px}#app .kw48Hot{min-height:29px;padding:2px 5px}}
+@media(prefers-reduced-motion:reduce){#app .isReady>.kwChamberPortal{animation:none;opacity:.65}}
