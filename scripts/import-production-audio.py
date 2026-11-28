@@ -50,6 +50,23 @@ def import_bank(kind,data,groups):
         if pathlib.PurePosixPath(n).name.lower()=='license.txt':
             (out/'LICENSE.txt').write_bytes(z.read(n));break
     return {k:[f'assets/audio/production/{kind}/{n}.ogg' for n in v] for k,v in groups.items()}
+def download_sci():
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+    mirror='https://raw.githubusercontent.com/GeorgeQLe/assets-sfx-combat/9662dc1bed3b06ae753045915f9accfac044c7ce/'
+    def fetch(path):
+        req=urllib.request.Request(mirror+path,headers={'User-Agent':'KURVFLICT CC0 audio importer'})
+        with urllib.request.urlopen(req,timeout=30) as res:return res.read()
+    def read_one(n):
+        v=fetch('assets/kenney/sci-fi-sounds/Audio/'+n+'.ogg')
+        if hashlib.sha256(v).hexdigest()!=SCI_FILE_HASHES[n]:raise ValueError('Source mismatch: '+n)
+        return n,v
+    with ThreadPoolExecutor(max_workers=4) as pool:parts=list(pool.map(read_one,SCI_FILE_HASHES))
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w') as z:
+        for n,v in parts:z.writestr('Audio/'+n+'.ogg',v)
+        z.writestr('License.txt',fetch('LICENSES/kenney-sci-fi-sounds-license.txt'))
+    return buf.getvalue()
 def main():
     p=argparse.ArgumentParser();p.add_argument('--magic',type=pathlib.Path);p.add_argument('--sci',type=pathlib.Path);p.add_argument('--download',action='store_true');args=p.parse_args()
     manifest=OUT/'manifest.json';result=json.loads(manifest.read_text()) if manifest.exists() else {'version':1,'groups':{},'sources':{}}
@@ -60,9 +77,7 @@ def main():
             if local:data=local.read_bytes()
             elif args.download:
                 if kind=='magic':data=download_magic()
-                else:
-                    import urllib.request
-                    with urllib.request.urlopen(KENNEY,timeout=30) as res:data=res.read()
+                else:data=download_sci()
             else:continue
             result['groups'].update(import_bank(kind,data,groups));result['sources'][kind]=HASHES[kind]
             print('Imported exact '+kind+' ZIP: '+str(len(groups))+' sample routes')
