@@ -7,7 +7,8 @@
  function scene(seed){return scenes[Math.abs(Math.floor(Number(seed)||0))%scenes.length]}
  function soundFiles(key){return (groups[key]||[]).map(x=>'assets/audio/forge/'+x+'.ogg').filter(x=>manifest?.sounds.includes(x))}
  function extendedFiles(key){const values=extended&&Object.hasOwn(extended,key)?extended[key]:[];return Array.isArray(values)?[...new Set(values.filter(p=>typeof p==='string'&&/^assets\/audio\/extended\/(sci|impact|magic)\/[a-zA-Z0-9_-]+\.ogg$/.test(p)))]:[]}
- function audioFiles(key){return [...extendedFiles(key),...soundFiles(key)]}
+ const aliases={refill:['heal','holy'],buildingOpen:['open','equip'],productionStart:['build','toggle'],productionCollect:['drop','cash'],fusionStart:['shrineMagic','arcane'],fusionCollect:['gem','shrineEpic'],scrapSearch:['equip','drop'],expeditionStart:['portalOpen','nav'],upgrade:['confirm'],travel:['launch'],loot0:['drop'],loot1:['drop'],loot2:['gem'],badge:['confirm']};
+ function audioFiles(key){return [...new Set([key,...(aliases[key]||[])].flatMap(k=>[...extendedFiles(k),...soundFiles(k)]))]}
  function layers(id){return manifest?.scenes?.[id]||[]}
  window.kwForgeAssets={load,scene,soundFiles,extendedFiles,audioFiles,layers,groups};
 })();

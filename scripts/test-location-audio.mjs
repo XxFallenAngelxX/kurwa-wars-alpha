@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),s=read('src/host/audio.js'),core=read('src/engine/core/01-audio.js');
+const nodes=[];const param=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){}});
+const node=()=>{const n={gain:param(),frequency:param(),Q:param(),connect(){return this},disconnect(){},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
+const scope={ctx:{currentTime:1,sampleRate:100,createGain:node,createBufferSource:node,createBiquadFilter:node,createOscillator:node,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},desired:'garage',enabled:()=>true,fxGain:node(),tone(){},hiss(){}};
+runInNewContext(s.slice(s.indexOf(' const ambientProfiles='),s.indexOf(' function fx(k)'))+';this.state=()=>ambientVoice;this.profiles=ambientProfiles',scope);
+scope.syncAmbient();assert.equal(scope.state().id,'garage');const first=scope.state();scope.syncAmbient();assert.equal(scope.state(),first);
+scope.desired='mine';scope.syncAmbient();assert.equal(scope.state().id,'mine');assert(first.sources.every(n=>n.stopped));
+scope.enabled=()=>false;scope.syncAmbient();assert.equal(scope.state(),null);
+for(const key of ['refill','buildingOpen','productionStart','productionCollect','fusionStart','fusionCollect','scrapSearch','expeditionStart'])assert(scope.interactionSound(key));
+runInNewContext(core.slice(core.indexOf('function audioScene()'),core.indexOf('function audioView()')), {page:'Garage'});
+assert(core.includes("Kristallmine:'mine'")&&core.includes("Opferraum:'shrine'"));assert(read('src/engine/core/10-headquarters.js').includes("fx?.('productionStart')"));console.log('OK: location profiles, crossfade, same-scene idempotence, mute cleanup and action sounds');
