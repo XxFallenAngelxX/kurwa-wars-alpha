@@ -7,6 +7,7 @@ const state={hubLabel:(...a)=>a[0],itemArt:()=>'/item.webp',name:()=>'<item>',ra
 runInNewContext(core.slice(core.indexOf('function kwLootEntries('),core.indexOf('function fightView()')),state);
 const b={win:true,drop:{r:0},keyName:'Key',keyIndex:0,materialDrop:{id:'metal',qty:3},gemDrop:'gem:red:1',gems:2};
 assert.equal(state.kwLootEntries(b).length,5);
+assert.equal(state.kwLootEntries({win:true,activityLoot:{key:'scrap',qty:2,crystals:1}}).length,2);
 assert.equal(state.kwLootEntries({...b,win:false}).length,0);
 assert.equal(state.kwLootEntries({...b,running:true}).length,0);
 assert.equal(state.kwLootReveal({win:true}), '');
