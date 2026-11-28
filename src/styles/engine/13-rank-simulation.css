@@ -88,3 +88,11 @@
 #app .kwInspectAffixes { display:grid; gap:3px; margin-top:6px; padding-top:5px; border-top:1px solid #604956; }
 #app .kwInspectEmpty { min-height:50px; display:grid; place-content:center; text-align:center; }
 @media(max-width:350px){#app .kwInspectMetrics{grid-template-columns:repeat(2,minmax(0,1fr));}#app .kwInspectGearGrid{grid-template-columns:1fr;}}
+
+/* Portrait inspection preserves the existing combat art geometry. */
+#app button.kwCombatInspectPortrait {padding:0; min-height:0; cursor:pointer; font:inherit; display:block;}
+#app button.kwCombatInspectPortrait:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+#app .kwCombatInspectSheet #kwCombatInspectLive {display:grid;gap:5px;}
+#app .kwCombatInspectEffect {display:flex;align-items:center;gap:6px;min-width:0;}
+#app .kwCombatInspectEffect>span:last-child {display:grid;gap:2px;overflow-wrap:anywhere;min-width:0;}
+#app .kwCombatInspectEffect small {font-size:10px;line-height:1.25;}

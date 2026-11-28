@@ -33,7 +33,7 @@ function updateAdventureBar(){
  bar.setAttribute('aria-label',title+' · '+state);
 }
 window.__snapshot=function(drain=true){
- chat46Sync();updateAdventureBar();const app=$('app'),modal=$('modal'),isModal=!modal.hidden;if(page==='Admin'&&window.__gmLevelDraft!==null&&$('gmLevel'))$('gmLevel').value=window.__gmLevelDraft;
+ chat46Sync();updateAdventureBar();if(typeof kwBattleInspectSync==='function')kwBattleInspectSync();const app=$('app'),modal=$('modal'),isModal=!modal.hidden;if(page==='Admin'&&window.__gmLevelDraft!==null&&$('gmLevel'))$('gmLevel').value=window.__gmLevelDraft;
  if($('profileInput'))$('profileInput').value=window.__profileDraft;const roots=[...app.querySelectorAll('button,input,select,[onclick]')];
  const clone=app.cloneNode(true),copies=[...clone.querySelectorAll('button,input,select,[onclick]')];
  const audioStatus=clone.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=parent.localAudioStatus();
