@@ -15,9 +15,18 @@ const html=state.kwLootReveal(b);
 assert(!html.includes('&lt;span')&&!html.includes('<span class="num"'));assert(html.includes('×3'));
 assert.equal((html.match(/class="kwLootCard"/g)||[]).length,5);
 assert(html.includes('&lt;item>')&&html.includes('/gem.webp')&&html.includes('kwSkipLootReveal()'));
-state.battle=b;state.kwSkipLootReveal();assert(b.lootSkipped);assert(state.kwLootReveal(b).includes('kwLootInstant'));assert(!state.kwLootReveal(b).includes('onclick='));
+state.battle=b;state.kwSkipLootReveal();assert(b.lootSkipped);assert(state.kwLootReveal(b).includes('kwLootInstant'));assert(!state.kwLootReveal(b).includes('kwSkipLootReveal()'));assert(state.kwLootReveal(b).includes('kwInspectLoot(0)'));
 for(const kind of ['closed','open'])assert(existsSync(new URL('../assets/ui/loot-safe-'+kind+'.svg',import.meta.url)));
 assert(read('src/host/browser-ui.js').includes('kwSyncLootReveal()'));
 console.log('OK: loot reveal uses granted drops, five sprites, skip and no reward mutation');
 
 assert(html.includes('loot-safe-open.svg'));
+
+assert(html.includes('data-kw-loot-count="5"'));assert(html.includes('kwInspectLoot(4)'));
+const layout=read('src/styles/engine/12-adventure-bar.css'),shell=read('src/styles/shell.css');
+assert(core.includes('kwVictoryArena')&&layout.includes('grid-template-rows:minmax(0,1fr) auto auto'));
+assert(layout.includes('overflow:hidden;min-height:0;gap:4px;padding:4px'));
+assert(shell.includes('data-kw-loot-count="4"')&&shell.includes('max-height:620px'));
+const modal={hidden:true,innerHTML:''};state.$=()=>modal;
+assert.equal(state.kwInspectLoot(0),true);assert.equal(modal.hidden,false);assert(modal.innerHTML.includes('&lt;item>'));assert.equal(state.kwInspectLoot(99),false);
+console.log('OK: compact victory screen, accessible individual loot details and six-slot fallback');

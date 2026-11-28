@@ -409,3 +409,27 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
 #app .kwForgeParallax::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#16121d35 55%,#16121da0)}
 @keyframes kwForgeScroll{from{background-position-x:0px}to{background-position-x:calc(-100cqh * 16 / 9)}}
 @media(prefers-reduced-motion:reduce){#app .kwForgeParallax>i{animation:none!important}}
+
+/* Compact reward strip. Full names and details are available by tapping any slot. */
+#app #screen:has(>.kwVictoryArena) .kwLootReveal{padding:3px;gap:3px;overflow:hidden}
+#app #screen:has(>.kwVictoryArena) .kwLootHeader{min-height:25px;padding-left:36px;font-size:11px;line-height:1.1}
+#app #screen:has(>.kwVictoryArena) .kwLootBag{width:32px;height:25px;left:3px;top:2px}
+#app #screen:has(>.kwVictoryArena) .kwLootSkip{min-height:22px;padding:2px 4px}
+#app #screen:has(>.kwVictoryArena) .kwLootItems{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#app #screen:has(>.kwVictoryArena) .kwLootItems[data-kw-loot-count="2"],#app #screen:has(>.kwVictoryArena) .kwLootItems[data-kw-loot-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app #screen:has(>.kwVictoryArena) .kwLootCard{min-height:35px;height:37px;min-width:0;gap:3px;padding:3px;text-align:left;overflow:hidden}
+#app #screen:has(>.kwVictoryArena) .kwLootCard>img{width:26px;height:26px;flex:none}
+#app #screen:has(>.kwVictoryArena) .kwLootCopy{display:grid;gap:1px;min-width:0;flex:1}
+#app #screen:has(>.kwVictoryArena) .kwLootCopy>b,#app #screen:has(>.kwVictoryArena) .kwLootCopy>small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.12;font-size:10px}
+#app #screen:has(>.kwVictoryArena) .kwLootCopy>small{font-size:9px}
+#app #screen:has(>.kwVictoryArena) .kwLootCard:only-child{grid-column:1/-1}
+#app .kwLootDetail .itemintro>img{width:64px;height:64px;object-fit:contain}
+#app .kwLootDetail .itemintro>h3{overflow-wrap:anywhere}
+@media(max-height:620px){
+ #app #screen:has(>.kwVictoryArena) .kwLootItems{display:flex;gap:3px;justify-content:center}
+ #app #screen:has(>.kwVictoryArena) .kwLootCard{flex:1 1 0;max-width:92px;min-height:31px;height:31px;justify-content:center;padding:2px}
+ #app #screen:has(>.kwVictoryArena) .kwLootCard>img{width:25px;height:25px}
+ #app #screen:has(>.kwVictoryArena) .kwLootCopy{display:none}
+ #app #screen:has(>.kwVictoryArena) .kwLootHeader{min-height:22px;padding-left:30px}
+ #app #screen:has(>.kwVictoryArena) .kwLootBag{width:26px;height:22px}
+}
