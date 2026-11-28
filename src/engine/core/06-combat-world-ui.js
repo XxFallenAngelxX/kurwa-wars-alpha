@@ -208,7 +208,7 @@ const combatWeaponSounds={
  energy:new Set([192,227,255,273,FOIL_REMOTE_BASE])
 };
 function battleAttackFeedback(b,player,damage,crit=false,dodge=false){
- if(!damage&&!dodge)return null;
+ if(skippingBattle||(!damage&&!dodge))return null;
  const rivalWeapon=b.o.rival?.inspection?.eq?.[0];
  const foeArt=b.o.type<16?b.o.type:extraFoes[b.o.type-16]?.[2];
  const caster=!player&&!b.o.rival&&(foeArt===15||foeArt===27);
@@ -217,7 +217,7 @@ function battleAttackFeedback(b,player,damage,crit=false,dodge=false){
  const sound=Object.keys(combatWeaponSounds).find(kind=>combatWeaponSounds[kind].has(weapon?.a))||(ranged?'projectile':'blunt');
  const travel=Math.min(ranged?180:105,Math.round(gmBattleInterval(fast?180:650)*.52));
  const hit={player,damage,crit,dodge,ranged,sound,travel,weapon:weapon?.a,started:performance.now(),encounter:kwFxEncounter(b),fast,aura:(player?b.p:b.foe).weaponAura,finisher:!dodge&&(player?b.e:b.h)<=0};
- if(!skippingBattle)AudioGame.combatAttack(hit);
+ AudioGame.combatAttack(hit);
  return hit;
 }
 function battleOutcomeSound(b){

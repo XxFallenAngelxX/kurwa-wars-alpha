@@ -519,6 +519,7 @@ function kwSimArenaTick(b){
  b.turn=b.duel.turn;b.h=a.hp;b.e=r.hp;b.healPop=0;
  b.effects={fury:a.fury,bleed:r.bleed,weaken:r.weaken,wound:0};
  b.hit=ev?battleAttackFeedback(b,ev.i===0,ev.damage,ev.crit,ev.dodge):null;
+ if(ev)for(const [id,n] of ev.weaponEvents||[])if(id==='holy'&&n>0)kwBattleCue(b,'heal',ev.i===0,b.hit?.travel??0);
  if(ev){const actor=ev.i===0?profileName():b.o.enemy;
  battleLog(b,actor+' · '+(ev.dodge?hubLabel('Ausgewichen','Dodged','Уклонение'):num(ev.damage)+' '+hubLabel('Schaden','damage','урон')+(ev.crit?' · CRIT':'')),ev.i===0?'outgoing':'incoming');for(const [id,n] of ev.weaponEvents||[])battleLog(b,kwWeaponEffectsLabel(id)+' · '+(id==='holy'?'+'+num(n)+' LP':n?num(n)+' '+hubLabel('Schaden','damage','урона'):hubLabel('Effekt aktiv','Effect active','Эффект активен')),id==='holy'?'healing':id==='arcane'||id==='shrineWard'?'buff':'debuff');}
  if(b.duel.winner!==null){

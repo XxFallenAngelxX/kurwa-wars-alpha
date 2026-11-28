@@ -47,7 +47,7 @@
   const color=palette[id];if(!color)return;const t=now*.001, pulse=.5+.5*Math.sin(t*3.3+seed);
   ctx.save();stroke(color,4,.17+.09*pulse);ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);stroke(color,1.5,.65+.2*pulse);ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
   const fire=id==='fire'||id==='poison'||id==='rage'||id==='fury',electric=id==='lightning'||id==='arcane';
-  for(let i=0;i<8;i++){const k=(t*(electric?.22:.055)+i/8+seed*.17)%1,[x,y]=edge(r,k),f=(Math.sin(t*7+i*4+seed)+1)*.5;
+  for(let i=0;i<8;i++){const k=(t*(electric? .22 : .055)+i/8+seed*.17)%1,[x,y]=edge(r,k),f=(Math.sin(t*7+i*4+seed)+1)*.5;
    if(fire){const h=5+f*10;glow(x,y,8+f*5,color,.28+f*.2);stroke(color,1.6,.45+f*.45);ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.sin(t*5+i)*5,y-h*.45,x+Math.sin(t*3+i)*3,y-h);ctx.stroke()}
    else if(electric&&f>.42){const [x2,y2]=edge(r,k+.026);stroke(color,1.5,.65);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lerp(x,x2,.45)+Math.sin(t*13+i)*4,lerp(y,y2,.45)-3);ctx.lineTo(x2,y2);ctx.stroke()}
    else{glow(x,y,6+f*5,color,.25+f*.22);if(id==='frost'||id==='holy')line(x-2,y,x+2,y,'#ffffff',1,.35+f*.5)}
@@ -62,7 +62,7 @@
   const p=(dt-e.travel)/e.impact;if(p>=1)return false;
   const f=1-p;
   if(e.dodge){for(let i=0;i<3;i++)line(b.cx+dir*(i*5+ease(p)*r*.7),b.cy-r*.34+i*6,b.cx-dir*r*.28+ease(p)*r*.55,b.cy-r*.34+i*6,'#bceaff',2,f*.6);return true}
-  glow(b.cx,b.cy,r*(.7+p*.7),color,f*f*(e.crit||e.finisher?.85:.52));
+  glow(b.cx,b.cy,r*(.7+p*.7),color,f*f*((e.crit||e.finisher)? .85 : .52));
   if(!e.ranged)slash(b.cx,b.cy,r*(.85+p*.35),-dir*.8,color,f,p);
   ring(b.cx,b.cy,r*(.3+ease(p)*(e.crit||e.finisher?1.4:.85)),color,e.crit?2.4:1.3,f*.66);
   if(e.crit||e.finisher)ring(b.cx,b.cy,r*(.25+ease(p)*.8),'#fff0bf',1.4,f*.75);
