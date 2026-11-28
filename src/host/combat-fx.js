@@ -159,7 +159,7 @@
  function addLabel(e,side,key,value,at){
   if(blocked()||!ensure())return;
   const major=key==='revive'||key==='counter'||key==='double'||key==='flush'||key==='epic'||!!e.crit||!!e.finisher;
-  const title=key==='attack'?(e.dodge?localText(['AUSGEWICHEN','DODGED','УКЛОНЕНИЕ']):''):key==='epic'?localText(shortEpic[e.element]):key==='proc'||key==='dot'?localText(({fire:['BRAND','BURN','ГОРЕНИЕ'],poison:['GIFT','POISON','ЯД'],lightning:['BLITZ','LIGHTNING','МОЛНИЯ'],holy:['HEILIG','HOLY','СВЕТ'],frost:['FROST','FROST','МОРОЗ'],shadow:['SCHATTEN','SHADOW','ТЕНЬ'],arcane:['ARKAN','ARCANE','ТАЙНА'],bleed:['BLUTUNG','BLEED','КРОВОТЕЧЕНИЕ']})[e.element]):key==='heal'?localText(['HEILUNG','HEAL','ЛЕЧЕНИЕ']):cueLabel(key);
+  const title=key==='attack'?(e.dodge?localText(['AUSGEWICHEN','DODGED','УКЛОНЕНИЕ']):''):key==='epic'?localText(shortEpic[e.element]):key==='proc'||key==='dot'?localText(({fire:['BRAND','BURN','ГОРЕНИЕ'],poison:['GIFT','POISON','ЯД'],lightning:['BLITZ','LIGHTNING','МОЛНИЯ'],holy:['HEILIG','HOLY','СВЕТ'],frost:['FROST','FROST','МОРОЗ'],shadow:['SCHATTEN','SHADOW','ТЕНЬ'],arcane:['ARKAN','ARCANE','ТАЙНА'],bleed:['BLUTUNG','BLEED','КРОВОТЕЧЕНИЕ'],weaken:['SCHWÄCHUNG','WEAKEN','ОСЛАБЛЕНИЕ'],fury:['KRIT-RAUSCH','CRIT FRENZY','КРИТИЧЕСКИЙ РАЖ']})[e.element]):key==='heal'?localText(['HEILUNG','HEAL','ЛЕЧЕНИЕ']):cueLabel(key);
   const color=key==='attack'?(e.crit?'#ffca74':e.dodge?'#bceaff':'#fff1dc'):labelColors[key==='epic'?e.element:key]||palette[e.element]||'#e5ccff';
   if(!title&&!value)return;
   // Combine rapid repeated heals/DoT on one side only, without hiding distinct procs.

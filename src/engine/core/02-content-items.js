@@ -47,8 +47,8 @@ function kwEnemyProfile(o,p){
  const seed=(Math.imul(type+1,2654435761)^Math.imul(l+1,1597334677)^Math.imul((o.floor||o.bossIndex||0)+1,2246822519))>>>0;
  const pool=['bleed','armor','dodge','poison','fire','frost','leech','counter','lightning','regen','holy','shadow','arcane','fury','weaken','recoup'];
  const animal=typeof KW_ANIMAL26_START!=='undefined'?KW_ENEMY_ANIMAL_PROFILES[type-KW_ANIMAL26_START]:undefined;
- const gates={poison:5,fire:10,frost:15,leech:20,weaken:25,lightning:30,holy:40,shadow:50,arcane:60,regen:10,counter:10,recoup:15,fury:5,armor:1,dodge:5,bleed:1};
- const available=pool.filter(k=>l>=gates[k]),preferred=animal||pool[type%pool.length],primary=l>=gates[preferred]?preferred:available[type%available.length];
+ const gates={poison:5,fire:10,frost:15,leech:5,weaken:25,lightning:30,holy:40,shadow:50,arcane:60,regen:10,counter:10,recoup:15,fury:5,armor:1,dodge:5,bleed:1};
+ const available=pool.filter(k=>l>=gates[k]),preferred=animal||pool[type%pool.length],vampire=animal==='shadow'||animal==='leech',primary=l>=gates[preferred]?preferred:vampire&&l>=gates.leech?'leech':available[type%available.length];
  const keys={bleed:'pctBleed',poison:'pctPoison',fire:'pctFire',frost:'pctFrost',lightning:'pctLightning',holy:'pctHoly',shadow:'pctShadow',arcane:'pctArcane',leech:'pctLeech',regen:'pctRegen',counter:'pctCounter',weaken:'pctWeaken',fury:'pctFury',recoup:'pctRecoup'};
  const caps={pctBleed:.4,pctLeech:.25,pctRegen:.04,pctCounter:.3,pctWeaken:.4,pctFury:.45,pctRecoup:.2};
  const apply=(kind,factor=1)=>{
@@ -58,9 +58,10 @@ function kwEnemyProfile(o,p){
   const v=kind==='leech'?.06:kind==='regen'?.009:kind==='recoup'?.05:kind==='counter'?.12:kind==='fury'?.15:.18;
   p[k]=Math.min(caps[k]??.25,(p[k]||0)+v*factor);
  };
- const factor=(boss?1.25:hard?1.1:.8)*(l<10?.65:1);
+ const factor=(boss?1.25:hard?1.1:.8)*(l<10?.65:1);p.dodge=Number(p.dodge)||0;
  apply(primary,factor);p.enemyTraits=[primary];
- if(elite&&l>=10){const alternatives=available.filter(k=>k!==primary),secondary=alternatives[(seed>>>8)%alternatives.length];apply(secondary,.65*factor);p.enemyTraits.push(secondary)}
+ if(vampire&&primary!=='leech'&&l>=gates.leech){apply('leech',.6*factor);p.enemyTraits.push('leech')}
+ if(elite&&l>=10){const alternatives=available.filter(k=>!p.enemyTraits.includes(k)),secondary=alternatives[(seed>>>8)%alternatives.length];apply(secondary,.65*factor);p.enemyTraits.push(secondary)}
  if(elite&&l>=30&&typeof SET47!=='undefined'){
   const final=o.d!==undefined&&typeof zones!=='undefined'&&o.bossIndex===zones[o.d]?.[2]?.length-1;
   const revive=boss&&l>=100&&(final||o.floor>0&&o.floor%25===0)&&seed%4===0;

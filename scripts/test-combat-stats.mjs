@@ -118,7 +118,7 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
   const o={type,l,...mode},a=enemyCtx.enemyStats(o),b=enemyCtx.enemyStats(o);
   assert.equal(JSON.stringify(a),JSON.stringify(b));
   assert(a.hp>0&&a.atk>0&&a.enemyTraits.length>0);
-  assert((a.dodge||0)<=.30&&a.crit<=.50);
+  assert(Number.isFinite(a.dodge)&&a.dodge>=0&&a.dodge<=.30&&a.crit<=.50);
   for(const k of ['pctPoison','pctFire','pctFrost','pctLightning','pctHoly','pctShadow','pctArcane'])assert((a[k]||0)<=.25);
   if(mode.difficulty===1){assert.equal(a.enemySet,undefined);assert.equal(a.enemyEnchant,undefined)}
   else if(l>=30){assert.equal(a.enemySet.pieces,mode.d===0?(l>=60?4:3):2);seenSets.add(a.enemySet.index)}
@@ -127,6 +127,8 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
 }
 assert.equal(enemyCtx.enemyStats({type:107,l:50}).enemyTraits[0],'poison');
 assert.equal(enemyCtx.enemyStats({type:104,l:20}).enemyTraits[0],'bleed');
+assert(enemyCtx.enemyStats({type:103,l:5}).pctLeech>0);
+assert(enemyCtx.enemyStats({type:103,l:50}).pctLeech>0);
 assert.equal(seenSets.size,6);
 assert(seenEnchants.size>20);
 console.log('OK deterministic PvE profiles, actual set tiers, enchantment traits and caps');

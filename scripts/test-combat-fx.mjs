@@ -27,7 +27,18 @@ assert(core.includes('data-kw-fx-encounter'));
 assert(core.includes('kwFxAttack')&&core.includes('kwFxCast'));
 assert(core.includes('fast?180:540'));
 assert(core.includes("kwBattleCue(b,'counter'"));
-assert(core.includes("kwBattleCue(b,'heal'"));
+// Exercise the shared PvE emitter with actual side and numeric value, not only text matching.
+const routed=[],logged=[];
+const emitterContext={hubLabel:(...a)=>a[0],kwBattleCue:(b,...a)=>routed.push(a),battleLog:(b,...a)=>logged.push(a),profileName:()=> 'Hero',num:String};
+runInNewContext(core.slice(core.indexOf('function kwPveFoeEmit('),core.indexOf('function kwEnemyProfileLabels(')),emitterContext);
+const battle={o:{enemy:'Foe'},hit:{travel:70}};
+for(const k of ['heal','leech','regen','recoup','counter','fury'])emitterContext.kwPveFoeEmit(battle,k,false,k==='fury'?0:12);
+assert.deepEqual(routed.map(x=>[x[0],x[1],x[3],x[4]]),[['heal',false,'holy',12],['leech',false,'leech',12],['regen',false,'',12],['recoup',false,'',12],['counter',false,'',12],['proc',false,'fury',0]]);
+assert.equal(battle.foeHealPop,48);
+emitterContext.kwPveFoeEmit(battle,'weaken',true,0);assert.deepEqual(routed.at(-1),['proc',true,70,'weaken',0]);
+assert(logged.every(x=>x[0].includes('Foe')||x[0].includes('Hero')));
+assert(core.includes("player?b.healPop:b.foeHealPop"));
+assert(core.includes("kwEnemyProfileButton(b)"));
 for(const kind of ['double','flush','revive','ward'])assert(core.includes("kwBattleCue(b,'"+kind+"'"));
 assert(read('src/host/browser-ui.js').includes('window.kwCombatFX?.attack(hit)'));
 for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/combat-fx.js')<read(p).indexOf('src/host/browser-ui.js'));
@@ -51,7 +62,7 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  function step(time){clock=time;const fn=callback;callback=null;assert(fn);fn(clock)}
  for(const g of groups){for(let i=0;i<5;i++){live.attack({...g,player:true,damage:50,crit:i===1,finisher:i===2,travel:100,encounter:1,aura:'lightning'});step(clock+50);step(clock+90);step(clock+450)}}
  for(const element of ['poison','fire','frost','lightning','holy','shadow','arcane']){live.cue({kind:'proc',player:false,element,encounter:1});step(clock+80);step(clock+400)}
- for(const kind of ['counter','leech','double','flush','revive','ward','recoup','regen']){live.cue({kind,player:true,value:42,element:'toilet',encounter:1});step(clock+90);step(clock+120);step(clock+730)}
+ for(const player of [true,false])for(const kind of ['heal','counter','leech','double','flush','revive','ward','recoup','regen']){live.cue({kind,player,value:42,element:kind==='leech'?'leech':'toilet',encounter:1});step(clock+90);step(clock+120);step(clock+730)}
  for(const element of ["epicEcho","epicReactor","epicFate","epicMirror","epicPhase","epicRewind","epicSoul","epicDebt","epicEntropy","epicChain"]){live.cue({kind:'epic',element,player:true,value:-50,encounter:1});step(clock+120);step(clock+600)}
  for(const element of ["epicFreeze","epicStun","epicSlow","epicSilence","epicCurse","epicPrayer","epicSanctuary","epicCleanse"]){live.cue({kind:'epic',element,player:true,value:0,encounter:1});step(clock+120);step(clock+600)}
  assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
