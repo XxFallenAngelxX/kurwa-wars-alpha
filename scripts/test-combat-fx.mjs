@@ -28,6 +28,7 @@ assert(core.includes('kwFxAttack')&&core.includes('kwFxCast'));
 assert(core.includes('fast?180:540'));
 assert(core.includes("kwBattleCue(b,'counter'"));
 assert(core.includes("kwBattleCue(b,'heal'"));
+for(const kind of ['double','flush','revive','ward'])assert(core.includes("kwBattleCue(b,'"+kind+"'"));
 assert(read('src/host/browser-ui.js').includes('window.kwCombatFX?.attack(hit)'));
 for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/combat-fx.js')<read(p).indexOf('src/host/browser-ui.js'));
 console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal hit and host integration');
@@ -50,6 +51,7 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  function step(time){clock=time;const fn=callback;callback=null;assert(fn);fn(clock)}
  for(const g of groups){for(let i=0;i<5;i++){live.attack({...g,player:true,damage:50,crit:i===1,finisher:i===2,travel:100,encounter:1,aura:'lightning'});step(clock+50);step(clock+90);step(clock+450)}}
  for(const element of ['poison','fire','frost','lightning','holy','shadow','arcane']){live.cue({kind:'proc',player:false,element,encounter:1});step(clock+80);step(clock+400)}
+ for(const kind of ['counter','leech','double','flush','revive','ward','recoup','regen']){live.cue({kind,player:true,value:42,element:'toilet',encounter:1});step(clock+90);step(clock+120);step(clock+730)}
  assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
  live.clear();
  console.log('OK: all 23 attack profiles and elemental cues render with finite geometry');

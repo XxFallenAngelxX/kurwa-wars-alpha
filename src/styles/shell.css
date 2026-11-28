@@ -375,3 +375,5 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 @media(prefers-reduced-motion:reduce){
  html #app .arena .fightart.kwFxAttack>img,html #app .arena .fightart.kwFxCast>img,html #app .arena .fightart.struck:not(.criticalStrike):not(.fallen){animation:none!important}
 }
+
+#app .kwLootBag{flex-basis:clamp(57px,15vw,96px);aspect-ratio:1.3}

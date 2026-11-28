@@ -72,6 +72,13 @@ const AudioGame = (()=>{
   else if(sound==='projectile')tone(270,.064,.10,'triangle',delay,95);
   if(crit)tone(830,.09,.095,'triangle',delay,275);
  }
+ function combatCue({kind,delay=0,fast=false}){
+  if(!enabled('sfx'))return;const t=Math.max(0,Math.min(.25,delay/1000));
+  if(kind==='counter'){tone(1150,.085,.12,'triangle',t,510);hiss(.055,.10,5800,t);tone(185,.10,.15,'triangle',t+.06,65)}
+  else if(kind==='leech'){tone(280,.15,.055,'sine',t,680);tone(540,.12,.04,'triangle',t+.07,830)}
+  else if(kind==='double'||kind==='flush'){hiss(.055,.12,3800,t);tone(210,.10,.13,'triangle',t+.03,70);if(kind==='flush')tone(120,.15,.055,'sine',t,260)}
+  else if(kind==='revive'||kind==='ward'){tone(160,fast?.12:.27,.075,'sine',t,420);tone(440,.12,.055,'triangle',t+.06,660);tone(660,.12,.04,'sine',t+.13,880)}
+ }
  function melody(notes,step=.10,vol=.14,type='triangle'){notes.forEach((n,i)=>tone(440*2**((n-69)/12),step*1.6,vol,type,i*step));}
  const samplePools={"click":["click1.ogg","click2.ogg","mouseclick1.ogg"],"nav":["switch1.ogg","switch2.ogg","switch3.ogg"],"toggle":["switch_001.ogg","switch_002.ogg","switch_003.ogg"],"confirm":["switch4.ogg","switch5.ogg"],"cancel":["back_001.ogg","back_002.ogg"],"open":["open_001.ogg","open_002.ogg"],"close":["close_001.ogg","close_002.ogg"],"drop":["drop_001.ogg","drop_002.ogg"],"hit":["impactPunch_medium_001.ogg","impactPunch_medium_003.ogg"],"enemyHit":["impactSoft_heavy_001.ogg","impactSoft_heavy_003.ogg"],"crit":["impactPunch_heavy_001.ogg","impactPunch_heavy_003.ogg"],"equip":["impactMetal_light_001.ogg","impactMetal_light_003.ogg"],"build":["impactWood_heavy_001.ogg","impactWood_heavy_003.ogg"],"key":["switch6.ogg","switch7.ogg"],"counter":["impactGeneric_light_001.ogg","impactGeneric_light_003.ogg"]};
  const sampleCache=new Map(),lastSample=new Map(),lastFx=new Map();let activeSamples=0;
@@ -105,5 +112,5 @@ const AudioGame = (()=>{
  function toggle(){cfg.muted=!cfg.muted;persist();apply();if(cfg.muted){stopMusic();pending=null;stopVoice()}else unlock();statusUI()}
  document.addEventListener('click',e=>{let b=e.target.closest?.('button');if(!b||b.disabled)return;unlock();if(!b.closest('.audioPage')&&!b.closest('#nav'))fx(b.matches('[aria-pressed],[role=switch]')?'toggle':b.matches('[type=submit]')?'confirm':'click');},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();pending=null;stopVoice()}else sync()});
- return {cfg,unlock,scene,fx,combatAttack,voice,voiceMode,set,toggle,clearNpc:()=>{if(activeKey==='level')return;clearTimeout(textTimer);const el=document.getElementById("npcSubtitle");if(el)el.hidden=true;},status:()=>status,debug:()=>({state:ctx?.state,track:media?playlist[trackIndex]:null,desired,decoded:cache.size})};
+ return {cfg,unlock,scene,fx,combatAttack,combatCue,voice,voiceMode,set,toggle,clearNpc:()=>{if(activeKey==='level')return;clearTimeout(textTimer);const el=document.getElementById("npcSubtitle");if(el)el.hidden=true;},status:()=>status,debug:()=>({state:ctx?.state,track:media?playlist[trackIndex]:null,desired,decoded:cache.size})};
 })();

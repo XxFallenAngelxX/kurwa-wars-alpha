@@ -98,9 +98,9 @@ function kwSimTurn(d,random=Math.random){
  // Story/special foes have the same health-triggered armor and damage phases as PvE.
  const ratio=d.fighters[1].hp/d.fighters[1].stats.hp,phase=d.special?(ratio<=.25?2:ratio<=.5?1:0):0;
  const p=i===1&&phase===2?{...a.stats,atk:a.stats.atk*1.25}:a.stats,q=i===0&&phase===1?{...b.stats,def:b.stats.def*1.35}:b.stats;
- d.turn++;a.actions=(a.actions||0)+1;let damage=0,crit=false,dodge=false,weaponEvents=[];a.weaponFx??={};b.weaponFx??={};for(const [id,value] of kwWeaponDot(a.weaponFx)){const n=Math.min(a.hp,value);a.hp-=n;if(n)weaponEvents.push([id,n]);}
+ d.turn++;a.actions=(a.actions||0)+1;let damage=0,crit=false,dodge=false,weaponEvents=[],visualEvents=[];a.weaponFx??={};b.weaponFx??={};for(const [id,value] of kwWeaponDot(a.weaponFx)){const n=Math.min(a.hp,value);a.hp-=n;if(n)weaponEvents.push([id,n]);}
  if(a.bleed>0){a.hp=Math.max(0,a.hp-a.bleedDamage);a.bleed--;}
- kwSimHeal(a,p.hp*(p.pctRegen||0));
+ {const before=a.hp;kwSimHeal(a,p.hp*(p.pctRegen||0));if(a.hp>before)visualEvents.push(['regen',i,a.hp-before])}
  if(a.hp>0&&b.hp>0){
   dodge=random()<kwWeaponDodge(q.dodge,b.weaponFx);
   if(!dodge){crit=random()<p.crit;const rage=1+Math.min(4,Math.floor((d.turn-1)/2)*.045);
@@ -108,9 +108,9 @@ function kwSimTurn(d,random=Math.random){
    damage=Math.min(b.hp,kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(p.atk*(a.fury?1.12:1)*(a.weaken?.85:1),a.weaponFx),q.def,b.level,.85+random()*.3,crit,rage,p.shrineCritical?.35:0),b.weaponFx,q));
    if(!ward&&b.weaponFx.shrineWardUsed)weaponEvents.push(['shrineWard',0]);
    if(q.shrineSurvival&&!b.weaponFx.shrineSurvivalUsed&&damage>=b.hp){damage=Math.max(0,b.hp-1);b.weaponFx.shrineSurvivalUsed=true;weaponEvents.push(['shrineSurvival',0])}
-   b.hp-=damage;kwSimHeal(a,damage*(p.pctLeech||0));
-   if(b.hp>0){kwSimHeal(b,damage*(q.pctRecoup||0));if(random()<(p.pctBleed||0)){b.bleed=2;b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))b.weaken=2;
-    if(random()<(q.pctCounter||0)){const counter=Math.min(a.hp,Math.max(1,Math.round(q.atk*.5*(1-reduction(p.def,a.level)))));a.hp-=counter;kwSimHeal(b,counter*(q.pctLeech||0))}
+   b.hp-=damage;{const before=a.hp;kwSimHeal(a,damage*(p.pctLeech||0));if(a.hp>before)visualEvents.push(['leech',i,a.hp-before])}
+   if(b.hp>0){const before=b.hp;kwSimHeal(b,damage*(q.pctRecoup||0));if(b.hp>before)visualEvents.push(['recoup',1-i,b.hp-before]);if(random()<(p.pctBleed||0)){b.bleed=2;b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))b.weaken=2;
+    if(random()<(q.pctCounter||0)){const counter=Math.min(a.hp,Math.max(1,Math.round(q.atk*.5*(1-reduction(p.def,a.level)))));a.hp-=counter;if(counter)visualEvents.push(['counter',1-i,counter]);const beforeCounter=b.hp;kwSimHeal(b,counter*(q.pctLeech||0));if(b.hp>beforeCounter)visualEvents.push(['leech',1-i,b.hp-beforeCounter])}
     // Existing mythic periodic effects, symmetric for either arena fighter.
     if(a.hp>0&&b.hp>0&&a.actions%3===0){const m=p.myth47||[],n=q.myth47||[];if(m[0])b.hp=Math.max(0,b.hp-Math.round(damage*.18*m[0]));if(b.hp>0){if(n[1])kwSimHeal(b,q.hp*.02*n[1]);if(n[2])a.hp=Math.max(0,a.hp-Math.round(q.atk*.25*n[2]*(1-reduction(p.def,a.level))));}}
    }
@@ -123,7 +123,7 @@ function kwSimTurn(d,random=Math.random){
  if(!a.hp||!b.hp)d.winner=!b.hp?i:1-i;
  // Deterministic hard ceiling prevents stalemates; resolve by remaining HP fraction.
  else if(d.turn>=400)d.winner=a.hp/p.hp>=b.hp/q.hp?i:1-i;
- return {i,damage,crit,dodge,weaponEvents};
+ return {i,damage,crit,dodge,weaponEvents,visualEvents};
 }
 function kwSimResolve(a,al,b,bl,random=Math.random,first=null){let d=kwSimDuel(a,al,b,bl,first??(random()<.5?0:1));while(d.winner===null)kwSimTurn(d,random);return d.winner===0;}
 function kwSimArenaTerms(level){return {g:Math.round((26+level*13)*.45),x:Math.round((18+level*10)*.35)}}
@@ -519,7 +519,8 @@ function kwSimArenaTick(b){
  b.turn=b.duel.turn;b.h=a.hp;b.e=r.hp;b.healPop=0;
  b.effects={fury:a.fury,bleed:r.bleed,weaken:r.weaken,wound:0};
  b.hit=ev?battleAttackFeedback(b,ev.i===0,ev.damage,ev.crit,ev.dodge):null;
- if(ev)for(const [id,n] of ev.weaponEvents||[]){if(id==='holy'&&n>0)kwBattleCue(b,'heal',ev.i===0,b.hit?.travel??0);else if(['lightning','fire','poison','frost','shadow','arcane'].includes(id))kwBattleCue(b,'proc',id==='arcane'?ev.i===0:ev.i!==0,(b.hit?.travel??0)+35,id);}
+ if(ev)for(const [kind,side,n] of ev.visualEvents||[])kwBattleCue(b,kind,side===0,(b.hit?.travel??0)+(kind==='counter'?35:0),'',n);
+ if(ev)for(const [id,n] of ev.weaponEvents||[]){if(id==='holy'&&n>0)kwBattleCue(b,'heal',ev.i===0,b.hit?.travel??0,'holy',n);else if(id==='shrineDouble'&&n)kwBattleCue(b,'double',ev.i===0,(b.hit?.travel??0)+55,'toilet',n);else if(id==='shrineStrike'&&n)kwBattleCue(b,'flush',ev.i===0,(b.hit?.travel??0)+60,'toilet',n);else if(id==='shrineWard')kwBattleCue(b,'ward',ev.i!==0,0,'toilet');else if(id==='shrineSurvival')kwBattleCue(b,'revive',ev.i!==0,80,'toilet',1);else if(['lightning','fire','poison','frost','shadow','arcane'].includes(id))kwBattleCue(b,'proc',id==='arcane'?ev.i===0:ev.i!==0,(b.hit?.travel??0)+35,id);}
  if(ev){const actor=ev.i===0?profileName():b.o.enemy;
  battleLog(b,actor+' · '+(ev.dodge?hubLabel('Ausgewichen','Dodged','Уклонение'):num(ev.damage)+' '+hubLabel('Schaden','damage','урон')+(ev.crit?' · CRIT':'')),ev.i===0?'outgoing':'incoming');for(const [id,n] of ev.weaponEvents||[])battleLog(b,kwWeaponEffectsLabel(id)+' · '+(id==='holy'?'+'+num(n)+' LP':n?num(n)+' '+hubLabel('Schaden','damage','урона'):hubLabel('Effekt aktiv','Effect active','Эффект активен')),id==='holy'?'healing':id==='arcane'||id==='shrineWard'?'buff':'debuff');}
  if(b.duel.winner!==null){
