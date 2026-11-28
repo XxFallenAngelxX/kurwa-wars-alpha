@@ -16,7 +16,7 @@ const variants=new Set();
 for(const g of groups){const local=new Set(Array.from({length:20},(_,i)=>fx.profile(g,i)));assert(local.size>=3);for(const v of local)variants.add(v)}
 assert.equal(variants.size,23);assert.equal(fx.profile({sound:'metal'},0),'crescent');assert.notEqual(fx.profile({sound:'metal'},0),fx.profile({sound:'metal'},1));
 const frameBounds={x:10,y:20,w:100,h:100};
-for(let i=0;i<11;i++){const [x,y]=fx.flameAnchor(frameBounds,i);assert(x>=10&&x<=110&&y>=68&&y<=120);assert.deepEqual(Array.from(fx.flameAnchor(frameBounds,i)),Array.from(fx.flameAnchor(frameBounds,i)))}
+for(let i=0;i<11;i++){const [x,y]=fx.flameAnchor(frameBounds,i);assert(x>=10&&x<=110&&y>=20&&y<=120&&(x===10||x===110||y===120));assert.deepEqual(Array.from(fx.flameAnchor(frameBounds,i)),Array.from(fx.flameAnchor(frameBounds,i)))}
 fx.clear();fx.sync();
 const core=read('src/engine/core/06-combat-world-ui.js');
 assert(core.includes("parent.kwCombatFX?.clear()"));
@@ -83,9 +83,11 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
  const dense=Array.from({length:20},(_,i)=>({id:i,side:i%2,key:i%3?'leech':'attack',at:0,life:1400,title:'LIFE LEECH',value:50,major:i%3===0,seed:(i*.37)%1,drift:i%2?1:-1,color:'#fff'}));
  const placed=live.labelLayout(dense,[{x:25,y:30,w:100,h:100,cx:75,cy:80},{x:195,y:30,w:100,h:100,cx:245,cy:80}],{width:320,height:180},350);
- assert(placed.length>2);
+ assert(placed.length>2);assert(placed.filter(x=>x.side===0).length<=4&&placed.filter(x=>x.side===1).length<=4);
  for(let i=0;i<placed.length;i++)for(let j=i+1;j<placed.length;j++){const a=placed[i],b=placed[j];assert(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'overlapping combat labels')}
  assert(live.labelLife(false,true)>=1800&&live.labelLife(true,false)>=900);
  console.log('OK: floating combat text collision allocation, long life, both sides');
  live.clear();
  console.log('OK: all 23 attack profiles and elemental cues render with finite geometry');
+
+assert(source.includes('physicalImpact(')&&source.includes('impactDebris('));assert(source.includes("const fire=['fire','rage','fury']"));assert(read('src/styles/shell.css').includes('kwFxWeightCritical'));console.log('OK: outer rim anchors, bounded label count, physical recoil and debris');

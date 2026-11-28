@@ -433,3 +433,29 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
  #app #screen:has(>.kwVictoryArena) .kwLootHeader{min-height:22px;padding-left:30px}
  #app #screen:has(>.kwVictoryArena) .kwLootBag{width:26px;height:22px}
 }
+
+/* Heavy portrait-local impact: the rim stays registered while the artwork recoils. */
+@media(prefers-reduced-motion:no-preference){
+ html #app .arena .fightart.struck:not(.fallen),
+ html #app .arena .fightart.criticalStrike.struck:not(.fallen){animation:none}
+ html #app .arena .fightart.struck:not(.fallen)>img{
+  animation:kwFxWeightImpact 215ms cubic-bezier(.15,.65,.28,1) calc(var(--attack-travel,0ms) - var(--attack-elapsed,0ms)) both;
+  transform-origin:50% 67%;
+ }
+ html #app .arena .fightart.criticalStrike.struck:not(.fallen)>img{
+  animation:kwFxWeightCritical 290ms cubic-bezier(.12,.72,.32,1) calc(var(--attack-travel,0ms) - var(--attack-elapsed,0ms)) both;
+ }
+ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.fallen)>img{animation-duration:105ms}
+ html #app .arena[data-kw-fx-speed="3"] .fightart.criticalStrike.struck:not(.fallen)>img{animation-duration:140ms}
+}
+@keyframes kwFxWeightImpact{
+ 0%,100%{transform:none;filter:none}
+ 16%,30%{transform:translateX(calc(-8px * var(--kw-lunge-dir))) scale(.95,1.035) rotate(calc(-2deg * var(--kw-lunge-dir)));filter:brightness(1.13)}
+ 55%{transform:translateX(calc(3px * var(--kw-lunge-dir))) scale(1.025,.98)}
+}
+@keyframes kwFxWeightCritical{
+ 0%,100%{transform:none;filter:none}
+ 14%,27%{transform:translateX(calc(-12px * var(--kw-lunge-dir))) scale(.92,1.07) rotate(calc(-4deg * var(--kw-lunge-dir)));filter:brightness(1.26) contrast(1.1)}
+ 49%{transform:translateX(calc(5px * var(--kw-lunge-dir))) scale(1.04,.96)}
+ 73%{transform:translateX(calc(-2px * var(--kw-lunge-dir)))}
+}
