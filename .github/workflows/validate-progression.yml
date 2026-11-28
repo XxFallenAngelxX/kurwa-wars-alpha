@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/test-virtual-players.mjs
       - run: node scripts/test-combat-stats.mjs
       - run: node scripts/test-combat-fx.mjs
+      - run: node scripts/test-combat-audio.mjs
       - run: node scripts/test-loot-reveal.mjs
       - run: node scripts/test-revive-set.mjs
       - run: node scripts/test-epic-mechanics.mjs

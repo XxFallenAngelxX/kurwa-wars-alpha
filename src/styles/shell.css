@@ -397,3 +397,7 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 @media(max-width:340px){#app .kwLootCard>img{width:28px;height:28px}#app .kwLootCard{gap:3px;padding:3px}}
 
 #app .arena .kwControlGlyph{display:inline-grid;place-items:center;font-size:14px;color:#d8e8ff;min-width:16px;height:16px;text-shadow:0 0 5px #7356ba}
+
+/* One authoritative combat text layer; keep DOM fallback for reduced motion or canvas failure. */
+html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena .healPop{visibility:hidden}
+@media(prefers-reduced-motion:reduce){html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena .healPop{visibility:visible}}
