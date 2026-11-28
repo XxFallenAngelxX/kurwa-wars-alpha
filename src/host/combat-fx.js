@@ -211,7 +211,7 @@
  function addLabel(e,side,key,value,at){
   if(blocked()||!ensure())return;
   const major=key==='revive'||key==='counter'||key==='double'||key==='flush'||key==='epic'||!!e.crit||!!e.finisher;
-  const title=key==='attack'?(e.dodge?localText(['AUSGEWICHEN','DODGED','УКЛОНЕНИЕ']):''):key==='epic'?localText(shortEpic[e.element]):key==='proc'||key==='dot'?localText(({fire:['BRAND','BURN','ГОРЕНИЕ'],poison:['GIFT','POISON','ЯД'],lightning:['BLITZ','LIGHTNING','МОЛНИЯ'],holy:['HEILIG','HOLY','СВЕТ'],frost:['FROST','FROST','МОРОЗ'],shadow:['SCHATTEN','SHADOW','ТЕНЬ'],arcane:['ARKAN','ARCANE','ТАЙНА'],bleed:['BLUTUNG','BLEED','КРОВОТЕЧЕНИЕ'],weaken:['SCHWÄCHUNG','WEAKEN','ОСЛАБЛЕНИЕ'],fury:['KRIT-RAUSCH','CRIT FRENZY','КРИТИЧЕСКИЙ РАЖ']})[e.element]):key==='heal'?localText(['HEILUNG','HEAL','ЛЕЧЕНИЕ']):cueLabel(key);
+  const title=key==='attack'?(e.dodge?localText(['AUSGEWICHEN','DODGED','УКЛОНЕНИЕ']):''):key==='epic'?localText(shortEpic[e.element]):key==='proc'||key==='dot'||key==='phase'?localText(({fire:['BRAND','BURN','ГОРЕНИЕ'],poison:['GIFT','POISON','ЯД'],lightning:['BLITZ','LIGHTNING','МОЛНИЯ'],holy:['HEILIG','HOLY','СВЕТ'],frost:['FROST','FROST','МОРОЗ'],shadow:['SCHATTEN','SHADOW','ТЕНЬ'],arcane:['ARKAN','ARCANE','ТАЙНА'],bleed:['BLUTUNG','BLEED','КРОВОТЕЧЕНИЕ'],weaken:['SCHWÄCHUNG','WEAKEN','ОСЛАБЛЕНИЕ'],fury:['KRIT-RAUSCH','CRIT FRENZY','КРИТИЧЕСКИЙ РАЖ'],armor:['RÜSTUNG','ARMOR','БРОНЯ'],rage:['RASEREI','RAGE','ЯРОСТЬ'],wound:['HEILUNGSFLUCH','HEALING CURSE','ПРОКЛЯТИЕ']})[e.element]):key==='heal'?localText(['HEILUNG','HEAL','ЛЕЧЕНИЕ']):cueLabel(key);
   const color=key==='attack'?(e.crit?'#ffca74':e.dodge?'#bceaff':'#fff1dc'):labelColors[key==='epic'?e.element:key]||palette[e.element]||'#e5ccff';
   if(!title&&!value)return;
   // Combine rapid repeated heals/DoT on one side only, without hiding distinct procs.
@@ -219,7 +219,7 @@
   if(merge){merge.value+=value||0;merge.count++;return}
   const id=++labelSerial;
   labels.push({id,side,key,element:e.element,encounter:e.encounter,at,life:labelLife(e.fast,major),title,color,value:value||0,crit:!!e.crit,major,count:1,seed:random(id*3.7),drift:random(id*7.9)<.5?-1:1});
-  if(labels.length>36){const drop=labels.findIndex(l=>!l.major);labels.splice(drop<0?0:drop,1)}
+  const own=labels.filter(l=>l.side===side);if(own.length>18){const drop=own.find(l=>l.key==='attack'&&!l.major)||own.find(l=>!l.major)||own[0];labels.splice(labels.indexOf(drop),1)}
   document.documentElement?.classList?.add?.('kwFloatingCombatText');schedule();
  }
  function cueLabels(e,at){
@@ -232,8 +232,11 @@
   for(const side of [0,1]){
    const r=rs[side],lo=side===0?4:base.width/2+2,hi=side===0?base.width/2-2:base.width-4,area=Math.max(12,hi-lo),top=Math.max(3,r.y-9),bottom=Math.min(base.height-3,r.y+r.h+8);
    const candidates=entries.filter(l=>l.side===side&&now>=l.at&&now-l.at<l.life).sort((a,b)=>Number(b.major)-Number(a.major)||b.at-a.at||b.id-a.id);
+   // Give each fighter an effect slot and a damage slot before filling remaining capacity.
+   const firstEffect=candidates.find(l=>l.key!=='attack'),firstAttack=candidates.find(l=>l.key==='attack');
+   const ordered=[...new Set([firstEffect,firstAttack,...candidates].filter(Boolean))];
    const occupied=[];
-   for(const l of candidates){
+   for(const l of ordered){
     if(occupied.length>=4)break;
     const p=clamp((now-l.at)/l.life,0,1),value=l.value?(l.value>0?'+':'−')+Math.abs(Math.round(l.value)).toLocaleString()+(l.crit?'!':''):'',text=l.title+(l.title&&value?'  ':'')+value;
     const font=l.key==='attack'?(l.crit?20:16):11, width=Math.min(area,Math.max(20,text.length*font*.64+14)),height=font+8;

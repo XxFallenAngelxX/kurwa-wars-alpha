@@ -91,3 +91,6 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  console.log('OK: all 23 attack profiles and elemental cues render with finite geometry');
 
 assert(source.includes('physicalImpact(')&&source.includes('impactDebris('));assert(source.includes("const fire=['fire','rage','fury']"));assert(read('src/styles/shell.css').includes('kwFxWeightCritical'));console.log('OK: outer rim anchors, bounded label count, physical recoil and debris');
+
+const mix=[...Array.from({length:10},(_,i)=>({id:i,side:1,key:'attack',at:i,life:1400,title:'',value:-50,major:true,seed:i/10,drift:1,color:'#fff'})),{id:99,side:1,key:'leech',at:0,life:1400,title:'LIFE LEECH',value:25,major:false,seed:.4,drift:-1,color:'#f95'}];
+const visible=live.labelLayout(mix,[{x:25,y:30,w:100,h:100,cx:75,cy:80},{x:195,y:30,w:100,h:100,cx:245,cy:80}],{width:320,height:180},350);assert(visible.some(l=>l.id===99));assert(visible.some(l=>l.kind==='attack'));assert(visible.every(l=>l.side===1));console.log('OK: enemy proc remains visible even among critical damage labels');
