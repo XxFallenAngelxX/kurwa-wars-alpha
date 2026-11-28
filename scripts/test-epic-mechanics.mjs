@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
+const core=readFileSync(new URL('../src/engine/core/06-combat-world-ui.js',import.meta.url),'utf8'),c={};
+runInNewContext(core.slice(core.indexOf('function kwReviveRound('),core.indexOf('function fightDecay(')),c);
+const make=(trait,hp=1000)=>({hp,stats:{hp:1000,atk:200,[trait]:true},weaponFx:{}});let a,b,events;const reset=(x,y,h=1000)=>{a=make(x);b=make(y,h);events=[]};const emit=(...v)=>events.push(v);
+reset('epicEcho','none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,1000);c.kwEpicStart(a,b,9,emit);assert.equal(b.hp,1000);c.kwEpicStart(a,b,11,emit);assert.equal(b.hp,935);
+reset('epicReactor','none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,880);
+reset('epicFate','none');c.kwEpicHit(a,b,100,true,1,emit);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(b.hp,950);
+reset('none','epicMirror');assert.equal(c.kwEpicGuard(a,b,100,1,emit),65);assert.equal(a.hp,965);assert.equal(c.kwEpicGuard(a,b,100,3,emit),100);
+reset('none','epicPhase');assert.equal(c.kwEpicGuard(a,b,100,1,emit),0);assert.equal(c.kwEpicGuard(a,b,100,3,emit),100);assert.equal(c.kwEpicGuard(a,b,100,17,emit),0);
+reset('none','epicRewind',200);c.kwEpicHit(a,b,150,false,1,emit);assert.equal(b.hp,350);
+reset('none','epicSoul',500);for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,650);
+reset('none','epicDebt');assert.equal(c.kwEpicGuard(a,b,100,1,emit),55);for(let t=2;t<=6;t+=2)c.kwEpicStart(b,a,t,emit);assert.equal(b.hp,955);
+reset('epicEntropy','none');a.hp=500;a.weaponFx.poison={power:40,turns:3};a.weaponFx.fire={power:40,turns:2};c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,650);assert(!a.weaponFx.fire&&!a.weaponFx.poison);
+reset('none','epicChain');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(a.hp,850);
+console.log('OK: ten independent epic effects, no recursion, exact timing and caps');

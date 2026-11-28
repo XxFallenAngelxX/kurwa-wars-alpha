@@ -25,7 +25,7 @@
  function schedule(){if(!frame&&ensure())frame=requestAnimationFrame(draw)}
  function push(ev){if(blocked())return;queue.push(ev);if(queue.length>limit)queue.splice(0,queue.length-limit);schedule()}
  function attack(hit){if(!hit||(!hit.damage&&!hit.dodge))return;const t=timing(hit),key=String(!!hit.player)+':'+profileGroup(hit),serial=rotations.get(key)||0;rotations.set(key,serial+1);push({...hit,kind:'attack',at:performance.now(),...t,variant:profile(hit,serial),seed:++sequence})}
- function cue(ev){if(!ev||!['heal','counter','proc','phase','dot','leech','double','flush','ward','revive','recoup','regen'].includes(ev.kind))return;if(!blocked())typeof AudioGame!=='undefined'&&AudioGame.combatCue?.(ev);push({...ev,at:performance.now()+clamp(Number(ev.delay)||0,0,250),travel:0,impact:ev.fast?(ev.kind==='revive'?300:160):ev.kind==='revive'?720:ev.kind==='phase'?520:ev.kind==='double'||ev.kind==='flush'?390:360})}
+ function cue(ev){if(!ev||!['heal','counter','proc','phase','dot','leech','double','flush','ward','revive','recoup','regen','epic'].includes(ev.kind))return;if(!blocked())typeof AudioGame!=='undefined'&&AudioGame.combatCue?.(ev);push({...ev,at:performance.now()+clamp(Number(ev.delay)||0,0,250),travel:0,impact:ev.fast?(ev.kind==='revive'?300:160):ev.kind==='revive'?720:ev.kind==='phase'||ev.kind==='epic'?520:ev.kind==='double'||ev.kind==='flush'?390:360})}
  function sync(){
   const a=arena();if(!a||blocked()){clear();encounter=null;return}
   const id=a.dataset.kwFxEncounter;
@@ -165,6 +165,21 @@
   const p=(now-e.at)/e.impact;if(p<0)return true;if(p>=1)return false;
   const r=rs[e.player?0:1],other=rs[e.player?1:0],size=Math.min(r.w,r.h)*.41,f=1-p,dir=e.player?1:-1,seed=e.at*.015;
   const gold='#ffe0a0',moss='#a9b859',cream='#eee0b3';
+  if(e.kind==='epic'){
+   const type=e.element,colors={epicEcho:'#a2baff',epicReactor:'#ff903b',epicFate:'#d2a1ff',epicMirror:'#e3f5ff',epicPhase:'#75e8ff',epicRewind:'#ffd889',epicSoul:'#ef73c4',epicDebt:'#e6a06a',epicEntropy:'#84efb7',epicChain:'#ffe2a0'},c=colors[type]||gold;
+   const x=r.cx,y=r.cy,alpha=Math.min(1,p*9)*f;
+   if(type==='epicEcho'||type==='epicRewind'){glyph(x,y,size*(.85+p*.45),c,alpha,p*(type==='epicRewind'?-5:5));for(let i=0;i<3;i++)slash(x,y,size*(.65+i*.25),p*2+i*.7,c,alpha*(1-i*.22),p)}
+   else if(type==='epicReactor'){glow(x,y,size*1.7,c,alpha*.75);burst(x,y,size*1.5,c,p,seed,12);sparks(x,y,size*1.5,c,p,16,seed,'ember')}
+   else if(type==='epicFate'){glyph(x,y,size*1.1,c,alpha,p*3);diamond(x,y,size*.35,c,alpha,Math.PI/2)}
+   else if(type==='epicMirror'){for(let i=0;i<5;i++)diamond(x+(i-2)*size*.34,y+Math.sin(i*2)*size*.3,size*.37,c,alpha,i*.25);if(e.value<0)bolt(other.cx,other.cy,x,y,c,alpha,seed)}
+   else if(type==='epicPhase'){for(let i=0;i<3;i++)ring(x,y,size*(.5+i*.25+ease(p)*.4),c,1.4,alpha);for(let i=0;i<6;i++)line(x-size,y+i*size*.28-size*.8,x+size,y+i*size*.28-size*.8,c,1,alpha*.7)}
+   else if(type==='epicSoul'){spiral(x,y,size*1.2,c,alpha,p,3);glow(x,y,size,c,alpha*.6);for(let i=0;i<5;i++)diamond(x+Math.cos(i*1.26+p*4)*size*.8,y+Math.sin(i*1.26+p*4)*size*.8,4,c,alpha)}
+   else if(type==='epicDebt'){glyph(x,y,size,c,alpha,-p*4);for(let i=0;i<3;i++)diamond(x+(i-1)*size*.4,y-size*.8,5,c,alpha,i*.2)}
+   else if(type==='epicEntropy'){spiral(x,y,size*1.2,c,alpha,-p,3);bubbles(r,size,p,c,seed);glow(x,y,size,c,alpha*.5)}
+   else if(type==='epicChain'){bolt(other.cx,other.cy,x,y,c,alpha,seed);burst(x,y,size,c,p,seed,8);sparks(x,y,size,c,p,9,seed)}
+   const names={"epicEcho":["Echo der verlorenen Sekunde","Echo of the lost second","Эхо потерянной секунды"],"epicReactor":["Instabiler Reaktorkern","Unstable reactor core","Нестабильное ядро"],"epicFate":["Auge des Schicksals","Eye of fate","Око судьбы"],"epicMirror":["Spiegel des falschen Gottes","Mirror of the false god","Зеркало ложного бога"],"epicPhase":["Schritt zwischen den Welten","Step between worlds","Шаг между мирами"],"epicRewind":["Schuhe der Zeitumkehr","Shoes of time reversal","Ботинки обратного времени"],"epicSoul":["Seelenpfand des Porzellandämons","Porcelain demon soul deposit","Залог души фарфорового демона"],"epicDebt":["Rüstung der aufgeschobenen Rechnung","Armor of deferred debt","Доспех отложенного долга"],"epicEntropy":["Mantel der umgekehrten Entropie","Cloak of reversed entropy","Плащ обратной энтропии"],"epicChain":["Handschuhe der Kettenreaktion","Chain reaction gloves","Перчатки цепной реакции"]};const l=document.documentElement.lang;
+   cueText(x,y-size*.9,names[type]?.[l==='en'?1:l==='ru'?2:0]||'',c,p,10);if(e.value)cueText(x,y+size*.65,(e.value>0?'+':'−')+Math.abs(e.value),c,p,14);return true;
+  }
   if(e.kind==='counter'){
    const q=clamp((p-.22)/.78,0,1);ring(r.cx,r.cy,size*(.65+ease(p)*.65),gold,2.4,f*.94);burst(r.cx,r.cy,size*.76,gold,p,seed,6);
    if(p>.22){slash(other.cx,other.cy,size*1.05,-dir*.8,gold,1-q,q);slash(other.cx,other.cy,size*.8,dir*.8,'#fff4dc',(1-q)*.78,q);sparks(other.cx,other.cy,size*1.3,gold,q,9,seed);cueText(other.cx,other.cy-size*.6,'−'+e.value,gold,q)}
