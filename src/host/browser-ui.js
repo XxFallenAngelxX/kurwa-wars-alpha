@@ -1,4 +1,4 @@
-function kwComparableMarkup(old,next){if(!old.querySelector('.world45Strip'))return old.outerHTML;const copy=old.cloneNode(true);copy.querySelectorAll('.kwAmbient').forEach(e=>e.remove());const viewport=copy.querySelector('.worldViewport');if(viewport&&!next.querySelector('.worldViewport')?.hasAttribute('tabindex'))viewport.removeAttribute('tabindex');return copy.outerHTML;}
+function kwComparableMarkup(old,next){if(old.querySelector('.kwForgeParallax')){const copy=old.cloneNode(true);copy.querySelectorAll('.kwForgeParallax').forEach(e=>e.remove());return copy.outerHTML}if(!old.querySelector('.world45Strip'))return old.outerHTML;const copy=old.cloneNode(true);copy.querySelectorAll('.kwAmbient').forEach(e=>e.remove());const viewport=copy.querySelector('.worldViewport');if(viewport&&!next.querySelector('.worldViewport')?.hasAttribute('tabindex'))viewport.removeAttribute('tabindex');return copy.outerHTML;}
 
 'use strict';
 // Retain the connected world map when only the surrounding UI or action tokens change.
@@ -322,11 +322,30 @@ function kwSyncLootReveal(){
  if(id!==kwLootClockId){kwLootClockId=id;kwLootClockAt=now}
  if(el!==kwLootClockNode){kwLootClockNode=el;el.style.setProperty('--kw-loot-elapsed',Math.max(0,now-kwLootClockAt)+'ms')}
 }
+let kwForgeTravelRequest=0;
+function kwSyncForgeTravel(){
+ const el=mount.querySelector('.journey[data-forge-seed]');if(!el||el.querySelector('.kwForgeParallax')||!window.kwForgeAssets)return;
+ const request=++kwForgeTravelRequest;
+ window.kwForgeAssets.load().then(()=>{
+  if(request!==kwForgeTravelRequest||!el.isConnected||el.querySelector('.kwForgeParallax'))return;
+  const id=window.kwForgeAssets.scene(el.dataset.forgeSeed),layers=window.kwForgeAssets.layers(id);
+  if(!layers.length)return;
+  // Preflight every layer so the previous artwork remains if an asset is missing.
+  Promise.all(layers.map(l=>new Promise((resolve,reject)=>{const img=new Image();img.onload=resolve;img.onerror=reject;img.src='./'+l.path}))).then(()=>{
+   if(!el.isConnected||el.querySelector('.kwForgeParallax'))return;
+   const stage=document.createElement('div');stage.className='kwForgeParallax';stage.setAttribute('aria-hidden','true');
+   const seconds=Math.max(0,(Date.now()-Number(el.dataset.forgeStart))/1000);
+   for(const l of layers){const layer=document.createElement('i');layer.style.backgroundImage='url("./'+l.path+'")';const duration=l.speed?22/l.speed:0;layer.style.animationDuration=duration?duration+'s':'0s';layer.style.animationDelay=duration?-(seconds%duration)+'s':'0s';stage.append(layer)}
+   el.prepend(stage);
+  }).catch(()=>{});
+ }).catch(()=>{});
+}
 function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=x.styles;if(x.lang)document.documentElement.lang=x.lang;
  if(x.markup!==undefined){let oldScreen=mount.querySelector('main'),oldHeading=oldScreen?.querySelector('h2')?.textContent;let scrolls=[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);let details=[...mount.querySelectorAll('details')].map(e=>e.open);let worldOld=mount.querySelector('.worldViewport');if(worldOld)kwWorldScroll=worldOld.scrollLeft;if(!mount.firstElementChild||mount.firstElementChild.id!=='app'){mount.innerHTML=x.markup}else{let tmp=document.createElement('template');tmp.innerHTML=x.markup;let next=tmp.content.firstElementChild,cur=mount.firstElementChild;if(!next||next.id!=='app'){mount.innerHTML=x.markup}else{let parts=[...next.children],old=[...cur.children];if(parts.length!==old.length||parts.some((el,i)=>el.tagName!==old[i].tagName||el.id!==old[i].id)){mount.innerHTML=x.markup}else{for(let i=0;i<parts.length;i++){if(kwComparableMarkup(old[i],parts[i])!==parts[i].outerHTML&&!kwPatchWorldScreen(old[i],parts[i])&&!kwPatchChatDock(old[i],parts[i]))old[i].replaceWith(parts[i])}}}}let worldNew=mount.querySelector('.worldViewport');if(worldNew)worldNew.scrollLeft=kwWorldScroll;[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=e.matches('main,.kwAchievementList,.kwRankList')&&e.closest('main')?.querySelector('h2')?.textContent!==oldHeading?0:scrolls[i]||0);[...mount.querySelectorAll('details')].forEach((e,i)=>e.open=!!details[i]);}etag=x.etag||etag;
  kwSyncPortraitBreathing();
  window.kwCombatFX?.sync();
  kwSyncLootReveal();
+ kwSyncForgeTravel();
  try{AudioGame.scene(x.scene);for(const [k,v] of x.events||[]){if(k==='fx'||k==='voice')AudioGame[k](v)}for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(!kwStorageOK?'Browser blockiert lokale Speicherung. Spielstand bleibt nur bis zum Schließen erhalten.':x.result?.ok===false?x.result.reason:'');}
 window.kwPlayCombatAttack=hit=>{window.kwCombatFX?.attack(hit);AudioGame.combatAttack(hit)};
 window.kwCombatFx=(sound,delay)=>setTimeout(()=>AudioGame.fx(sound),delay*1000);

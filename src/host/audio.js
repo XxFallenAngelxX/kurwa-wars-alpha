@@ -7,7 +7,7 @@ const AudioGame = (()=>{
  function statusUI(){let el=document.getElementById('audioStatus');if(el)el.textContent=status;let b=document.getElementById('audioMute');if(b)b.textContent=cfg.muted?'Ton einschalten':'Alles stumm';}
  function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio nicht unterstützt');ctx=new AC();master=ctx.createGain();musicGain=ctx.createGain();fxGain=ctx.createGain();voiceGain=ctx.createGain();let lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=10;lim.ratio.value=6;for(let g of [musicGain,fxGain,voiceGain])g.connect(master);master.connect(lim);lim.connect(ctx.destination);noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.35),ctx.sampleRate);let d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;apply();return true}catch(e){console.error('WebAudio init',e);ctx=null;status='Effekt-Engine: '+e.message;statusUI();return false}}
  function apply(){if(levelClip)levelClip.volume=cfg.muted?0:cfg.voice/100;if(media)media.volume=cfg.muted?0:cfg.music/100*.525*(talking?.52:1);if(!ctx)return;let t=ctx.currentTime;for(let [g,v] of [[master,cfg.muted?0:.9],[musicGain,cfg.music/100*.525*(talking?.52:1)],[fxGain,cfg.sfx/100*.7*(talking?.75:1)],[voiceGain,cfg.voice/100*.95]])g.gain.setTargetAtTime(v,t,.025);}
- function unlock(){loadShoutManifest();try{speech?.getVoices?.()}catch(e){}sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.catch(e=>{console.warn('SFX resume',e)});}
+ function unlock(){window.kwForgeAssets?.load().then(()=>forgeWarm());loadShoutManifest();try{speech?.getVoices?.()}catch(e){}sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.catch(e=>{console.warn('SFX resume',e)});}
  function buffer(id){if(!cache.has(id)){let p=Promise.resolve().then(async()=>{await window.kwLoadHostAudio();let src=id.startsWith('m:')?(AUDIO_ASSETS.tracks[id.slice(2)]||AUDIO_ASSETS.tracks.garage):AUDIO_ASSETS.voices[id.slice(2)];let raw=atob(src.split(',')[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return ctx.decodeAudioData(bytes.buffer)}).catch(e=>{cache.delete(id);throw e});cache.set(id,p)}return cache.get(id)}
  const playlist=["Kurwa Wars - Rise of the Underground.mp3","Kurwa Wars - Unnamed song.mp3"];
  let media=null,mediaNode=null,trackIndex=0,pending=null;
@@ -32,6 +32,9 @@ const AudioGame = (()=>{
  function combatAttack({sound,travel,crit,dodge,finisher,fast,aura}){
   if(!enabled('sfx'))return;
   const delay=travel/1000;
+  // Layer the supplied samples over the existing attack synth; never delay combat.
+  forgePlay(sound==='projectile'?'launch':sound==='arcane'?'arcane':sound==='energy'?'energy':crit?'heavySwing':'swing',0,fast?.10:.17);
+  if(!dodge)forgePlay(sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='arcane'?'arcane':sound==='energy'?'energy':'blunt',delay,fast?.13:.24);
   const wind=ctx.createBufferSource(),band=ctx.createBiquadFilter(),sweep=ctx.createGain();
   const t=ctx.currentTime,end=t+Math.max(.02,delay);
   wind.buffer=noise;
@@ -86,6 +89,7 @@ const AudioGame = (()=>{
   if(now-cueWindow>.18){cueWindow=now;cueCount=0}
   if(now-(lastCue.get(key)??-10)<(fast?.13:.09)||cueCount>=(fast?3:5))return;
   lastCue.set(key,now);cueCount++;
+  forgePlay(key,t,fast?.12:.22);
   const d=fast?.62:1,v=fast?.68:1,pitch=1+((++cueSerial%5)-2)*.026;
   const note=(a,b,len,gain,type='sine',offset=0)=>tone(a*pitch,len*d,gain*v,type,t+offset*d,b*pitch);
   const air=(len,gain,filter,offset=0)=>hiss(Math.min(.33,len*d),gain*v,filter,t+offset*d);
@@ -136,7 +140,22 @@ const AudioGame = (()=>{
    }
   }
  }
- function fx(k){if(!enabled('sfx'))return;if(/^shrine(?:Open|Return|Locked|Offer|Flush|Collect|Magic|Enchant|Epic)$/.test(k)){shrineSound(k);return}if(!sampleFx(k))syntheticFx(k)}
+ const forgeDecoded=new Map(),forgePending=new Map(),forgeLast=new Map();let forgeActive=0;
+ function forgeDecode(path){
+  if(!ctx||forgeDecoded.has(path)||forgePending.has(path))return;
+  const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=40)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>{}).finally(()=>forgePending.delete(path));forgePending.set(path,job);
+ }
+ function forgeWarm(){if(!ctx)return;for(const k of ['swing','heavySwing','metal','blunt','arcane','heal','ice','lightning','fire','ward','counter','safe','shrineFlush','shrineBubbles','shrineMagic']){const p=window.kwForgeAssets?.soundFiles(k)?.[0];if(p)forgeDecode(p)}}
+ function forgePlay(key,delay=0,volume=.22){
+  if(!enabled('sfx')||forgeActive>=8)return false;
+  const paths=window.kwForgeAssets?.soundFiles(key)||[];if(!paths.length)return false;
+  const ready=paths.filter(p=>forgeDecoded.has(p)),choices=ready.filter(p=>p!==forgeLast.get(key));
+  const pool=choices.length?choices:ready;const next=paths.find(p=>!forgeDecoded.has(p)&&!forgePending.has(p));if(next&&forgePending.size<8)forgeDecode(next);
+  if(!pool.length)return false;
+  const path=pool[Math.floor(Math.random()*pool.length)],buffer=forgeDecoded.get(path),src=ctx.createBufferSource(),g=ctx.createGain();forgeLast.set(key,path);
+  src.buffer=buffer;src.playbackRate.value=.95+Math.random()*.10;g.gain.value=volume;src.connect(g);g.connect(fxGain);forgeActive++;src.onended=()=>{forgeActive--;src.disconnect();g.disconnect()};src.start(ctx.currentTime+Math.max(0,delay));return true;
+ }
+ function fx(k){if(!enabled('sfx'))return;if(k==='shrineFlush')forgePlay('shrineBubbles',.16,.20);const sampled=forgePlay(k,0,/^(click|nav|toggle|confirm|cancel|open|close)$/.test(k)?.16:.23);if(sampled&&!k.startsWith('shrine'))return;if(/^shrine(?:Open|Return|Locked|Offer|Flush|Collect|Magic|Enchant|Epic)$/.test(k)){shrineSound(k);return}if(!sampleFx(k))syntheticFx(k)}
  function syntheticFx(k){if(!enabled('sfx'))return;switch(k){case'click':tone(190,.045,.055,'triangle',0,110);hiss(.025,.025,1800);break;case'nav':tone(150,.075,.07,'sine',0,240);tone(300,.045,.025,'triangle',.025,180);break;case'toggle':tone(220,.06,.065,'triangle',0,330);break;case'confirm':melody([48,55,60],.055,.08,'triangle');break;case'cancel':tone(240,.09,.07,'triangle',0,100);break;case'hit':hiss(.075,.12,1700);tone(175,.11,.15,'triangle',0,65);tone(510,.045,.04,'sine',.015,200);break;case'enemyHit':hiss(.13,.14,650);tone(95,.12,.18,'sine',0,42);break;case'crit':hiss(.15,.17,4200);tone(65,.23,.13,'sine',0,34);tone(230,.20,.18,'sawtooth',0,75);tone(800,.12,.09,'triangle',.02,460);break;case'heal':melody([72,76,79],.045,.045,'sine');break;case'counter':tone(390,.075,.09,'triangle',0,160);break;case'fight':melody([45,45,52,57],.12,.16,'triangle');break;case'win':melody([60,64,67,72],.105,.15);break;case'lose':melody([57,53,48,43],.16,.15);break;case'cash':hiss(.045,.045,4800);melody([48,55,60],.055,.065,'triangle');break;case'equip':tone(270,.12,.14,'triangle',0,420);tone(640,.12,.08,'sine',.05);break;case'upgrade':melody([60,67,72],.085);break;case'build':hiss(.1,.13,900);tone(105,.12,.13,'triangle');tone(150,.12,.1,'triangle',.14);break;case'key':melody([72,76,79,84],.075,.13);break;case'gem':melody([81,85,88],.08,.10,'sine');break;case'loot0':case'loot1':melody([69,74],.075,.10);break;case'loot2':melody([67,71,74],.09,.12);break;case'loot3':melody([65,69,72,77],.12,.14);break;case'loot5':melody([48,55,60,64,67,72,79],.105,.13,'triangle');melody([60,64,67,72,76,84],.13,.08,'sine');break;case'loot4':for(let i=0;i<3;i++)melody([[60,64,67,72,76],[67,71,74,79,84],[72,76,79,84,88]][i],.12,.08,'sine');break;case'level':tone(85,.17,.12,'sine',0,45);hiss(.065,.035,1600);tone(330,.12,.045,'triangle',.07,220);break;case'badge':melody([72,76,79,83],.11,.10);break;case'travel':tone(170,.25,.13,'triangle',0,250);hiss(.15,.08,1800,.12);break;case'refill':tone(300,.2,.12,'sine',0,680);break;case'shrine':tone(180,.4,.12,'sine',0,45);hiss(.38,.10,600);melody([48,55,60,67],.12,.07);break;case'reroll':hiss(.2,.11,3600);melody([60,65,71],.07,.12);break;}}
  function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;}}
  function stopVoice(){voiceSerial++;if(levelClip){levelClip.onended=null;levelClip.onerror=null;levelClip.pause();levelClip=null;}if(levelSpeech){levelSpeech.onend=null;levelSpeech.onerror=null;levelSpeech=null;try{speech?.cancel()}catch(e){}}clearTimeout(voiceTimer);clearTimeout(subtitleTimer);if(voiceSource){let old=voiceSource;voiceSource=null;try{old.onended=null;old.stop()}catch(e){}}activeKey=null;talking=false;subtitle(null);apply()}

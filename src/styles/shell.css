@@ -401,3 +401,11 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 /* One authoritative combat text layer; keep DOM fallback for reduced motion or canvas failure. */
 html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena .healPop{visibility:hidden}
 @media(prefers-reduced-motion:reduce){html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena .healPop{visibility:visible}}
+
+/* Optional travel-only parallax; preserve the hand-painted world and fight backgrounds. */
+#app .journey[data-forge-seed]{position:relative;isolation:isolate}
+#app .kwForgeParallax{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1;container-type:size;opacity:.76}
+#app .kwForgeParallax>i{position:absolute;inset:0;background-repeat:repeat-x;background-size:auto 100%;image-rendering:pixelated;animation:kwForgeScroll linear infinite}
+#app .kwForgeParallax::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#16121d35 55%,#16121da0)}
+@keyframes kwForgeScroll{from{background-position-x:0px}to{background-position-x:calc(-100cqh * 16 / 9)}}
+@media(prefers-reduced-motion:reduce){#app .kwForgeParallax>i{animation:none!important}}
