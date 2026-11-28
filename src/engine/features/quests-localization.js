@@ -83,7 +83,7 @@
   contentNames.forEach((a,i)=>add(catalog[i][0],...a));
   UNIQUES.forEach(u=>add(u[0],u[6],u[7]));REGULAR_EXTRA.forEach(r=>add(r[1],r[2],r[3]));ITEM_TITLE_VARIANTS.forEach(r=>add(r[0],r[1],r[2]));
   foeTranslations.forEach((a,i)=>add(foeTypes[i][0],...a));
-  MEME_FOES.forEach(m=>add(m[0],m[1],m[2]));NEW_FOE_NAMES.forEach(n=>add(...n));KW47_FOES.forEach(n=>add(...n.slice(0,3)));RETRO_MEMES.forEach(r=>{add(...r[0]);r[3].forEach(n=>add(...n))});
+  MEME_FOES.forEach(m=>add(m[0],m[1],m[2]));NEW_FOE_NAMES.forEach(n=>add(...n));KW47_FOES.forEach(n=>add(...n.slice(0,3)));KW_ANIMAL26_FOES.forEach(n=>add(...n.slice(0,3)));RETRO_MEMES.forEach(r=>{add(...r[0]);r[3].forEach(n=>add(...n))});
   DUNGEON_ORIGINAL_BOSSES.flat().forEach((b,i)=>add(b[1],...(bossTranslations[i]||[])));
   ENDGAME_ZONES.forEach(z=>{add(z[0],z[1],z[2]);z[4].forEach(b=>add(b[0],b[1],b[2]));});
   Object.values(NPC_LINES).forEach((n,i)=>add(n.text,...npcTranslations[i]));
@@ -244,7 +244,7 @@ const SPECIAL_LORE={
     const tx=LEGACY_QUEST_TRANSLATIONS[i];
     KW_QUESTS.push({id:'legacy_'+i,bg:LEGACY_BACKDROPS[i],type:j[2]??LEGACY_FOE_IDS[i],de:{name:j[0],desc:j[1]},en:{name:tx[0],desc:tx[1]},ru:{name:tx[2],desc:tx[3]}});
   });
-  function foeBase(t,lang){let z=KW47_FOES[t-KW47_FOE_START];if(z)return z[lang==='en'?1:lang==='ru'?2:0];let cross=CROSS_FOES[t-CROSS_FOE_START];if(cross)return cross[0];const retro=RETRO_MEMES[t-RETRO_FOE_START];if(retro)return retro[0][lang==='en'?1:lang==='ru'?2:0];const fresh=NEW_FOE_NAMES[t-NEW_FOE_START];if(fresh)return fresh[lang==='en'?1:lang==='ru'?2:0];const m=MEME_FOES[t-MEME_START];return m?m[lang==='en'?1:lang==='ru'?2:0]:lang==='de'?foeTypes[t][0]:foeTranslations[t]?.[lang==='en'?0:1]||foeTypes[t][0];}
+  function foeBase(t,lang){let animal=KW_ANIMAL26_FOES[t-KW_ANIMAL26_START];if(animal)return animal[lang==='en'?1:lang==='ru'?2:0];let z=KW47_FOES[t-KW47_FOE_START];if(z)return z[lang==='en'?1:lang==='ru'?2:0];let cross=CROSS_FOES[t-CROSS_FOE_START];if(cross)return cross[0];const retro=RETRO_MEMES[t-RETRO_FOE_START];if(retro)return retro[0][lang==='en'?1:lang==='ru'?2:0];const fresh=NEW_FOE_NAMES[t-NEW_FOE_START];if(fresh)return fresh[lang==='en'?1:lang==='ru'?2:0];const m=MEME_FOES[t-MEME_START];return m?m[lang==='en'?1:lang==='ru'?2:0]:lang==='de'?foeTypes[t][0]:foeTranslations[t]?.[lang==='en'?0:1]||foeTypes[t][0];}
   const ruGender={2:1,7:1,8:0,9:1,12:1,18:1,19:0,23:1,25:2,32:1,33:1,34:0,36:1,38:1,39:0,40:1,41:1,45:1,52:1,53:1,56:1,57:0};
   function questEnemy(t,lang,ai){if(t>=KW47_FOE_START)return foeBase(t,lang);if(CROSS_FOES[t-CROSS_FOE_START])return foeBase(t,lang);if(MEME_FOES[t-MEME_START]||RETRO_MEMES[t-RETRO_FOE_START])return foeBase(t,lang);const a=KW_ADJ[lang]||KW_ADJ.de,g=lang==='ru'?(ruGender[t]??genders[t]??0):genders[t]??0;return a[ai%a.length][g]+' '+foeBase(t,lang);}
   // Any enemy without an authored quest gets a dedicated dispatch, not a random mismatch.

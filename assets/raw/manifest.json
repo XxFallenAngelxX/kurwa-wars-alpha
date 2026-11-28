@@ -4114,5 +4114,305 @@
     "pack": "assets/packs/assets-5.js",
     "mime": "image/webp",
     "path": "assets/raw/images/kw_battle_effects.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_00.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_00.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_01.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_01.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_02.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_02.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_03.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_03.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_04.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_04.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_05.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_05.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_06.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_06.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_07.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_07.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_08.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_08.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_09.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_09.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_10.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_10.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_11.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_11.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_12.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_12.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_13.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_13.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_14.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_14.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_15.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_15.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_16.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_16.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_17.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_17.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_18.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_18.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_19.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_19.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_20.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_20.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_21.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_21.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_22.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_22.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_23.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_23.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_24.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_24.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_25.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_25.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_26.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_26.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_27.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_27.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_28.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_28.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_29.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_29.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_30.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_30.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_31.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_31.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_32.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_32.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_33.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_33.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_34.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_34.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_35.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_35.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_36.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_36.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_37.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_37.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_38.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_38.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_39.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_39.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_40.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_40.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_41.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_41.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_42.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_42.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_43.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_43.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_44.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_44.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_45.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_45.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_46.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_46.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_47.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_47.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_48.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_48.webp"
+  },
+  {
+    "key": "kw_animal26_enemy_49.webp",
+    "pack": "assets/packs/assets-5.js",
+    "mime": "image/webp",
+    "path": "assets/raw/images/kw_animal26_enemy_49.webp"
   }
 ]
