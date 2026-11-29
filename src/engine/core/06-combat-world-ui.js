@@ -439,7 +439,7 @@ function kwBattleInspectClose(){
 }
 function kwBattleInspectLive(b,player){
  const p=player?b.p:b.foe,hp=player?b.h:b.e,L=hubLabel,fx=kwBattleEffects(b,player);
- const active=fx.map(({id,turns})=>{const e=KW_BATTLE_EFFECTS[id];return '<div class="kwCombatInspectEffect">'+kwEffectIcon(id)+'<span>'+logEscape(L(...e.n))+(turns?' · '+turns:'')+'<small>'+logEscape(L(...e.d))+'</small></span></div>'}).join('');
+ const active=fx.map(({id,turns})=>{const e=KW_BATTLE_EFFECTS[id];return '<div class="kwCombatInspectEffect">'+kwEffectIcon(id)+'<span>'+logEscape(L(...e.n))+(kwEffectRemaining(id,turns)?' · '+logEscape(kwEffectRemaining(id,turns)):'')+'<small>'+logEscape(L(...e.d))+'</small></span></div>'}).join('');
  return '<div class="row"><b>'+L('Lebenspunkte','Health','Здоровье')+'</b><b>'+fmt(hp)+' / '+fmt(p.hp)+'</b></div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,100*hp/p.hp))+'%"></i></div><small>'+L('Aktion','Action','Действие')+' '+b.turn+' · '+(b.running?L('Zeitlupe · ×0,2','Slow motion · ×0.2','Замедление · ×0,2'):L('Kampf beendet','Combat finished','Бой завершён'))+'</small><h3>'+L('Aktive Effekte','Active effects','Активные эффекты')+'</h3>'+(active||'<small>'+L('Keine aktiven Effekte','No active effects','Нет активных эффектов')+'</small>');
 }
 function kwBattleInspectGear(b,player){
@@ -518,9 +518,31 @@ const KW_BATTLE_EFFECTS={
  rage:{tile:10,n:['Bosswut','Boss rage','Ярость босса'],d:['Der Angriff des Gegners ist in dieser Bossphase um 25 % erhöht.','Enemy attack is increased by 25% in this boss phase.','Атака противника увеличена на 25% в этой фазе босса.']}
 };
 Object.assign(KW_BATTLE_EFFECTS,{"epicFreeze":{"n":["Eingefroren","Frozen","Заморожен"],"d":["Jeder vierte Treffer friert den Gegner für die nächste Aktion ein. 6 Runden gemeinsame Kontrollimmunität.","Every fourth landed hit freezes the enemy for their next action. Shared control immunity: 6 rounds.","Каждое четвёртое попадание замораживает врага на следующее действие. Общий иммунитет: 6 раундов."]},"epicStun":{"n":["Betäubt","Stunned","Оглушён"],"d":["Jeder dritte kritische Treffer betäubt den Gegner für die nächste Aktion. 6 Runden gemeinsame Kontrollimmunität.","Every third critical hit stuns the enemy for their next action. Shared control immunity: 6 rounds.","Каждый третий критический удар оглушает врага на следующее действие. Общий иммунитет: 6 раундов."]},"epicSlow":{"n":["Verlangsamt","Slowed","Замедлен"],"d":["Jeder dritte Treffer: Ziel für zwei eigene Aktionen verlangsamt, −35 % Angriff und −40 % Ausweichchance. 8 Runden Abklingzeit.","Every third hit slows the target for two actions: −35% attack and −40% dodge chance. 8-round cooldown.","Каждое третье попадание замедляет цель на два действия: −35% атаки и −40% уклонения. Перезарядка 8 раундов."]},"epicSilence":{"n":["Versiegelt","Sealed","Запечатан"],"d":["Kritische Treffer blockieren Waffenprocs und offensive epische Effekte bei der nächsten Aktion des Ziels. 8 Runden Abklingzeit.","Critical hits block weapon procs and offensive epic effects on the target's next action. 8-round cooldown.","Критические удары блокируют эффекты оружия и атакующие эпические эффекты на следующее действие цели. Перезарядка 8 раундов."]},"epicCurse":{"n":["Epischer Heilungsfluch","Epic healing curse","Эпическое проклятие лечения"],"d":["Jeder dritte Treffer halbiert die erhaltene Heilung für drei Aktionen des Ziels. Revive ausgenommen. 8 Runden Abklingzeit.","Every third hit halves healing received for three target actions, excluding revive. 8-round cooldown.","Каждое третье попадание снижает получаемое лечение вдвое на три действия цели, кроме воскрешения. Перезарядка 8 раундов."]}});
+const KW_VIP_STATUS_IDS=["vipContinental","vipSwap","vipOverdrive","vipWickRage","vipDembeGuard","vipDembeRescue","vipDembeWatch","vipDembeInterference"];
+Object.assign(KW_BATTLE_EFFECTS,{"vipContinental":{"art":"./assets/vip/continental-card.webp","unit":"round","n":["Continental Ground","Continental Ground","Территория Континенталя"],"d":["John ist fünf Runden immun und greift selbst nicht an. Ein Gast kann währenddessen kämpfen.","John is immune for five rounds and does not attack himself. A guest may fight instead.","Джон неуязвим пять раундов и сам не атакует. Вместо него может сражаться гость."]},"vipSwap":{"art":"./assets/ui/guide-arena.svg","unit":"round","n":["Tag-Team Intervention","Tag-Team Intervention","Командное вмешательство"],"d":["Ein Gast übernimmt für bis zu fünf Runden. Nach seiner Niederlage oder Ablauf der Zeit kehrt der ursprüngliche VIP zurück.","A guest takes over for up to five rounds. The original VIP returns when the guest is defeated or time runs out.","Гость сражается до пяти раундов. После его поражения или истечения времени VIP возвращается."]},"vipOverdrive":{"art":"./assets/vip/overdrive-card.webp","unit":"charge","n":["Talent Overdrive","Talent Overdrive","Перегрузка таланта"],"d":["Der nächste Rage-Proc erzeugt bis zu sechs statt drei Zusatztreffer. Einmalig.","The next rage proc produces up to six instead of three extra hits. One use.","Следующая ярость даёт до шести вместо трёх дополнительных ударов. Одно применение."]},"vipWickRage":{"art":"./assets/vip/rage-card.webp","unit":"phase","n":["Baba Yaga · Rage Mode","Baba Yaga · Rage Mode","Баба-яга · Ярость"],"d":["Ab 25 % LP ist Johns Rage-Fähigkeit bis Kampfende aktiv. Zusatztreffer behalten ihre Abklingzeit.","At 25% HP John activates rage until combat ends. Extra hits retain their cooldown.","При 25% ОЗ ярость Джона действует до конца боя. Дополнительные удары сохраняют перезарядку."]},"vipDembeGuard":{"tile":9,"unit":"charge","n":["Dembe · Schutz","Dembe · Guard","Дэмбе · Защита"],"d":["Bis zu fünf Schutzladungen: 65 % Schadensreduktion pro geschütztem Treffer und Konter.","Up to five guard charges: 65% damage reduction per guarded hit and a counter.","До пяти зарядов: снижение урона на 65% и контратака."]},"vipDembeRescue":{"tile":4,"unit":"charge","n":["Dembe · Letzte Rettung","Dembe · Last rescue","Дэмбе · Последнее спасение"],"d":["Nach Verbrauch der Schutzladungen kann Dembe einmal einen tödlichen Treffer abfangen und Red bei mindestens 12 % LP halten.","After guard charges run out, Dembe can intercept one lethal hit and keep Red at no less than 12% HP.","После исчерпания зарядов Дэмбе один раз отражает смертельный удар, сохраняя не менее 12% ОЗ."]},"vipDembeWatch":{"tile":9,"unit":"phase","n":["Dembe · Wache","Dembe · Watch","Дэмбе · Дозор"],"d":["Nach Verbrauch der Schutzladungen greift Dembe bei jedem dritten weiteren Treffer mit 25 % Schadensreduktion und Konter ein.","After guard charges run out, Dembe reduces every third subsequent hit by 25% and counters.","После исчерпания зарядов Дэмбе ослабляет каждый третий удар на 25% и контратакует."]},"vipDembeInterference":{"tile":6,"unit":"action","n":["Dembe · Eingriff","Dembe · Interference","Дэмбе · Вмешательство"],"d":["Nach letzter Schutzladung oder Rettung: nächster Spielerangriff −25 %.","After the last guard charge or rescue: next player attack −25%.","После последнего заряда или спасения: следующая атака игрока −25%."],"negative":true}});
+function kwVipStatusEffects(b,player,fx){
+ if(!b.running||!b.o?.vip)return [];
+ const d=b.vipDynamic,g=b.redGuard,out=[],add=(id,turns=null)=>out.push({id,turns});
+ if(player){if(b.foe?.redGuard&&g?.interference>0)add('vipDembeInterference',g.interference);return out}
+ const left=Math.ceil(Math.max(0,(d?.end||0)-b.turn)/2);
+ if(left&&d?.active==='continental')add('vipContinental',left);
+ if(left&&(d?.active==='swap'||(d?.active==='continental'&&d.guest!=null)))add('vipSwap',left);
+ if(fx?.wickOverdrive)add('vipOverdrive',1);
+ if(b.foe?.wickRage&&(fx?.wickRageActive||b.phase===2))add('vipWickRage');
+ if(b.foe?.redGuard&&g){if(g.left>0)add('vipDembeGuard',g.left);else add('vipDembeWatch');if(!g.rescue)add('vipDembeRescue',1)}
+ return out;
+}
+function kwEffectRemaining(id,turns){
+ const unit=KW_BATTLE_EFFECTS[id]?.unit;
+ if(turns==null)return unit==='phase'?hubLabel('Bis Kampfende','Until combat ends','До конца боя'):'';
+ if(unit==='round')return hubLabel('Verbleibende Runden: ','Rounds remaining: ','Раундов осталось: ')+turns;
+ if(unit==='charge')return hubLabel('Verbleibende Ladungen: ','Charges remaining: ','Зарядов осталось: ')+turns;
+ return hubLabel('Verbleibende Aktionen: ','Actions remaining: ','Осталось действий: ')+turns;
+}
 // Shared direct-file icon atlas for guide, combat tags and inspection.
 const KW_EXTRA_EFFECT_TILES=Object.freeze({epicFreeze:0,epicStun:1,epicSlow:2,epicSilence:3,epicCurse:4,lightning:5,holy:6,leech:7,regen:8,recovery:9,counter:10});
 function kwEffectIcon(id){
+ const art=KW_BATTLE_EFFECTS[id]?.art;if(art)return `<span class="kwBattleEffectIcon kwVipEffectArt" aria-hidden="true" style="background-image:url('${art}');background-size:cover;background-position:center"></span>`;
  const extra=Object.hasOwn(KW_EXTRA_EFFECT_TILES,id),tile=extra?KW_EXTRA_EFFECT_TILES[id]:id==='revive'?11:KW_BATTLE_EFFECTS[id]?.tile;
  if(!Number.isInteger(tile))return '';
  const atlas=extra?'./assets/ui/guide-effects.webp?v=5ed6abefa5d6':'@@LOCAL:kw_battle_effects.webp@@',x=tile%4,y=Math.floor(tile/4);
@@ -532,21 +554,21 @@ function kwBattleEffects(b,player){
  const base=duelist?[[duelist.fury,'fury'],[duelist.weaken,'weaken'],[duelist.bleed,'bleed']]:
   player?[[e.fury,'fury'],[e.wound,'wound'],[e.playerBleed,'bleed'],[e.playerWeaken,'weaken']]:[[e.foeFury,'fury'],[e.bleed,'bleed'],[e.weaken,'weaken'],[b.phase===1?1:0,'armor'],[b.phase===2?1:0,'rage']];
  return base.filter(([turns])=>turns>0).map(([turns,id])=>({id,turns:id==='armor'||id==='rage'?null:turns}))
-  .concat(['poison','fire','frost','shadow','arcane',...KW_CONTROL_KEYS].filter(id=>fx[id]?.turns>0).map(id=>({id,turns:fx[id].turns})));
+  .concat(['poison','fire','frost','shadow','arcane',...KW_CONTROL_KEYS].filter(id=>fx[id]?.turns>0).map(id=>({id,turns:fx[id].turns})),kwVipStatusEffects(b,player,fx));
 }
 function effectMarkup(b,player){
  const effects=kwBattleEffects(b,player);
  return `<div class="fightEffects">${effects.map(({id,turns})=>{
   const effect=KW_BATTLE_EFFECTS[id],name=hubLabel(...effect.n),side=player?'true':'false';
-  const remaining=turns?hubLabel(' · '+turns+' Aktionen',' · '+turns+' actions',' · действий: '+turns):'';
-  return `<button type="button" class="effectTag kwEffect-${id} ${['arcane','fury','armor','rage'].includes(id)?'buff':'debuff'}" onclick="kwBattleEffectDetail('${id}',${side})" aria-label="${logEscape(name+remaining)}" title="${logEscape(name+remaining)}">${kwEffectIcon(id)}${turns?`<span>${turns}</span>`:''}</button>`;
+  const info=kwEffectRemaining(id,turns),remaining=info?' · '+info:'';
+  return `<button type="button" class="effectTag kwEffect-${id} ${(['arcane','fury','armor','rage'].includes(id)||(id.startsWith('vip')&&!effect.negative))?'buff':'debuff'}" onclick="kwBattleEffectDetail('${id}',${side})" aria-label="${logEscape(name+remaining)}" title="${logEscape(name+remaining)}">${kwEffectIcon(id)}${turns?`<span>${turns}</span>`:''}</button>`;
  }).join('')}</div>`;
 }
 function kwBattleEffectDetail(id,player){
  const effect=KW_BATTLE_EFFECTS[id];
  if(!effect||!battle||page!=='Kampf')return;
  const state=kwBattleEffects(battle,player).find(x=>x.id===id),name=hubLabel(...effect.n);
- const remaining=state?.turns?hubLabel('Verbleibende Aktionen: ','Actions remaining: ','Осталось действий: ')+state.turns:'';
+ const remaining=state?kwEffectRemaining(id,state.turns):hubLabel('Effekt nicht mehr aktiv','Effect no longer active','Эффект больше не активен');
  const fighter=battle.duel?.fighters[player?0:1];
  const damage=id==='bleed'?(fighter?.bleedDamage??(player?battle.playerBleedDamage:battle.bleedDamage)):kwBattleWeaponStatus(battle,player)[id]?.power;
  const damageText=state&&damage?hubLabel('Schaden pro Aktion: ','Damage per action: ','Урон за действие: ')+fmt(damage):'';
