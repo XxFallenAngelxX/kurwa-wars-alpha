@@ -339,6 +339,7 @@ function kwSimGemSocket(p){
 /* Headless PvE follows normal combat, including both sides' dodge and healing curse.
    Keep the arena duel engine separate; the live player combat UI is unchanged. */
 function kwSimPveTurn(b,random=Math.random){
+ kwVipSignatureBefore(b,b.fx,random);
  if(kwVipDynamicBefore(b,b.fx,random)){b.turn++;kwVipDynamicAfter(b,b.fx);return false}
  const player=b.turn++%2===0,e=b.effects,p=b.p,f=b.foe,actor=player?p:f,fx=b.fx[player?0:1],target=b.fx[player?1:0],hpKey=player?'h':'e',otherKey=player?'e':'h';
  const dec=k=>{e[k]=Math.max(0,(e[k]||0)-1)},effect=(k,n)=>{e[k]=Math.max(e[k]||0,n)};
