@@ -137,6 +137,7 @@ const AudioGame = (()=>{
  function warmMechanical(){
   if(mechanicalWarmed||!ctx)return;mechanicalWarmed=true;
   for(const file of Object.values(mechanicalFiles).flat())sampleBuffer(file).then(buf=>mechanicalBuffers.set(file,buf)).catch(()=>{});
+  for(const files of Object.values(samplePools))if(files[0])sampleBuffer(files[0]).catch(()=>{});
  }
  function mechanicalSample(kind,delay,volume,rate=.84){
   if(!enabled('sfx')||mechanicalActive>=8)return false;
@@ -181,7 +182,7 @@ const AudioGame = (()=>{
  function tactileSound(k){
   if(!Object.hasOwn(tactileProfiles,k))return false;if(!enabled('sfx'))return true;
   const now=ctx.currentTime;if(now-lastTactile<.065)return true;lastTactile=now;
-  const key=tactileProfiles[k];if(!forgePlay(k,0,.14,{duration:.32,cutoff:3400,rate:.97}))sampleFx(key==='cash'?'confirm':key);
+  const key=tactileProfiles[k];if(!sampleFx(key)&&!forgePlay(k,0,.14,{duration:.32,cutoff:3400,rate:.97}))sampleFx(key==='cash'?'confirm':key);
   return true;
  }
 
