@@ -1,3 +1,4 @@
+:root{--kw-combat-radius:14px}
 body{background:#15111a;color:#fff1d4;font:14px system-ui;margin:0}#connection{position:fixed;bottom:0;left:0;right:0;background:#682e2e;color:#fff;padding:8px;z-index:100;text-align:center}#connection[hidden]{display:none}#loading{padding:20px;text-align:center}
 /* Public commercial shell: opt-in local sponsor slots; no mobile gameplay area reserved. */
 #kwPublicLayout{width:100%;height:100dvh}
@@ -314,21 +315,23 @@ html.kwCombatFxOn #app .arena img.combatProjectile{display:none}
 @media(prefers-reduced-motion:reduce){#app .arena .fightart.kwFxDodged,#app .arena .fightart.criticalStrike.struck{animation:none}}
 
 /* Post-combat loot reveal: presentation only; the engine already granted rewards. */
-#app .combatRewards .kwLootReveal{--kw-loot-elapsed:0ms;display:grid;gap:4px;padding:5px 6px;border:1px solid #816447;background:radial-gradient(ellipse at 12% 35%,#49372b,#211b22 65%);border-radius:7px;min-width:0;width:100%;box-sizing:border-box}
+#app .combatRewards .kwLootReveal{--kw-loot-elapsed:0ms;display:grid;gap:4px;padding:5px 6px;border:1px solid #816447;background:radial-gradient(ellipse at 12% 35%,#49372b,#211b22 65%);border-radius:var(--kw-combat-radius);min-width:0;width:100%;box-sizing:border-box}
 #app .kwLootHeader{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#e6c38f;font-size:11px}
 #app .kwLootSkip{font-size:10px;min-height:24px;padding:2px 6px;animation:kwLootSkipGone 1ms linear calc(2100ms - var(--kw-loot-elapsed)) both}
-#app .kwLootStage{display:flex;align-items:center;gap:5px;min-width:0}
-#app .kwLootBag{position:relative;flex:0 0 clamp(48px,12vw,84px);aspect-ratio:1.3;isolation:isolate}
+#app .kwLootStage{min-width:0}
+#app .kwLootBag{position:absolute;left:5px;top:3px;width:39px;height:32px;isolation:isolate}
 #app .kwLootBag img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
 #app .kwLootClosed{animation:kwLootShake 440ms ease-out calc(0ms - var(--kw-loot-elapsed)) both}
 #app .kwLootOpen{animation:kwLootOpen 360ms cubic-bezier(.17,.75,.36,1.3) calc(380ms - var(--kw-loot-elapsed)) both}
 #app .kwLootGlow{position:absolute;inset:-10%;background:radial-gradient(ellipse,#ffda7980,transparent 67%);animation:kwLootLight 850ms ease-out calc(340ms - var(--kw-loot-elapsed)) both;pointer-events:none}
-#app .kwLootItems{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:3px}
-#app .kwLootCard{display:flex;align-items:center;gap:4px;min-width:0;padding:3px;border:1px solid var(--kw-loot-color);border-radius:5px;background:linear-gradient(125deg,color-mix(in srgb,var(--kw-loot-color) 15%,#251d22),#1a161d);box-shadow:inset 0 0 7px color-mix(in srgb,var(--kw-loot-color) 24%,transparent);animation:kwLootPop 380ms cubic-bezier(.19,1.2,.4,1) calc(540ms + var(--kw-loot-i)*155ms - var(--kw-loot-elapsed)) both}
-#app .kwLootCard>img{width:clamp(25px,7vw,37px);height:clamp(25px,7vw,37px);flex:none;object-fit:contain}
-#app .kwLootCard>div{display:grid;gap:1px;min-width:0}
-#app .kwLootCard b{font-size:10px;color:var(--kw-loot-color);line-height:1.12;overflow-wrap:anywhere}
-#app .kwLootCard small{font-size:9px;line-height:1.1;color:#d9c9b9;overflow-wrap:anywhere}
+#app .kwLootItems{min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#app .kwLootCard{display:flex;align-items:center;gap:4px;min-width:0;height:42px;min-height:42px;padding:4px;text-align:left;overflow:hidden;border:1px solid var(--kw-loot-color);border-radius:var(--kw-combat-radius);background:linear-gradient(125deg,color-mix(in srgb,var(--kw-loot-color) 15%,#251d22),#1a161d);box-shadow:inset 0 0 7px color-mix(in srgb,var(--kw-loot-color) 24%,transparent);animation:kwLootPop 380ms cubic-bezier(.19,1.2,.4,1) calc(540ms + var(--kw-loot-i)*155ms - var(--kw-loot-elapsed)) both}
+#app .kwLootCard>img{width:28px;height:28px;flex:none;object-fit:contain;border-radius:8px;background:#17131b}
+#app .kwLootCard>.kwLootCopy{display:grid;gap:1px;min-width:0;flex:1}
+#app .kwLootCopy>b,#app .kwLootCopy>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}
+#app .kwLootCopy>b{font-size:10px;color:var(--kw-loot-color)}
+#app .kwLootCopy>small{font-size:9px;color:#ddd0be}
+@media(max-width:420px){#app .kwLootItems{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @keyframes kwLootShake{0%,100%{transform:translateX(0);opacity:1}20%{transform:translateX(-3px) rotate(-5deg)}40%{transform:translateX(3px) rotate(4deg)}75%{transform:scale(1.05)}99%,100%{opacity:0}}
 @keyframes kwLootOpen{0%{opacity:0;transform:scale(.83)}40%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes kwLootLight{0%,100%{opacity:0;transform:scale(.8)}30%{opacity:1;transform:scale(1.2)}}
@@ -379,22 +382,13 @@ html #app .arena[data-kw-fx-speed="3"] .fightart.struck:not(.criticalStrike):not
 #app .kwLootBag{flex-basis:clamp(57px,15vw,96px);aspect-ratio:1.3}
 
 /* Compact two-column loot grid; safe is a small header emblem, not a competing column. */
-#app .combatRewards .kwLootReveal{position:relative;gap:5px;padding:6px}
-#app .kwLootHeader{min-height:32px;padding-left:47px;font-size:12px}
-#app .kwLootStage{display:block}
-#app .kwLootBag{position:absolute;left:5px;top:3px;width:43px;height:34px;aspect-ratio:auto}
-#app .kwLootItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%}
-#app .kwLootCard{min-height:42px;padding:4px;gap:5px}
-#app .kwLootCard>img{width:34px;height:34px;border-radius:4px;background:#17131b}
-#app .kwLootCard b{font-size:10px;line-height:1.17;overflow-wrap:break-word}
-#app .kwLootCard small{font-size:9px;color:#ddd0be}
-#app .kwLootCard:only-child{grid-column:1/-1}
+#app .combatRewards .kwLootReveal{position:relative}
+#app .kwLootHeader{min-height:32px;padding-left:43px;font-size:12px}
 #app .kwLootSkip{min-height:26px}
 #app .kwEnchantEpic{border-color:#bf76f4!important;background:linear-gradient(125deg,#392145,#201721)!important;box-shadow:inset 0 0 10px #b67deb28}
 #app .kwEnchantEpic>b{color:#e2a9ff}
 #app .arena .kwReviveBadge{font-size:10px;color:#ffe4a0;white-space:nowrap}
 #app .arena .kwReviveBadge.cooling{color:#c9b8ac}
-@media(max-width:340px){#app .kwLootCard>img{width:28px;height:28px}#app .kwLootCard{gap:3px;padding:3px}}
 
 #app .arena .kwControlGlyph{display:inline-grid;place-items:center;font-size:14px;color:#d8e8ff;min-width:16px;height:16px;text-shadow:0 0 5px #7356ba}
 
@@ -410,29 +404,8 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
 @keyframes kwForgeScroll{from{background-position-x:0px}to{background-position-x:calc(-100cqh * 16 / 9)}}
 @media(prefers-reduced-motion:reduce){#app .kwForgeParallax>i{animation:none!important}}
 
-/* Compact reward strip. Full names and details are available by tapping any slot. */
-#app #screen:has(>.kwVictoryArena) .kwLootReveal{padding:3px;gap:3px;overflow:hidden}
-#app #screen:has(>.kwVictoryArena) .kwLootHeader{min-height:25px;padding-left:36px;font-size:11px;line-height:1.1}
-#app #screen:has(>.kwVictoryArena) .kwLootBag{width:32px;height:25px;left:3px;top:2px}
-#app #screen:has(>.kwVictoryArena) .kwLootSkip{min-height:22px;padding:2px 4px}
-#app #screen:has(>.kwVictoryArena) .kwLootItems{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-#app #screen:has(>.kwVictoryArena) .kwLootItems[data-kw-loot-count="2"],#app #screen:has(>.kwVictoryArena) .kwLootItems[data-kw-loot-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app #screen:has(>.kwVictoryArena) .kwLootCard{min-height:35px;height:37px;min-width:0;gap:3px;padding:3px;text-align:left;overflow:hidden}
-#app #screen:has(>.kwVictoryArena) .kwLootCard>img{width:26px;height:26px;flex:none}
-#app #screen:has(>.kwVictoryArena) .kwLootCopy{display:grid;gap:1px;min-width:0;flex:1}
-#app #screen:has(>.kwVictoryArena) .kwLootCopy>b,#app #screen:has(>.kwVictoryArena) .kwLootCopy>small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.12;font-size:10px}
-#app #screen:has(>.kwVictoryArena) .kwLootCopy>small{font-size:9px}
-#app #screen:has(>.kwVictoryArena) .kwLootCard:only-child{grid-column:1/-1}
 #app .kwLootDetail .itemintro>img{width:64px;height:64px;object-fit:contain}
 #app .kwLootDetail .itemintro>h3{overflow-wrap:anywhere}
-@media(max-height:620px){
- #app #screen:has(>.kwVictoryArena) .kwLootItems{display:flex;gap:3px;justify-content:center}
- #app #screen:has(>.kwVictoryArena) .kwLootCard{flex:1 1 0;max-width:92px;min-height:31px;height:31px;justify-content:center;padding:2px}
- #app #screen:has(>.kwVictoryArena) .kwLootCard>img{width:25px;height:25px}
- #app #screen:has(>.kwVictoryArena) .kwLootCopy{display:none}
- #app #screen:has(>.kwVictoryArena) .kwLootHeader{min-height:22px;padding-left:30px}
- #app #screen:has(>.kwVictoryArena) .kwLootBag{width:26px;height:22px}
-}
 
 /* Heavy portrait-local impact: the rim stays registered while the artwork recoils. */
 @media(prefers-reduced-motion:no-preference){
@@ -473,7 +446,6 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
 #app .arena[data-kw-boss="elite"]{--kw-boss-light:#e1ad51;border-color:#d6a25c;box-shadow:inset 0 0 30px #09080f80,0 0 8px #d6a25c38}
 #app .arena[data-kw-boss="boss"][data-kw-phase="1"],#app .arena[data-kw-boss="elite"][data-kw-phase="1"]{--kw-boss-light:#9bbce4}
 #app .arena[data-kw-boss="boss"][data-kw-phase="2"],#app .arena[data-kw-boss="elite"][data-kw-phase="2"]{--kw-boss-light:#ef684c;border-color:#d76347}
-#app .arena[data-kw-boss="boss"] .foe .fightart,#app .arena[data-kw-boss="elite"] .foe .fightart{outline:1px solid var(--kw-boss-light);outline-offset:2px}
 #app .arena[data-kw-boss="elite"] .foe .name{color:#ffce7b;font-weight:800;text-shadow:0 1px 3px #000}
 #app .arena[data-kw-phase="2"] .foe .name{color:#ffb499}
 @media(prefers-reduced-motion:no-preference){
@@ -481,76 +453,26 @@ html.kwFloatingCombatText #app .arena .hit,html.kwFloatingCombatText #app .arena
  @keyframes kwBossPresence{0%,100%{outline-offset:2px}50%{outline-offset:4px}}
 }
 
-/* One portrait geometry for both fighters; preserve the existing animation transforms. */
-html #app .arena .fighter .fightart{box-sizing:border-box;flex:0 0 auto;align-self:center;width:min(100%,clamp(65px,22dvh,170px));height:auto;aspect-ratio:1/1;max-height:none;min-height:0;padding:0;overflow:hidden;background-color:#17131b}
-html #app .arena .fighter .fightart>img{display:block;width:100%;height:100%;object-fit:cover!important;object-position:50% 50%}
-html #app .arena .fighter .name{min-height:2.4em;line-height:1.15;overflow-wrap:anywhere}
-@media(max-height:570px){html #app .arena .fighter .fightart{width:min(100%,clamp(54px,23dvh,135px))}}
-
-/* Red/Dembe: independent portrait slots, bounded to the enemy's own column. */
-html #app .arena .kwRedStage{width:100%;height:clamp(65px,22dvh,170px);flex:0 0 auto;min-height:0;display:grid;align-items:center;justify-items:center;grid-template-columns:minmax(0,1fr);gap:4px}
-html #app .arena .kwRedStageActive{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-html #app .arena .kwRedStage .fightart{width:min(100%,clamp(65px,22dvh,170px));height:auto;max-height:100%;aspect-ratio:1/1;min-width:0}
-html #app .arena .kwRedStage .kwRedCompanion{position:relative;inset:auto;width:min(100%,110px);height:auto;max-height:100%;min-width:0;display:flex;flex-direction:column;align-self:center;overflow:hidden;box-sizing:border-box;background:linear-gradient(145deg,#342922,#18141b);border:1px solid #e2bf76;box-shadow:0 0 9px #f2d29b77;pointer-events:none}
-html #app .arena .kwRedCompanion img{display:block;width:100%;aspect-ratio:1;min-height:0;flex:1 1 auto;object-fit:cover;object-position:50% 50%;border-radius:5px 5px 0 0}
-html #app .arena .kwRedCompanionName{font-size:clamp(8px,1.4vw,11px);padding:2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
-html #app .arena .kwRedCompanionCharges{display:flex;gap:2px;padding:2px 4px 4px;flex:0 0 auto}
-html #app .arena .kwRedCompanionCharges i{height:3px;flex:1;border-radius:1px;background:#453b35}
-html #app .arena .kwRedCompanionCharges i.on{background:#f7d884;box-shadow:0 0 4px #ffe3a3}
-html #app .arena .kwRedCompanionSpeech{position:static;inset:auto;width:auto;max-width:none;padding:2px 3px;margin:0;border:0;border-top:1px solid #8f7753;border-radius:0;font-size:clamp(7px,1.3vw,10px);line-height:1.13;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;flex:0 0 auto}
-html #app .arena .kwRedCompanionPulse{animation:kwRedGuardPulse .45s ease-out;box-shadow:0 0 12px #ffe5a0,inset 0 0 8px #f6cf73}
-@media(max-height:550px){html #app .arena .kwRedStage{height:clamp(54px,23dvh,135px)}html #app .arena .kwRedStage .fightart{width:min(100%,clamp(54px,23dvh,135px))}html #app .arena .kwRedCompanionSpeech{-webkit-line-clamp:2}}
-@media(prefers-reduced-motion:reduce){html #app .arena .kwRedCompanionPulse{animation:none}}
-
-/* Permanent companion: separate portrait, dedicated support status, never sits above Red. */
-html #app .arena .kwRedStage .kwRedCompanionVIP{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;width:min(100%,115px);height:100%;max-height:100%;padding:2px;gap:1px;align-content:stretch;transform:none}
-html #app .arena .kwDembeArt{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:4px;background:#17131b}
-html #app .arena .kwDembeArt img{height:100%;width:100%;aspect-ratio:auto;object-fit:contain;object-position:center}
-html #app .arena .kwDembeRole{position:absolute;top:2px;left:2px;padding:1px 3px;background:#17131be8;color:#e9d6ae;font-size:clamp(7px,1.2vw,9px);font-weight:800;letter-spacing:.05em;line-height:1}
-html #app .arena .kwRedCompanionVIP .kwRedCompanionName{padding:1px 0;font-size:clamp(8px,1.4vw,11px);line-height:1.12}
-html #app .arena .kwRedCompanionVIP .kwRedCompanionCharges{padding:1px 2px;gap:2px}
-html #app .arena .kwRedCompanionCharges .kwDembeRescue{flex:0 0 5px;height:5px;transform:rotate(45deg);margin:0 2px;background:#51433b}
-html #app .arena .kwRedCompanionCharges .kwDembeRescue.on{background:#e6edf9;box-shadow:0 0 5px #fff1d2}
-html #app .arena .kwRedCompanionVIP .kwRedCompanionSpeech{padding:1px 2px;font-size:clamp(8px,1.3vw,10px);-webkit-line-clamp:2}
-html #app .arena .kwRedCompanionVIP[data-support-state="standby"]{border-color:#9a896b;box-shadow:0 0 5px #bba67b44}
-html #app .arena .kwRedCompanionVIP[data-support-state="rescue"]{border-color:#fff2ca;box-shadow:0 0 16px #fff0b8,inset 0 0 7px #fff0b8}
-html #app .arena .kwRedCompanionVIP[data-support-state="last"]{border-color:#f8c565;box-shadow:0 0 12px #e7b765}
-@media(max-height:550px){html #app .arena .kwRedCompanionVIP .kwRedCompanionSpeech{-webkit-line-clamp:1}}
-@media(prefers-reduced-motion:reduce){html #app .arena .kwRedCompanionVIP{animation:none}}
-
-
 /* Single combat log. Dialogue never replaces its rows. */
-html #app .arena .kwRedStage .kwRedCompanionVIP{grid-template-rows:minmax(0,1fr) auto auto}
 html #app .raidRecent{display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:3px}
 html #app .raidLogFinished:not(.raidLogDefeat)>.raidRecent{max-height:clamp(76px,19dvh,180px);overflow-y:auto;overflow-x:hidden}
 html #app .raidRecent .raidLine{flex:0 0 auto;line-height:1.25}
 html #app .raidLine.speech{color:#e2c4fa}
 html #app .raidLine span{white-space:normal;overflow-wrap:anywhere}
-/* Combat dialogue stays in a dedicated flow row above portraits; full text remains in the combat log. */
-html #app .arena .fighter .fightSpeech{position:relative;inset:auto;order:-10;align-self:center;display:block;box-sizing:border-box;width:100%;max-width:100%;height:auto;min-height:0;max-height:3.75em;flex:0 1 auto;overflow:visible;white-space:normal;overflow-wrap:anywhere;font-size:clamp(9px,2.15vw,12px);line-height:1.15;padding:3px 5px;margin:0 0 5px;z-index:9;--kw-speech-pin:50%}
-html #app .arena .fighter .fightSpeech .kwFightSpeechText{display:block;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:2.3em}
-html #app .arena .fighter.foe .fightSpeech{background:#fff0ce}
-html #app .arena .fighter .fightSpeech::after{left:var(--kw-speech-pin);transform:translateX(-50%) rotate(45deg);bottom:-5px;pointer-events:none}
-html #app .arena .fighter.foe .fightSpeech[data-support-active="true"][data-speaker="red"]{--kw-speech-pin:27%}
-html #app .arena .fighter.foe .fightSpeech[data-support-active="true"][data-speaker="dembe"]{--kw-speech-pin:77%}
-@media(max-height:560px){html #app .raidLogFinished:not(.raidLogDefeat)>.raidRecent{max-height:clamp(48px,17dvh,90px)}html #app .arena .fighter .fightSpeech{font-size:9px;line-height:1.15;padding:2px 4px;margin-bottom:4px}}
-
-/* Cinematic styles live in engine/05-combat-inventory.css; no duplicate host overrides. */
-
 /* VIP host compositor: independent of combat canvas, snapshots and grid stacking. */
 .kwVipCardPortal{position:fixed!important;z-index:2147482000!important;pointer-events:none!important;overflow:visible;isolation:isolate;visibility:hidden;--kw-accent:#ffcd71;--kw-core:#fff1bd;--kw-shadow:#8b561c;--kw-duration:3400ms}
 .kwVipCardPortal[data-kind="rage"],.kwVipCardPortal[data-kind="overdrive"]{--kw-accent:#ff4939;--kw-core:#ffe0ce;--kw-shadow:#a51b15}
 .kwVipCardPortal[data-kind="swap"]{--kw-accent:#c3a3ff;--kw-core:#eee4ff;--kw-shadow:#5d3394}
 .kwVipCardPortal[data-play="1"]{visibility:visible}
-.kwVipCardPortal .kwVipEventBanner{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform-origin:center;filter:drop-shadow(0 3px 5px #000c) drop-shadow(0 0 9px var(--kw-shadow));opacity:0}
-.kwVipCardPortal .kwVipEventArt{display:block;width:100%;height:100%;min-height:0;object-fit:contain;flex:1 1 0;filter:none}
-.kwVipCardPortal .kwVipEventSubtitle{font:800 clamp(8px,2.4vw,12px)/1.1 system-ui,sans-serif;text-align:center;color:var(--kw-core);text-shadow:0 1px 3px #000,0 0 6px #000;flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
-.kwVipCardPortal .kwVipEventGenericCard{width:100%;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border:2px solid var(--kw-accent);border-radius:6px;background:repeating-linear-gradient(135deg,#372551 0 2px,#130d24 2px 8px);box-shadow:inset 0 0 18px #8b5bd56b,0 0 8px #28164d;color:var(--kw-core);text-align:center;padding:4px}
+.kwVipCardPortal .kwVipEventBanner{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;box-sizing:border-box;overflow:hidden;border:2px solid var(--kw-accent);border-radius:var(--kw-combat-radius);background:linear-gradient(155deg,#342734,#17121b 65%);box-shadow:0 4px 14px #000b,0 0 10px var(--kw-shadow);transform-origin:center;opacity:0}
+.kwVipCardPortal .kwVipEventArt{display:block;width:100%;height:100%;min-height:0;object-fit:contain;flex:1 1 0;border-radius:8px;filter:none}
+.kwVipCardPortal .kwVipEventSubtitle{font:800 clamp(10px,2.7vw,12px)/1.1 system-ui,sans-serif;text-align:center;color:var(--kw-core);text-shadow:0 1px 3px #000,0 0 6px #000;flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
+.kwVipCardPortal .kwVipEventGenericCard{width:100%;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-radius:8px;background:repeating-linear-gradient(135deg,#372551 0 2px,#130d24 2px 8px);box-shadow:inset 0 0 18px #8b5bd56b,0 0 8px #28164d;color:var(--kw-core);text-align:center;padding:4px}
 .kwVipEventGenericCard span{font:900 clamp(18px,9vw,44px)/1 system-ui;color:var(--kw-accent);text-shadow:0 0 12px var(--kw-accent)}
 .kwVipEventGenericCard b{font:900 clamp(8px,2.4vw,13px)/1.08 system-ui;text-transform:uppercase;overflow-wrap:anywhere}
 .kwVipCardPortal .kwVipPortalFlash,.kwVipCardPortal .kwVipPortalTrail{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);transform:translate(-50%,-50%);opacity:0;pointer-events:none}
 .kwVipCardPortal .kwVipPortalFlash{background:radial-gradient(ellipse,var(--kw-core),transparent 68%);mix-blend-mode:screen}
-.kwVipCardPortal .kwVipPortalTrail{border:2px solid var(--kw-accent);border-radius:50%;box-shadow:0 0 16px var(--kw-accent)}
+.kwVipCardPortal .kwVipPortalTrail{border:2px solid var(--kw-accent);border-radius:var(--kw-combat-radius);box-shadow:0 0 16px var(--kw-accent)}
 .kwVipCardPortal[data-play="1"] .kwVipEventBanner{animation:kwVipCardLaunch var(--kw-duration) linear both}
 .kwVipCardPortal[data-play="1"] .kwVipPortalFlash{animation:kwVipCardFlash var(--kw-duration) ease-out both}
 .kwVipCardPortal[data-play="1"] .kwVipPortalTrail{animation:kwVipCardTrail var(--kw-duration) ease-out both}
@@ -558,14 +480,59 @@ html #app .arena .fighter.foe .fightSpeech[data-support-active="true"][data-spea
 @keyframes kwVipCardFlash{0%,3%{opacity:0}8%{opacity:.8}20%,100%{opacity:0}}
 @keyframes kwVipCardTrail{0%,4%{opacity:0;transform:translate(-50%,-50%) scale(.2)}10%{opacity:.9}27%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
 /* Only the image buttons contract, keeping names, health, effects and combat log immobile. */
-html #app .arena.kwVipCardSpace .fighter:not(.foe) .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:left center!important;animation:none!important}
-html #app .arena.kwVipCardSpace .fighter.foe .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:right center!important;animation:none!important}
-html #app .arena.kwVipCardSpace .fightart>img{animation:none!important}
+html #app .arena.kwVipCardSpace .fightart>img{filter:brightness(.53);animation:none!important}
 html.kwVipCardPlaying #kwCombatFxCanvas{visibility:hidden!important}
 html #app .arena.kwVipCardSpace .hit,html #app .arena.kwVipCardSpace .healPop{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){.kwVipCardPortal[data-play="1"] .kwVipEventBanner{animation-name:kwVipCardStill}.kwVipPortalFlash,.kwVipPortalTrail{display:none}}
 @keyframes kwVipCardStill{0%,85%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
 
 /* Keep the full card face readable in short landscape viewports. */
-@media(orientation:landscape) and (max-height:560px){.kwVipCardPortal .kwVipEventSubtitle{font-size:9px;white-space:nowrap}}
+@media(orientation:landscape) and (max-height:560px){.kwVipCardPortal .kwVipEventSubtitle{font-size:10px}}
 html:has(#mount #modal:not([hidden])) .kwVipCardPortal{visibility:hidden!important}
+
+/* Android keeps fight controls on screen and hides scroll tracks in touch lists. */
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app * {
+ scrollbar-width:none;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app *::-webkit-scrollbar {
+ display:none;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #kwChatToggle {
+ position:sticky;right:0;z-index:2;background:#251d2b;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena) {
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(64px,.32fr) auto;
+ overflow:hidden;gap:4px;padding:4px;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.kwVictoryArena) {
+ grid-template-rows:minmax(0,1fr) auto auto;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena {
+ container-type:size;min-height:0;overflow:hidden;
+ --fighter-gap:3px;
+ --speech-height:2.25rem;
+ --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 139px)));
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena:not(.battleActive) {
+ --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 68px)));
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .arena .fightEffects {
+ max-height:32px;overflow:hidden;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.raidLog {
+ grid-row:2;min-height:0;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app :is(.raidRecent,.raidArchive,.kwChatHistory) {
+ touch-action:pan-y;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .kwLootItems {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+}
+@media(orientation:landscape) and (max-height:550px){
+ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena) {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ }
+ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena {grid-area:1/1/2/2}
+ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.raidLog {grid-area:1/2/2/3}
+ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>:is(.fightResultActions,.towerRun) {grid-area:2/1/3/3}
+}

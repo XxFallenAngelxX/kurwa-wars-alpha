@@ -1,0 +1,8 @@
+# Keep repository text consistent on Windows and Unix.
+* text=auto eol=lf
+
+# Preserve bytes across Git versions and platform settings.
+*.webp binary
+*.png binary
+*.ogg binary
+*.mp3 binary

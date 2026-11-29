@@ -1,15 +1,160 @@
-import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
-const src=readFileSync(new URL('../src/host/audio.js',import.meta.url),'utf8'),calls=[],ctx={currentTime:0};
-const scope={ctx,forgePlay:(...x)=>{calls.push(x);return true},enabled:()=>true,tone:()=>{throw Error('No synthetic combat audio')},hiss:()=>{throw Error('No synthetic combat audio')}};
-runInNewContext(src.slice(src.indexOf(' const combatMix='),src.indexOf(' // Recorded sample pools.'))+';this.mix=combatMix',scope);
-for(const [kind,element,key] of [['counter','','counter'],['leech','','leech'],['revive','','revive'],['double','','double'],['flush','','flush'],['heal','','heal'],['proc','fire','fire'],['proc','frost','ice'],['proc','lightning','lightning'],['proc','poison','poison'],['epic','epicCurse','curse'],['epic','epicFreeze','ice'],['epic','epicStun','stun'],['epic','epicSlow','time'],['epic','epicCleanse','cleanse'],['epic','epicSilence','silence'],['epic','epicSoul','leech'],['epic','epicSanctuary','heal']]){ctx.currentTime+=4;let n=calls.length;scope.combatCue({kind,element,delay:100});assert.equal(calls.length,n+1);assert.equal(calls.at(-1)[0],key)}
-let n=calls.length;scope.combatCue({kind:'epic',element:'epicSanctuary'});scope.combatCue({kind:'leech'});scope.combatCue({kind:'dot',element:'fire'});assert.equal(calls.length,n);
-scope.combatAttack({sound:'metal',travel:120,crit:true});assert.equal(calls.at(-1)[0],'metal');scope.combatAttack({sound:'arcane',travel:120,aura:'fire'});assert.equal(calls.at(-1)[0],'arcane');n=calls.length;scope.combatAttack({sound:'energy',travel:120});assert.equal(calls.length,n);
-assert.equal(scope.magicProfile('epic','epicReactor'),'reactor');
-for(const [k,[gain,cutoff,rate,duration,interval]] of Object.entries(scope.mix)){assert(gain<=.26&&cutoff<=2000&&rate<.90);assert(duration>0&&interval>0)}
-assert(scope.mix.heal[0]<.10&&scope.mix.leech[4]>=1.5);
-ctx.currentTime+=4;scope.combatCue({kind:'revive',fast:true});assert(calls.at(-1)[3].dark);assert(calls.at(-1)[2]<.23);
-console.log('OK: darker original samples, passive shared cooldown, spell repeat suppression, silent DOT ticks, no synth');
-const expected={"blacklist":"silence","contingency":"ward","discipline":"ward","oath":"counter","override":"tech","reboot":"tech","no-compromise":"silence","cobra-focus":"heavyImpact","prediction-gigachad":"ward","reality-override":"reactor","make-us-whole":"curse","stasis-overload":"ice","mimetic-alloy":"metal","liquid-reform":"water","survival-instinct":"ward","last-resolve":"heal","champion-heart":"heal","last-bell":"bell","be-water":null,"formless-flow":"swing","honor-trial":"ward","final-hunt":"heavyImpact","cosmic-annihilation":"reactor","null-field":"silence","necrotic-evolution":"poison","mutation-surge":"curse","continental":"ward","overdrive":"heavyImpact","rage":"heavyImpact","swap":"arrival","returning":"vanish","guestDefeated":"heavyImpact"};for(const [id,key] of Object.entries(expected)){assert.equal(scope.magicProfile('phase','armor','vip-card:'+id),key);if(key)assert(scope.mix[key],id)};for(const id of [0,2,4,6,7,8,10,12,107,117,118,128])assert(scope.mix[scope.magicProfile('epic','vip'+id)]);assert.equal(scope.magicProfile('epic','unknown'),null);assert.equal(scope.magicProfile('phase','armor','vip-card:unknown'),null);console.log('OK VIP card / passive ability audio routes and intentional silence');
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 
-assert.equal(scope.magicProfile('phase','unknown'),null);
+const read = path => readFileSync(new URL('../'+path,import.meta.url));
+const bankSource = read('src/host/audio-bank.js').toString();
+const mixerSource = read('src/host/audio.js').toString();
+const bank = runInNewContext(bankSource+'\nKW_AUDIO_BANK');
+for (const file of bank.files) {
+ const header = read(file).subarray(0,4).toString();
+ if (file.endsWith('.ogg')) {
+  assert.equal(header,'OggS',file);
+  assert.match(file,/^assets\/audio\/sfx\/(impact|footstep)/,file);
+ }
+}
+assert.doesNotMatch(mixerSource,/createOscillator|SpeechSynthesis/);
+
+class Param {
+ value = 0;
+ setValueAtTime() {}
+ setTargetAtTime() {}
+ cancelScheduledValues() {}
+ linearRampToValueAtTime() {}
+}
+class AudioNode {
+ gain = new Param();
+ threshold = new Param();
+ ratio = new Param();
+ Q = new Param();
+ frequency = new Param();
+ playbackRate = new Param();
+ connect() {}
+ disconnect() {}
+}
+let now = 1, context, fetchOverride;
+const sources = [], requests = [], listeners = new Map();
+class AudioContext {
+ state = 'suspended';
+ get currentTime() { return now; }
+ constructor() { context = this; }
+ createGain() { return new AudioNode(); }
+ createDynamicsCompressor() { return new AudioNode(); }
+ createBiquadFilter() { return new AudioNode(); }
+ addEventListener() {}
+ async resume() { this.state = 'running'; }
+ async decodeAudioData(file) { return {file,duration:.5}; }
+ createBufferSource() {
+  const node = new AudioNode();
+  node.start = time => { node.startTime = time; sources.push(node); };
+  node.stop = time => { node.stopTime = time; };
+  return node;
+ }
+}
+const document = {
+ hidden:false,
+ getElementById:() => null,
+ addEventListener:(type,handler) => listeners.set(type,handler)
+};
+const saved = {music:0,sfx:45,muted:false};
+const scope = {
+ window:{AudioContext}, document, performance:{now:() => now*1000}, AbortSignal,
+ localStorage:{getItem:() => JSON.stringify(saved),setItem:(_key,value) => Object.assign(saved,JSON.parse(value))},
+ async fetch(url) {
+  const file = url.slice(2);
+  requests.push(file);
+  if (fetchOverride) await fetchOverride(file);
+  return {ok:true,arrayBuffer:async () => file};
+ }
+};
+const game = runInNewContext(bankSource+'\n'+mixerSource+'\nAudioGame',scope);
+const flush = () => new Promise(resolve => setImmediate(resolve));
+function expectCue(name, callback){
+ const previous = sources.length;
+ callback();
+ assert.equal(sources.length,previous+1,name);
+ const source = sources.at(-1);
+ assert(bank.cues[name].files.includes(source.buffer.file),source.buffer.file);
+ source.onended();
+ return source;
+}
+function silence(callback) {
+ const previous = sources.length;
+ callback();
+ assert.equal(sources.length,previous);
+}
+
+silence(() => game.fx('fight'));
+assert.equal(context,undefined);
+assert.equal(game.cfg.sfx,45);
+game.unlock();
+await flush();
+assert.deepEqual(new Set(requests),new Set(bank.files.filter(file => file.endsWith('.ogg'))));
+assert.equal(requests.length,new Set(requests).size);
+
+game.scene('fight','first');
+expectCue('fight',() => game.fx('fight'));
+const hit = {sound:'blunt',travel:120};
+const impact = expectCue('blunt',() => game.combatAttack(hit));
+assert.equal(impact.startTime,1.12);
+silence(() => game.combatAttack(hit));
+now++;
+const variant = expectCue('blunt',() => game.combatAttack(hit));
+assert.notEqual(variant.buffer.file,impact.buffer.file);
+expectCue('heavy',() => game.combatAttack({...hit,crit:true}));
+expectCue('block',() => game.combatCue({kind:'ward'}));
+expectCue('bell',() => game.combatCue({kind:'phase',sound:'vip-card:last-bell'}));
+expectCue('glass',() => game.combatCue({kind:'proc',element:'frost'}));
+silence(() => {
+ game.fx('unknown-action');
+ game.fx('nav');
+ game.fx('shrineEpic');
+ game.fx('travelRide4');
+ game.combatAttack({sound:'energy'});
+ game.combatCue({kind:'dot',element:'frost'});
+ game.combatCue({kind:'epic',element:'epicChain'});
+ game.combatCue({kind:'phase',element:'armor',sound:'vip-card:be-water'});
+});
+expectCue('latch',() => game.fx('shrineFlush'));
+expectCue('stone',() => game.fx('mining'));
+expectCue('wood',() => game.fx('hqStart4'));
+expectCue('tool',() => game.fx('rideDone1'));
+
+now++;
+game.combatAttack({...hit,travel:250});
+const oldHit = sources.at(-1);
+game.scene('victory','first');
+assert(oldHit.stopTime > now+.25,'The final strike survives the result render');
+game.scene('fight','second');
+assert(oldHit.stopTime < now+.25,'A replacement fight cancels the old strike');
+oldHit.onended();
+expectCue('blunt',() => game.combatAttack(hit));
+
+game.toggle();
+assert.equal(saved.muted,true);
+silence(() => game.fx('fight'));
+game.toggle();
+game.set('sfx',0);
+assert.equal(saved.sfx,0);
+silence(() => game.fx('fight'));
+game.set('sfx',65);
+document.hidden = true;
+listeners.get('visibilitychange')();
+silence(() => game.fx('fight'));
+
+document.hidden = false;
+now = 4;
+const releases = [];
+fetchOverride = async () => new Promise(resolve => { releases.push(resolve); });
+const cold = runInNewContext(bankSource+'\n'+mixerSource+'\nAudioGame',{...scope});
+cold.unlock();
+cold.scene('fight','cold');
+const before = sources.length;
+cold.combatAttack({sound:'blunt',travel:100});
+await flush();
+cold.scene('fight','next');
+now += .3;
+for (const release of releases.splice(0)) release();
+await flush();
+assert.equal(sources.length,before);
+console.log('OK: curated audio files, sample playback and timing, cue routing, stale sounds, mute and visibility');

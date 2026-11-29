@@ -1,7 +1,0 @@
-import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';import {runInNewContext} from 'node:vm';
-const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),src=read('src/host/forge-assets.js'),window={};
-const path='assets/audio/extended/magic/ice-spell-freeze.ogg',old='assets/audio/forge/magic/magic_ice.ogg';
-runInNewContext(src,{window,fetch:async p=>({ok:true,json:async()=>p.includes('extended')?{version:1,groups:{ice:[path,path,'https://bad.test/x.ogg','assets/audio/extended/../bad.ogg']}}:{version:1,sounds:[old],scenes:{}}})});
-await window.kwForgeAssets.load();assert.equal(window.kwForgeAssets.extendedFiles('ice').length,1);assert.deepEqual(Array.from(window.kwForgeAssets.audioFiles('ice')),[path,old]);
-const manifest='assets/audio/extended/manifest.json';if(existsSync(new URL('../'+manifest,import.meta.url))){const m=JSON.parse(read(manifest));assert.equal(m.version,1);assert(Object.keys(m.groups).length>=50);for(const p of new Set(Object.values(m.groups).flat())){assert(existsSync(new URL('../'+p,import.meta.url)),p);assert.equal(readFileSync(new URL('../'+p,import.meta.url)).subarray(0,4).toString(),'OggS')}}
-const audio=read('src/host/audio.js');assert(audio.includes('forgeActive>=8')&&audio.includes('Original recordings only')&&audio.includes('production/'));assert(read('src/host/browser-ui.js').includes('kwUiSoundSync(x.events)'));console.log('OK: extended sound bank, path validation, preferred samples and UI transition feedback');

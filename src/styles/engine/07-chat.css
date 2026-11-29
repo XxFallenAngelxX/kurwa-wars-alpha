@@ -48,7 +48,7 @@
 #app .kwDungeonPagerCenter{display:flex;justify-content:center;align-items:center;gap:9px;min-width:0}
 #app .kwEncounterScene{min-height:0;gap:clamp(4px,1dvh,10px);padding:clamp(6px,1.6dvh,14px);overflow:hidden}
 #app .kwEncounterScene>h3{flex:none;margin:0;font-size:clamp(15px,4.8vw,21px);line-height:1.15;text-align:center}
-#app .kwEncounterScene>img{flex:0 1 auto;min-height:0;width:auto;max-width:82%;max-height:48%;aspect-ratio:1;object-fit:contain;border-radius:9px}
+#app .kwEncounterScene>img{flex:0 1 auto;min-height:0;width:auto;max-width:82%;max-height:48%;aspect-ratio:1;object-fit:cover;border-radius:var(--kw-combat-radius)}
 #app .kwEncounterInfo{flex:none;display:flex;flex-direction:column;align-items:center;gap:clamp(3px,.8dvh,8px);width:100%;text-align:center}
 #app .kwEncounterInfo h4{margin:0;color:var(--gold);font-size:clamp(15px,4.3vw,19px);line-height:1.15}
 #app .kwEncounterInfo h4 span{white-space:nowrap;color:var(--ink);font-size:.8em}

@@ -30,7 +30,6 @@ Keine npm-Pakete und kein Build-Server nötig. Der Dev-Server baut den Engine-HT
 | generated/engine-template.js | Generiertes Laufzeit-Bundle, nicht manuell bearbeiten |
 | world-layout.js | Veröffentlichtes Layout für alle Spieler |
 | scripts/ | Build, Checks, Dev-Server, Asset-Tools |
-| backup/legacy-root/ | Archivierte Dateien aus der alten Projektwurzel; nicht Teil der aktuellen Laufzeit |
 
 In der Projektwurzel bleiben die Einstiegspunkte `index.html` und `gm.html`, das Web-App-Manifest und der Service Worker. `world-layout.js` bleibt dort, weil die GM-Veröffentlichung diesen Pfad verwendet. `.nojekyll` gehört für GitHub Pages in das veröffentlichte Wurzelverzeichnis; `.gitignore`, `package.json` und `README.md` sind Projektdateien.
 
@@ -47,11 +46,11 @@ npm run assets:pack
 npm run check
 ```
 
-Die aktuellen Startseiten laden die Pakete aus `assets/packs/`. Die früheren Kopien aus der Projektwurzel liegen unter `backup/legacy-root/` und werden beim Packen nicht mehr aktualisiert. Alte Installationen, die noch die früheren Pfade benötigen, müssen auf die aktuelle Version wechseln. Die Assets im Manifest behalten ihre ursprünglichen IDs; die Extraktion verändert keine Bilddaten.
+Die aktuellen Startseiten laden die Pakete aus `assets/packs/`. Die früheren Kopien aus der Projektwurzel sind in der Git-Historie verfügbar. Die Assets im Manifest behalten ihre ursprünglichen IDs; die Extraktion verändert keine Bilddaten.
 
 ## Offline und Installation
 
-Die veröffentlichte HTTPS-Seite kann in unterstützten Browsern als Web-App installiert werden. Das Spiel zunächst online öffnen, das Laden abwarten und einmal neu laden, damit der Service Worker die Startdateien erfassen kann. Beim Installieren des Service Workers werden die zwei Musikstücke, die Level-Stimmen und die verwendeten Soundeffekte für Offline-Nutzung heruntergeladen. Schlägt ein einzelner Download fehl oder räumt der Browser den Speicher auf, muss die Datei erneut online geladen werden. Die Audiowiedergabe muss nach Browser-Vorgabe durch eine Nutzeraktion aktiviert werden.
+Die veröffentlichte HTTPS-Seite kann in unterstützten Browsern als Web-App installiert werden. Das Spiel zunächst online öffnen, das Laden abwarten und einmal neu laden, damit der Service Worker die Startdateien erfassen kann. Beim Installieren des Service Workers werden die zwei Musikstücke und die verwendeten Soundeffekte für Offline-Nutzung heruntergeladen. Schlägt ein einzelner Download fehl oder räumt der Browser den Speicher auf, muss die Datei erneut online geladen werden. Die Audiowiedergabe muss nach Browser-Vorgabe durch eine Nutzeraktion aktiviert werden.
 
 `npm run test:offline-audio` prüft die gespeicherten Audiodateien sowie vollständige und partielle Offline-Antworten. Ein Android-Store-Paket oder ein eigenständiger Steam-Build wird dadurch noch nicht erstellt. Lokale Spielstände sind an Browser und Origin gebunden und werden nicht automatisch zwischen Plattformen übertragen.
 
@@ -68,15 +67,13 @@ Der Build erzeugt auch `generated/sw-version.js` aus den Laufzeitdateien. Diese 
 
 In GitHub Desktop Quelländerungen und generiertes Bundle gemeinsam committen und auf main pushen. GitHub Pages veröffentlicht weiterhin die Projektwurzel; der Build ist bereits eingecheckt. Bei reinem Placement-Update reicht die Änderung an world-layout.js. Normale Spielstände und GM-Entwürfe bleiben im lokalen Browser getrennt. Der GM-Modus ist ein lokaler Testmodus, keine serverseitige Authentifizierung.
 
-## Bisherige Hosting- und Alpha-Hinweise
-
-# KURVFLICT – Browser Alpha v0.52
+## Hosting und Alpha-Hinweise
 
 ## GitHub Desktop + GitHub Pages
 1. ZIP komplett entpacken. Ordner `kurwa-wars-alpha` in GitHub Desktop ziehen (File > Add local repository). Das Git-Repository ist bereits initialisiert und hat einen ersten Commit.
 2. Publish repository: Name `kurwa-wars-alpha`. Für kostenloses GitHub Pages auf GitHub Free muss das Repository öffentlich sein (Keep this code private deaktivieren). Wenn privat gewünscht: stattdessen Cloudflare Pages Git-Integration nutzen.
 3. Auf GitHub: Repository > Settings > Pages > Build and deployment > Source: Deploy from a branch > main / (root) > Save. Die dort angezeigte URL teilen, sobald der Build erfolgreich ist.
-4. Spätere Updates: Dateien im gleichen Repo ersetzen, Commit und Push in GitHub Desktop. Bei Änderungen an den Spieldateien die CACHE-Version in sw.js erhöhen.
+4. Spätere Updates: Dateien im gleichen Repo ersetzen, Commit und Push in GitHub Desktop. Der Build aktualisiert die Versionsdatei für den Service Worker.
 
 ## Cloudflare Pages (privates Repo möglich)
 Workers & Pages > Create application > Pages > Connect to Git; dieses Repo auswählen. Framework preset: None; Build command leer; Build output directory: / (Projektwurzel). Die erzeugte pages.dev-URL teilen. Alternativ separate Web-Upload-ZIP über Direct Upload veröffentlichen; Direct Upload und Git-Integration sind unterschiedliche Projekttypen.
@@ -86,6 +83,8 @@ Ordner in VS Code Insiders öffnen. Terminal: `python -m http.server 8080 --bind
 
 ## Alpha-Hinweise
 Einmal online laden, Offline-Cache benötigt erfolgreichen Service-Worker-Install. Spielstände bleiben lokal pro Browser/Origin, keine Synchronisierung. Browserdaten nicht löschen. Keine echten Zahlungen, kein globales PvP, kein Anti-Cheat. GM-Menü in dieser Spielerversion deaktiviert, clientseitig nicht manipulationssicher. Safari/iPhone auf echtem Gerät noch zu testen. Keine bestehenden Deep-Frontier-Repositories verändert.
+
+Die aktuelle Bereinigung und die Befunde für den Release stehen im [Projektaudit](docs/project-audit.md) und im [Audio-Audit](docs/audio-audit.md). Git verwendet für Text im Projekt LF, auch auf Windows.
 
 ## Achievement-System (v0.58)
 

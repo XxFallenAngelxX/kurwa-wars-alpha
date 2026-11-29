@@ -24,9 +24,10 @@ assert(html.includes('loot-safe-open.svg'));
 
 assert(html.includes('data-kw-loot-count="5"'));assert(html.includes('kwInspectLoot(4)'));
 const layout=read('src/styles/engine/12-adventure-bar.css'),shell=read('src/styles/shell.css');
-assert(core.includes('kwVictoryArena')&&layout.includes('grid-template-rows:minmax(0,1fr) auto auto'));
-assert(layout.includes('overflow:hidden;min-height:0;gap:4px;padding:4px'));
-assert(shell.includes('data-kw-loot-count="4"')&&shell.includes('max-height:620px'));
+assert(core.includes('kwVictoryArena')&&layout.includes('grid-template-rows:minmax(145px,1fr) auto auto'));
+assert(layout.includes('overflow-y:auto;min-height:0;gap:4px;padding:4px'));
+assert.match(shell,/\.kwLootItems\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(shell,/\.kwLootCard\{[^}]*height:42px[^}]*border-radius:var\(--kw-combat-radius\)/);
 const modal={hidden:true,innerHTML:''};state.$=()=>modal;
 assert.equal(state.kwInspectLoot(0),true);assert.equal(modal.hidden,false);assert(modal.innerHTML.includes('&lt;item>'));assert.equal(state.kwInspectLoot(99),false);
 console.log('OK: compact victory screen, accessible individual loot details and six-slot fallback');

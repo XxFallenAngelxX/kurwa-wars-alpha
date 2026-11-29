@@ -12,7 +12,6 @@ const old47GMView=gmView;gmView=function(){return old47GMView().replace('<div cl
 
 window.__events=[];
 for(const k of ['scene','fx']){AudioGame[k]=function(v,delay){if(skippingBattle&&k==='fx'&&!['win','lose','level','loot0','loot1','loot2','loot3','loot4','loot5','gem','key'].includes(v))return;if(k==='fx'&&delay&&parent.kwCombatFx){parent.kwCombatFx(v,delay);return;}window.__events.push([k,v]);if(window.__events.length>60)window.__events.shift();};}
-const kwNpcText=AudioGame.npcText;AudioGame.npcText=function(v){kwNpcText(v);window.__events.push(['fx','npc']);if(window.__events.length>60)window.__events.shift();};
 const kwCombatTick=tick;
 tick=function(){kwCombatTick();parent.kwRequestCombatView?.()};
 AudioGame.unlock=()=>{};AudioGame.status=()=>parent.localAudioStatus();

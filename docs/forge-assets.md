@@ -1,2 +1,5 @@
-# Arcade UI Forge integration
-Game-specific asset overlay goes in the repository root: assets/forge/manifest.json, assets/forge/<scene>/*.png and assets/audio/forge/<category>/*.ogg. The supplied overlay archive contains only referenced runtime assets and licenses. No original pack, WAV duplicates, demo scenes or preview media are shipped. The manifest activates the optional sounds and travel backgrounds. Without the overlay the existing visuals and synthesis remain active. Run npm run build and npm run check after copying the files. Credit: Arcade UI Forge (arcadeuiforge.itch.io).
+# Optionale Reisegrafik von Arcade UI Forge
+
+Der Reisebildschirm kann Parallax-Ebenen aus `assets/forge/manifest.json` und `assets/forge/<scene>/*.png` laden. Ohne Overlay verwendet das Spiel seine regulären Reisebilder. Für Audio gilt die zentrale Soundbank des Spiels.
+
+Credit für das optionale Grafik-Overlay: Arcade UI Forge (arcadeuiforge.itch.io).

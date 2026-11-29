@@ -33,12 +33,8 @@
 }
 #app #screen>.toast { display:none; }
 .journeyNotice { bottom:66px; }
-.arena { position:relative; flex:0 0 auto; min-height:0; align-items:start; }
-#app .arena { padding-top:39px; }
 #app .arena .battleControls { position:absolute; top:5px; right:5px; z-index:5; display:flex; align-items:center; gap:3px; }
 #app .arena .battleControls button { min-width:0; min-height:25px; padding:3px 5px; font-size:10px; line-height:1.15; background:#211923eF; }
-#app .arena .fighter { height:auto; justify-content:flex-start; padding-top:58px; }
-#app .arena .fightSpeech { top:0; max-height:none; overflow:visible; display:block; white-space:normal; }
 #app .arena .fightEffects { max-height:none; overflow:visible; }
 #app .fightEffects .effectTag { display:inline-flex; align-items:center; gap:2px; min-width:0; min-height:0; padding:2px; line-height:1; }
 .kwBattleEffectIcon { display:inline-block; width:25px; height:25px; flex:none; border-radius:4px; background-size:400% 300%; background-repeat:no-repeat; background-color:#131018; }
@@ -46,9 +42,6 @@
 .kwBattleEffectDetail { display:flex; align-items:center; gap:12px; }
 .kwBattleEffectDetail .kwBattleEffectIcon { width:64px; height:64px; }
 .kwBattleEffectDetail p { margin:0; line-height:1.35; }
-#app .arena .fighter>.bar { width:100%; height:10px; flex:none; }
-#app .arena .fightart { width:min(100%, 18dvh, 130px); height:auto; max-height:none; aspect-ratio:1; flex:none; align-self:center; }
-#app .arena .fightart img { width:100%; height:100%; object-fit:contain; }
 #app .arena img.combatProjectile { position:absolute; z-index:3; width:clamp(36px,8vw,64px); height:clamp(36px,8vw,64px); object-fit:contain; pointer-events:none; top:calc(97px + min(18dvh, 130px) / 2 - clamp(36px,8vw,64px) / 2); left:calc(25% - clamp(36px,8vw,64px) / 2); filter:drop-shadow(0 0 6px #ffda8a); animation:combatProjectile var(--attack-travel) ease-in calc(-1 * var(--attack-elapsed)) both; }
 #app .arena img.rangedProjectile { animation-name:rangedProjectile; animation-timing-function:linear; }
 #app .arena img.arcaneProjectile { filter:drop-shadow(0 0 9px #c689ff); }
@@ -267,14 +260,6 @@
 #app .bagCompareSheet>.tagline { margin:0; }
 #app .bagCompareSheet>.invActions { gap:4px; }
 
-/* Defeat status is anchored below VS, outside the layout flow. */
-#app .arena .vs { position:relative; }
-#app .arena .vs>.vsDefeat {
- position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%);
- z-index:2; color:#ff8d86; font-size:clamp(9px,2.7vw,12px); font-weight:900;
- line-height:1.15; white-space:nowrap; text-shadow:0 1px 3px #140b15,0 0 6px #140b15;
- pointer-events:none;
-}
 
 /* Story dungeon portraits: compact square thumbnails, with room for 25 stages. */
 #app .dungeonStoryScene { min-height:0; gap:5px; }
@@ -298,10 +283,10 @@
 }
 @media(max-height:600px){#app .dungeoncard>.dungeonLocationSprite{max-width:38px}}
 
-/* Victory is a bounded three-row screen, independent of loot count and portrait name length. */
+/* Reserve a readable portrait row and scroll if the rewards need more room. */
 #app #screen:has(>.kwVictoryArena){
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;
- overflow:hidden;min-height:0;gap:4px;padding:4px;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(145px,1fr) auto auto;
+ overflow-y:auto;min-height:0;gap:4px;padding:4px;
 }
 #app #screen:has(>.kwVictoryArena)>.kwVictoryArena{
  grid-row:1;min-height:0;min-width:0;overflow:hidden;container-type:size;
@@ -314,11 +299,6 @@
 #app #screen:has(>.kwVictoryArena)>.fightResultActions{grid-row:3;min-height:0}
 #app #screen:has(>.kwVictoryArena)>.fightResultActions button{min-height:38px}
 #app #screen:has(>.kwVictoryArena)>.toast{display:none!important}
-#app .kwVictoryArena .fighter{height:100%;min-height:0;padding:0;gap:3px;justify-content:center}
-#app .kwVictoryArena .fightart{flex:none;aspect-ratio:1;max-height:none;width:min(100%,130px,max(20px,calc(100cqh - 64px)));height:auto}
-#app .kwVictoryArena .fighter .name{min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.1;max-height:2.2em}
-#app .kwVictoryArena .fighter>.bar{height:8px}
-#app .kwVictoryArena .fighter>small{font-size:10px;line-height:1.1}
 #app .kwVictoryArena .fightEffects,#app .kwVictoryArena .fightSpeech,#app .kwVictoryArena .kwReviveBadge{display:none}
 #app #screen:has(>.kwVictoryArena) .raidRecent{max-height:2.5em;overflow:hidden;gap:1px}
 #app #screen:has(>.kwVictoryArena) .raidLine{font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden}
@@ -329,9 +309,6 @@
  #app #screen:has(>.kwVictoryArena) .raidRecent{display:none}
  #app #screen:has(>.kwVictoryArena)>.fightResultActions button{min-height:32px}
  #app #screen:has(>.kwVictoryArena){gap:3px;padding:3px}
- #app .kwVictoryArena .fighter .name{font-size:10px}
- #app .kwVictoryArena .fighter>small{font-size:9px}
- #app .kwVictoryArena .fightart{width:min(100%,112px,max(18px,calc(100cqh - 51px)))}
 }
 
 /* Localized boss lore wraps on narrow screens without growing the step grid. */

@@ -340,10 +340,6 @@ function kwSyncForgeTravel(){
   }).catch(()=>{});
  }).catch(()=>{});
 }
-let kwUiSoundUntil=0,kwUiSoundBefore=null,kwUiSoundIntent='';
-function kwUiSoundState(){const modal=mount.querySelector('#modal:not([hidden])');return {modal:!!modal,screen:mount.querySelector('main>h2')?.textContent||'',nav:[...mount.querySelectorAll('nav button.active')].map(b=>b.textContent).join('|')}}
-function kwUiSoundMark(e){kwUiSoundBefore=kwUiSoundState();kwUiSoundUntil=performance.now()+1800;kwUiSoundIntent=e?.dataset?.audio?'audio':e?.closest?.('.slot,.kwLootCard,.itemintro,.inventorySlot')?'select':''}
-function kwUiSoundSync(events){if(!kwUiSoundBefore||performance.now()>kwUiSoundUntil){kwUiSoundBefore=null;return}const before=kwUiSoundBefore,after=kwUiSoundState(),keys=new Set((events||[]).filter(e=>e[0]==='fx').map(e=>e[1]));const intent=kwUiSoundIntent;kwUiSoundBefore=null;kwUiSoundIntent='';if(intent==='audio')return;if(intent==='select'){if(!keys.size)AudioGame.fx('select');return}if(before.modal!==after.modal){const key=after.modal?(AudioGame.debug().desired==='factory'||AudioGame.debug().desired==='workshop'?'buildingOpen':'open'):'close';if(!keys.size)AudioGame.fx(key)}else if(before.screen!==after.screen||before.nav!==after.nav){if(!keys.size)AudioGame.fx('nav')}/* Unclassified actions stay silent; only explicit selection/navigation/modal events have sound. */}
 // The visible browser owns the animation clock, not the hidden engine iframe.
 let kwVipVisualClock=null,kwVipVisualPreload=null;
 function kwVipLoadArt(url){const img=new Image();img.src=url;return img.decode().catch(()=>{});}
@@ -353,23 +349,22 @@ function kwVipDisposeCard(){
 }
 function kwVipCardGeometry(arena){
  const left=arena.querySelector('.fighter:not(.foe) .fightart'),right=arena.querySelector('.fighter.foe .fightart');if(!left||!right)return null;
- // Measure the untransformed layout boxes, including when a snapshot was replaced mid-animation.
- const box=el=>{const r=el.getBoundingClientRect(),w=el.offsetWidth||r.width,h=el.offsetHeight||r.height;return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h,right:r.left+(r.width+w)/2,bottom:r.top+(r.height+h)/2}};
- const a=arena.getBoundingClientRect(),p=box(left),q=box(right),top=Math.max(a.top,p.top,q.top),bottom=Math.min(a.bottom,p.bottom,q.bottom);
- const center=(p.right+q.left)/2,gap=Math.max(0,q.left-p.right),available=gap+.42*(p.width+q.width)-10,height=bottom-top;
+ const a=arena.getBoundingClientRect(),p=left.getBoundingClientRect(),q=right.getBoundingClientRect();
+ const top=Math.max(a.top,p.top,q.top),bottom=Math.min(a.bottom,p.bottom,q.bottom);
+ const height=bottom-top,center=(p.left+p.right+q.left+q.right)/4;
  if(height<32||a.width<100)return null;
- const width=Math.max(25,Math.min(available,height*.62,150)),cardHeight=Math.min(height-4,width*1.59);
- const shrink=Math.max(.58,Math.min(1,1-Math.max(0,width+14-gap)/(p.width+q.width)));return {left:a.left,top,width:a.width,height,center:center-a.left,cardWidth:width,cardHeight,shrink,originX:q.left+q.width/2-center,originY:q.top+q.height/2-(top+height/2)};
+ const cardWidth=Math.min(125,Math.max(96,height*.74),a.width*.42);
+ const cardHeight=Math.min(cardWidth*1.6,height+18);
+ const centerY=Math.min(top+height/2,bottom-cardHeight/2-2);
+ return {left:a.left,top:centerY-height/2,width:a.width,height,center:center-a.left,cardWidth,cardHeight,originX:q.left+q.width/2-center,originY:q.top+q.height/2-centerY};
 }
 function kwVipPlaceCard(c,arena){
  if(!c.portal?.isConnected)return false;
  if(c.arena!==arena){c.arena?.classList.remove('kwVipCardSpace');c.arena=arena}
- // Read geometry before applying the temporary portrait contraction. Offsets stay stable.
- const had=arena.classList.contains('kwVipCardSpace');if(had)arena.classList.remove('kwVipCardSpace');
  const g=kwVipCardGeometry(arena);if(!g)return false;
  const el=c.portal;Object.assign(el.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
  for(const [k,n] of Object.entries({'--kw-center':g.center,'--kw-card-width':g.cardWidth,'--kw-card-height':g.cardHeight,'--kw-origin-x':g.originX,'--kw-origin-y':g.originY}))el.style.setProperty(k,n+'px');
- if(c.at!==null){arena.style.setProperty('--kw-vip-portrait-scale',String(g.shrink));arena.classList.add('kwVipCardSpace');}
+ if(c.at!==null)arena.classList.add('kwVipCardSpace');
  return true;
 }
 function kwSyncVipCinematic(){
@@ -409,9 +404,9 @@ function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=
  if(x.markup!==undefined){kwSyncPortraitBreathing();window.kwWorldFxSync?.();kwSyncLootReveal();kwSyncForgeTravel();}
  kwSyncVipCinematic();
  window.kwCombatFX?.sync();
- try{AudioGame.scene(x.scene);for(const [k,v] of x.events||[]){if(k==='fx')AudioGame.fx(v)}if(x.markup!==undefined)kwUiSoundSync(x.events);for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(x.result?.ok===false?x.result.reason:'');}
+ try{AudioGame.scene(x.scene,mount.querySelector('.arena')?.dataset.kwFxEncounter);for(const [k,v] of x.events||[]){if(k==='fx')AudioGame.fx(v)}for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(x.result?.ok===false?x.result.reason:'');}
 window.kwPlayCombatAttack=hit=>{window.kwCombatFX?.attack(hit);AudioGame.combatAttack(hit)};
-window.kwCombatFx=(sound,delay)=>setTimeout(()=>AudioGame.fx(sound),delay*1000);
+window.kwCombatFx=(sound,delay)=>AudioGame.fx(sound,delay);
 let kwCombatViewPending=false;
 window.kwRequestCombatView=function(){
  if(kwCombatViewPending||document.hidden)return;
@@ -425,7 +420,7 @@ window.kwRequestCombatView=function(){
 };
 function kwTextEditing(){return !!document.activeElement?.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable="true"]')}
 async function send(path,data){if(busy){if(path==='/api/game/action')queued=[path,data];return}busy=true;try{let x=await api(path,data);apply(x);if(mount.querySelector('#app'))window.kwBoot?.ready()}catch(e){kwTrace('ui.request.failed',{path});err(e.message+' – Verbindung wird erneut versucht.')}finally{busy=false;if(queued){let q=queued;queued=null;send(...q)}}}
-function action(e,value,token=e.dataset.control){if(!token)return;let name=mount.querySelector('#profileInput');if(name&&e!==name)kwFrame.contentWindow.__profileDraft=name.value;let confirmed=!e.dataset.confirm||confirm('Diese Aktion wirklich ausführen?');if(!confirmed){AudioGame.fx('cancel');return}kwUiSoundMark(e);send('/api/game/action',{token,...(value===undefined?{}:{value:String(value)}),confirmed,etag})}
+function action(e,value,token=e.dataset.control){if(!token)return;let name=mount.querySelector('#profileInput');if(name&&e!==name)kwFrame.contentWindow.__profileDraft=name.value;let confirmed=!e.dataset.confirm||confirm('Diese Aktion wirklich ausführen?');if(!confirmed){AudioGame.fx('cancel');return}send('/api/game/action',{token,...(value===undefined?{}:{value:String(value)}),confirmed,etag})}
 function audioAction(e,value){let a=e.dataset.audio;if(!a)return;let m=a.match(/^AudioGame\.(toggle|unlock|set)\((?:'([^']*)')?(?:,this.value)?\)$/);if(!m)return;try{if(m[1]==='set')AudioGame.set(m[2],value);else AudioGame[m[1]](m[2]);}catch{}}
 // A backdrop click is accepted only if the pointer also started on that same backdrop.
  // Inner controls, text selections, scroll gestures and mandatory dialogs stay untouched.

@@ -16,7 +16,9 @@ const variants=new Set();
 for(const g of groups){const local=new Set(Array.from({length:20},(_,i)=>fx.profile(g,i)));assert(local.size>=3);for(const v of local)variants.add(v)}
 assert.equal(variants.size,23);assert.equal(fx.profile({sound:'metal'},0),'crescent');assert.notEqual(fx.profile({sound:'metal'},0),fx.profile({sound:'metal'},1));
 const frameBounds={x:10,y:20,w:100,h:100};
-for(let i=0;i<11;i++){const [x,y]=fx.flameAnchor(frameBounds,i);assert(x>=10&&x<=110&&y>=20&&y<=120&&(x===10||x===110||y===120));assert.deepEqual(Array.from(fx.flameAnchor(frameBounds,i)),Array.from(fx.flameAnchor(frameBounds,i)))}
+for(let i=0;i<9;i++){const [x,y]=fx.flameAnchor(frameBounds,i);assert(x>=10&&x<=110&&y>=20&&y<=120&&(x===10||x===110||y===120));assert.deepEqual(Array.from(fx.flameAnchor(frameBounds,i)),Array.from(fx.flameAnchor(frameBounds,i)))}
+const rounded={...frameBounds,radius:14};
+assert(Array.from({length:9},(_,i)=>fx.flameAnchor(rounded,i)).some(([x,y])=>x>10&&x<110&&y>106&&y<120));
 fx.clear();fx.sync();
 const core=read('src/engine/core/06-combat-world-ui.js');
 assert(core.includes("parent.kwCombatFX?.clear()"));
@@ -61,7 +63,7 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
 
  // Exercise the canvas renderer at both travel and impact time, without a browser.
  const gradient={addColorStop(){}},calls=new Set();
- const methods=['beginPath','closePath','ellipse','moveTo','lineTo','stroke','fill','save','restore','translate','rotate','scale','arc','strokeRect','fillRect','clearRect','setTransform','quadraticCurveTo','strokeText','fillText'];
+ const methods=['beginPath','closePath','ellipse','moveTo','lineTo','stroke','fill','save','restore','translate','rotate','scale','arc','roundRect','rect','clip','fillRect','clearRect','setTransform','quadraticCurveTo','strokeText','fillText'];
  const ctx=Object.fromEntries(methods.map(k=>[k,(...args)=>{calls.add(k);assert(args.every(a=>typeof a!=='number'||Number.isFinite(a)),k+' invalid geometry')}]));
  ctx.createLinearGradient=ctx.createRadialGradient=(...args)=>{assert(args.every(Number.isFinite));return gradient};
  const bounds=(left,top,width,height)=>({left,top,width,height});
@@ -80,7 +82,7 @@ console.log('OK: combat VFX timing, skip cleanup, encounter identity, terminal h
  for(const player of [true,false])for(const kind of ['heal','counter','leech','double','flush','revive','ward','recoup','regen']){live.cue({kind,player,value:42,element:kind==='leech'?'leech':'toilet',encounter:1});step(clock+90);step(clock+120);step(clock+730)}
  for(const element of ["epicEcho","epicReactor","epicFate","epicMirror","epicPhase","epicRewind","epicSoul","epicDebt","epicEntropy","epicChain"]){live.cue({kind:'epic',element,player:true,value:-50,encounter:1});step(clock+120);step(clock+600)}
  for(const element of ["epicFreeze","epicStun","epicSlow","epicSilence","epicCurse","epicPrayer","epicSanctuary","epicCleanse"]){live.cue({kind:'epic',element,player:true,value:0,encounter:1});step(clock+120);step(clock+600)}
- assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText'));
+ assert(calls.has('ellipse')&&calls.has('quadraticCurveTo')&&calls.has('fillText')&&calls.has('roundRect')&&calls.has('clip'));
  const dense=Array.from({length:20},(_,i)=>({id:i,side:i%2,key:i%3?'leech':'attack',at:0,life:1400,title:'LIFE LEECH',value:50,major:i%3===0,seed:(i*.37)%1,drift:i%2?1:-1,color:'#fff'}));
  const placed=live.labelLayout(dense,[{x:25,y:30,w:100,h:100,cx:75,cy:80},{x:195,y:30,w:100,h:100,cx:245,cy:80}],{width:320,height:180},350);
  assert(placed.length>2);assert(placed.filter(x=>x.side===0).length<=4&&placed.filter(x=>x.side===1).length<=4);
