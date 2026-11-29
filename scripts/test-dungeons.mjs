@@ -131,3 +131,6 @@ assert.deepEqual(bootFixture(previous,allKnown).state.d,allCleared,'Recover all 
 assert.deepEqual(bootFixture(allCleared).state.d,allCleared,'Even counters without a Codex survive startup');
 assert.deepEqual(bootFixture(zones.map(()=>0)).state.d,zones.map(()=>0),'Fresh save stays fresh');
 console.log('OK actual startup order: '+bootCases+' exact progression states, repeat reloads, full roster recovery and fresh saves');
+
+// Cosmetic aliases preserve a cleared boss even when only the old Codex title survived.
+for(const [oldTitle,newTitle] of [['Raymond Reddington – Pfandlisten-Pate','Raymond Reddington – Der Concierge'],['Dembe – Meister der Geduld','Dembe – Der Stoiker'],['Der Hotelgast ohne Check-out','John Wick – Der Exkommunizierte']]){const state={d:[0],keys:[false],codex:{foes:{['boss:Alias:'+oldTitle]:true}}};persist.kwRestoreDungeonProgress(state,[['Alias',1,[[42,newTitle]]]]);assert.equal(state.d[0],1);assert.equal(state.codex.foes['boss:Alias:'+newTitle],true);}

@@ -40,6 +40,9 @@ function gmRoll(p){return Math.random()<Math.min(1,Math.max(0,p*gmFactor('drop')
 function kwRestoreDungeonProgress(state,roster=zones){
  const old=Array.isArray(state.d)?state.d:[],keys=Array.isArray(state.keys)?state.keys:[];
  const found=state.codex?.foes||{};
+ // Preserve Codex-derived progress after a cosmetic title change.
+ const aliases={'Raymond Reddington – Der Concierge':'Raymond Reddington – Pfandlisten-Pate','Dembe – Der Stoiker':'Dembe – Meister der Geduld','John Wick – Der Exkommunizierte':'Der Hotelgast ohne Check-out'};
+ for(const z of roster)for(const [,title] of z[2]){const previous=aliases[title];if(previous&&found['boss:'+z[0]+':'+previous]===true)found['boss:'+z[0]+':'+title]=true;}
  state.d=roster.map((z,i)=>{
   let cleared=Math.min(z[2].length,Math.max(0,Math.floor(Number(old[i])||0)));
   while(cleared<z[2].length&&found['boss:'+z[0]+':'+z[2][cleared][1]]===true)cleared++;
