@@ -497,9 +497,6 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app *
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app *::-webkit-scrollbar {
  display:none;
 }
-html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #kwChatToggle {
- position:sticky;right:0;z-index:2;background:#251d2b;
-}
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena) {
  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(64px,.32fr) auto;
  overflow:hidden;gap:4px;padding:4px;
