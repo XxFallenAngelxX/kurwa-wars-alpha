@@ -11,6 +11,10 @@ window.kwSaveWarning=function(message){
  if(!el){el=document.createElement('div');el.id='kwSaveWarning';el.setAttribute('role','alert');el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#54251d;color:#fff1d4;padding:7px 12px;text-align:center;font:700 12px system-ui;pointer-events:none';document.body.appendChild(el)}
  el.textContent=message;el.hidden=false;
 };
+// Local development server supports an optional real LLM. Static Pages stays fully offline.
+if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+ window.kwVipDialogueProvider=async context=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const response=await fetch('/api/dialogue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal,cache:'no-store'});if(!response.ok)return null;return await response.json()}catch{return null}finally{clearTimeout(timer)}};
+}
 const kwFrame=document.createElement('iframe');kwFrame.setAttribute('aria-hidden','true');kwFrame.tabIndex=-1;kwFrame.style.cssText='position:fixed;left:-10000px;top:0;width:390px;height:760px;visibility:hidden;border:0;pointer-events:none';
 let kwBootGeneration=0;
 const kwYield=()=>new Promise(resolve=>setTimeout(resolve,0));
