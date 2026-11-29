@@ -98,7 +98,7 @@ const bootHelpers=persistenceSource.slice(persistenceSource.indexOf('function kw
 const bootCodex=combat.slice(combat.indexOf('function initCodex(){'),combat.indexOf("initCodex();let codexTab"));
 const boot=new Function('zones','fullRoster','saved',bootHelpers+`
  const localStorage={getItem:k=>k==='kwars5'?JSON.stringify(saved):null};
- const key='kwars5',serverBoot=null,towerNames=[];let msg='';
+ const key='kwars5',serverBoot=null,towerNames=[],GEAR_SLOTS=8,catalog=[];let msg='';
  function fresh(){throw Error('Unexpected fresh save')}
  function rememberItem(){}
  `+bootLoad+`
