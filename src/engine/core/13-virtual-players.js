@@ -7,7 +7,8 @@ const KW_SIM_TYPES=[
 ];
 const KW_SIM_NAMES=['Panzer','Pfand','Gurken','Schrott','Blyat','Gulasch','Kiosk','Lada','Socken','Kreisel'];
 const KW_SIM_SUFFIX=['Peter','Viktor','König','Günther','Baron','Oma','Meister','Mops','Mila','Igor'];
-let kwSimBusy=false,kwSimStatus='',kwSimLastError='';
+let kwSimBusy=false,kwSimStatus='',kwSimLastError='',kwSimBackground=null;
+function kwSimCancelCatchUp(){if(!kwSimBackground)return false;kwSimBackground=null;kwSimBusy=false;return true}
 function kwSimKey(){return 'kwars_sim_v1:'+ (gmAllowed()?'gm':'local')}
 function kwSimName(i){return KW_SIM_NAMES[i%10]+KW_SIM_SUFFIX[Math.floor(i/10)%10]+(i>=100?' '+Math.floor(i/100):'')}
 function kwSimCreate(count=KW_SIM_COUNT,now=Date.now()){
@@ -553,7 +554,7 @@ function kwSimAdvance(w,now=Date.now(),limit=4){
  return n?kwSimWrite(w):false;
 }
 function kwSimOffer(state,rating,avoid=null){
- if(kwSimBusy)return null;let w=kwSimRead();if(!w)return null;
+ if(kwSimBusy&&!kwSimCancelCatchUp())return null;let w=kwSimRead();if(!w)return null;
  const p=kwSimOpponent(w,null,totals(state.eq,state),state.level,rating,new Set(),avoid);if(!p)return null;
  const r=kwSimArenaTerms(state.level),rival={id:p.id,name:p.name,avatar:p.avatar,role:'player',stats:kwSimStats(p),cp:kwSimCP(p),inspection:kwRankInspectionState(p.state)};
  return {...r,offeredAt:Date.now(),heroLevel:state.level,l:p.state.level,cost:0,type:p.avatar%foeTypes.length,ai:0,arena:true,bg:2,enemy:profileEscape(p.name),rival};
@@ -563,6 +564,7 @@ function kwSimRank(){
  return w.players.map(p=>({p:{id:p.id,name:p.name,avatar:p.avatar,role:'player',simulated:true},r:{level:p.state.level,cp:kwSimCP(p),arenaWins:p.state.arena.wins,arenaLosses:p.state.arena.losses,bosses:(p.state.d||[]).reduce((n,v)=>n+v,0)}}));
 }
 function kwSimArenaTick(b){
+ kwSimCancelCatchUp(); // Never publish an older NPC snapshot over a live arena result.
  b.duel??=kwSimDuel(b.p,b.playerLevel,b.foe,b.o.l,Math.random()<.5?0:1);
  const ev=kwSimTurn(b.duel),[a,r]=b.duel.fighters;
  b.turn=b.duel.turn;b.h=a.hp;b.e=r.hp;b.healPop=0;b.foeHealPop=0;
@@ -617,16 +619,18 @@ function kwSimCatchUp(w,now=Date.now()){
  if(!w||kwSimBusy||battle?.running)return false;
  let remaining=Math.min(4,Math.max(0,Math.floor((now-w.wall)/KW_SIM_STEP)));if(!remaining)return false;
  if(typeof structuredClone!=='function')return kwSimAdvance(w,now);
- const key=kwSimKey(),copy=structuredClone(w);let step=null;kwSimBusy=true;
+ const key=kwSimKey(),copy=structuredClone(w),token={};let step=null;kwSimBackground=token;kwSimBusy=true;
  function batch(){
-  if(key!==kwSimKey()){kwSimBusy=false;return}
+  if(kwSimBackground!==token)return;
+  if(key!==kwSimKey()||battle?.running){kwSimCancelCatchUp();return}
   try{
    const end=Date.now()+6;
    do{step??=kwSimStepBegin(copy);if(!kwSimStepSlice(copy,step,end))break;step=null;copy.wall+=KW_SIM_STEP;remaining--;}while(remaining>0&&Date.now()<end);
    if(remaining){setTimeout(batch,0);return}
-   kwSimWrite(copy);
+   const published=kwSimWrite(copy);
+   if(published&&Date.now()-copy.wall>=KW_SIM_STEP)setTimeout(()=>{if(!serverBoot&&!onboard52&&!kwSimBusy&&!battle?.running&&key===kwSimKey()){const next=kwSimRead();if(next)kwSimCatchUp(next)}},750);
   }catch(e){kwSimLastError='Simulation failed: '+String(e.message||e)}
-  kwSimBusy=false;if(['Rangliste','Arena'].includes(page))render();
+  kwSimCancelCatchUp();if(['Rangliste','Arena'].includes(page))render();
  }
  setTimeout(batch,0);return true;
 }
