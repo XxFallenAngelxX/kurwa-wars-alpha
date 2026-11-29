@@ -175,3 +175,5 @@ assert(hqCurveSource.includes('1-hqConstructionReduction(lv)'));
 assert(hqCurveSource.includes('1-hqConstructionReduction(levels[5])'));
 assert(hqCurveSource.includes('100*hqConstructionReduction(q.lv[5])'));
 console.log('OK shared long-term HQ construction curve and UI consistency');
+
+const matDropSrc=readFileSync(new URL('../src/engine/core/05-materials-enemies.js',import.meta.url),'utf8');const acceptMaterial=new Function(matDropSrc.split('\n').find(l=>l.startsWith('function kwMaterialDropAccepted('))+';return kwMaterialDropAccepted')();for(const k of ['oil','electronics','precision']){assert(acceptMaterial(k,()=>.799));assert(!acceptMaterial(k,()=>.8))}for(const k of ['scrap','bolts','rubber','tape','wire'])assert(acceptMaterial(k,()=>.99));assert(hqCurveSource.includes('bolts:.12*f*1.30'));assert(hqCurveSource.includes('electronics:.1*f*.80,precision:l>=5?.035*f*.80:0'));console.log('OK targeted material production and battle drop factors');
