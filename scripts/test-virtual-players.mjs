@@ -13,7 +13,7 @@ assert.match(layout,/\.kwRankEntry\s*\{[^}]*flex:0 0 auto;[^}]*min-height:56px/)
 assert.match(layout,/\.kwRankList\s*\{[^}]*overflow-y:auto/);
 assert.match(layout,/\.kwSimResetGrid\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(layout,/\.kwSimTimeGrid\s*\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
-assert.match(read('src/host/browser-ui.js'),/\.kwAchievementList,\.kwRankList,\.baggrid/);
+assert.match(read('src/engine/features/06-placement-tutorial-runtime.js'),/\.kwAchievementList,\.kwRankList,\.baggrid/);
 assert.match(sim,/kwSimMetrics/);assert.match(sim,/kwSimStyleTable/);
 assert.match(read('src/engine/core/12-milestones-profiles.js'),/kwRankEntry/);
 const setup=`
