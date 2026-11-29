@@ -37,7 +37,7 @@ function gmAction(action){if(!gmAllowed()||!gmState().enabled||battle?.running)r
 function kwMissionIdentity(o){return (o.enemy||o.name||'')+' · Lv '+num(o.l)}
 function kwMissionIdentityMarkup(o){const title=o.qid?.startsWith('poland_')?`<small class="gold missionObjective">${logEscape(o.name)}</small>`:'';return `${title}<h3>${kwMissionIdentity(o)}</h3><small class="missionDesc">${o.desc}</small>`}
 // Explicit selection changes refresh the quest-giver line, not timer-driven renders.
-function kwMissionPage(step){if(page!=='Missionen'||s.travel||battle?.running||![1,-1].includes(step)||offers.length<2)return;mp=(mp+step+offers.length)%offers.length;AudioGame.voice('quest');render()}
+function kwMissionPage(step){if(page!=='Missionen'||s.travel||battle?.running||![1,-1].includes(step)||offers.length<2)return;mp=(mp+step+offers.length)%offers.length;AudioGame.npcText('quest');render()}
 // Story dungeon fog of war: only cleared, current and next encounters are revealed.
 const DUNGEON_UNKNOWN_ART="./assets/ui/unknown-enemy.webp?v=75a53a39";
 // Four-column location atlas, indexed by stable story dungeon ID (0–13).

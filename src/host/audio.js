@@ -1,16 +1,14 @@
 const AudioGame = (()=>{
- const defaults={music:0,sfx:65,voice:0,muted:false,voiceMode:"text"};let cfg={...defaults};
- try{let x=JSON.parse(localStorage.getItem('kwars_audio_v1')||'{}');for(let k of ['music','sfx','voice'])if(Number.isFinite(x[k]))cfg[k]=Math.max(0,Math.min(100,x[k]));cfg.muted=x.muted===true;cfg.voiceMode=x.voiceMode==="text"?"text":"cartoon"}catch(e){}
- let ctx=null,master=null,musicGain=null,fxGain=null,voiceGain=null,current=null,desired='garage',serial=0,voiceSerial=0,voiceSource=null,status='Tippe auf einen Button, um Audio zu aktivieren.';
- const cache=new Map();let talking=false,voiceTimer=null,subtitleTimer=null,activeKey=null;const lastLine={};
+ const defaults={music:0,sfx:65,muted:false};let cfg={...defaults};
+ try{let x=JSON.parse(localStorage.getItem('kwars_audio_v1')||'{}');for(let k of ['music','sfx'])if(Number.isFinite(x[k]))cfg[k]=Math.max(0,Math.min(100,x[k]));cfg.muted=x.muted===true}catch(e){}
+ let ctx=null,master=null,fxGain=null,desired='garage',status='Tippe auf einen Button, um Audio zu aktivieren.';
  function persist(){try{localStorage.setItem('kwars_audio_v1',JSON.stringify(cfg))}catch(e){}}
  function statusUI(){let el=document.getElementById('audioStatus');if(el)el.textContent=status;let b=document.getElementById('audioMute');if(b)b.textContent=cfg.muted?'Ton einschalten':'Alles stumm';}
- function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio nicht unterstützt');ctx=new AC();master=ctx.createGain();musicGain=ctx.createGain();fxGain=ctx.createGain();voiceGain=ctx.createGain();let lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=10;lim.ratio.value=6;for(let g of [musicGain,fxGain,voiceGain])g.connect(master);master.connect(lim);lim.connect(ctx.destination);apply();return true}catch(e){console.error('WebAudio init',e);ctx=null;status='Effekt-Engine: '+e.message;statusUI();return false}}
- function apply(){if(media)media.volume=cfg.muted?0:cfg.music/100*(desired==='fight'?.12:.23);if(!ctx)return;let t=ctx.currentTime;for(let [g,v] of [[master,cfg.muted?0:.9],[musicGain,cfg.music/100*(desired==='fight'?.12:.23)],[fxGain,cfg.sfx/100*.85],[voiceGain,cfg.voice/100*.95]])g.gain.setTargetAtTime(v,t,.025);syncAmbient();}
- function unlock(){sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.then(()=>{syncAmbient();warmMechanical();forgeWarm()}).catch(e=>{console.warn('SFX resume',e)});}
- function buffer(id){if(!cache.has(id)){let p=Promise.resolve().then(async()=>{await window.kwLoadHostAudio();let src=id.startsWith('m:')?(AUDIO_ASSETS.tracks[id.slice(2)]||AUDIO_ASSETS.tracks.garage):AUDIO_ASSETS.voices[id.slice(2)];let raw=atob(src.split(',')[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return ctx.decodeAudioData(bytes.buffer)}).catch(e=>{cache.delete(id);throw e});cache.set(id,p)}return cache.get(id)}
+ function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio nicht unterstützt');ctx=new AC();master=ctx.createGain();fxGain=ctx.createGain();let lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=10;lim.ratio.value=6;fxGain.connect(master);master.connect(lim);lim.connect(ctx.destination);apply();return true}catch(e){console.error('WebAudio init',e);ctx=null;status='Effekt-Engine: '+e.message;statusUI();return false}}
+ function apply(){if(media)media.volume=cfg.muted?0:cfg.music/100*(desired==='fight'?.12:.23);if(!ctx)return;let t=ctx.currentTime;for(let [g,v] of [[master,cfg.muted?0:.9],[fxGain,cfg.sfx/100*.85]])g.gain.setTargetAtTime(v,t,.025);syncAmbient();}
+ function unlock(){sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.then(()=>{status='Audio aktiv · lokale Aufnahmen';statusUI();syncAmbient();warmMechanical();forgeWarm()}).catch(e=>{console.warn('SFX resume',e)});}
  const playlist=["Kurwa Wars - Rise of the Underground.mp3","Kurwa Wars - Unnamed song.mp3"];
- let media=null,mediaNode=null,trackIndex=0,pending=null;
+ let media=null,trackIndex=0,pending=null;
  function stopMusic(){if(media)media.pause();pending=null;}
  function sync(gesture=false){
   if(document.hidden||cfg.muted||!cfg.music){stopMusic();return}
@@ -40,10 +38,11 @@ const AudioGame = (()=>{
   double:[.15,1200,.80,.28,.65],flush:[.13,1000,.82,.42,.85],glass:[.13,1400,.76,.45,.95],
   stun:[.14,1300,.73,.45,1.1],time:[.15,1500,.79,.65,1.20],silence:[.14,1400,.80,.60,1.20],
   cleanse:[.15,1700,.84,.70,1.30],reactor:[.19,1600,.81,.65,.90],curse:[.18,1650,.83,.95,1.10],
-  phase:[.18,1700,.82,.90,1.15],revive:[.23,2000,.85,1.75,2.0]
+  phase:[.15,1500,.82,.65,1.15],revive:[.18,1700,.82,1.1,2.0],
+  water:[0.1,1150,0.8,0.44,1.2],arrival:[0.13,1450,0.81,0.65,1.15],vanish:[0.11,1350,0.8,0.55,1.15],tech:[0.12,1250,0.78,0.45,1.1]
  };
  // Curated physical recordings replace bright optional laser, bell and sparkle cues.
- const combatRecordings={"blunt":["impactPunch_medium_000","impactPunch_medium_001","impactPunch_medium_003","impactSoft_heavy_001"],"heavyImpact":["impactPunch_heavy_000","impactPunch_heavy_001","impactPunch_heavy_003","impactPunch_heavy_004"],"metal":["impactMetal_heavy_001","impactMetal_heavy_003","impactPlate_heavy_002"],"projectile":["impactTin_medium_001","impactTin_medium_003"],"rubber":["impactSoft_medium_001","impactSoft_medium_003"],"swing":["impactSoft_medium_002","impactSoft_medium_004"],"arcane":["production/magic/magic-spell-cast"],"energy":["production/sci/laserSmall_002"],"heal":["production/magic/healing-spell"],"regen":["production/magic/healing-spell"],"recoup":["production/magic/magic-shimmer-swell"],"leech":["production/magic/magic-vortex-swirl"],"holy":["production/magic/holy-light-spell"],"ward":["production/magic/magic-shield"],"ice":["production/magic/ice-spell-freeze"],"lightning":["production/sci/laserLarge_002"],"fire":["production/sci/explosionCrunch_000","production/sci/explosionCrunch_002"],"poison":["production/sci/slime_000","production/sci/slime_001"],"bleed":["impactSoft_medium_002"],"counter":["impactPlate_heavy_002","impactPunch_heavy_002"],"double":["impactPunch_heavy_002","impactPunch_medium_003"],"flush":["production/sci/slime_000"],"glass":["impactGlass_medium_001","impactGlass_medium_003"],"stun":["impactSoft_heavy_001","impactPunch_heavy_003"],"time":["production/magic/magic-vortex-swirl"],"silence":["production/magic/magic-vanish-disappear"],"cleanse":["production/magic/holy-light-spell"],"reactor":["production/sci/lowFrequency_explosion_000","production/sci/lowFrequency_explosion_001"],"curse":["production/magic/dark-magic-curse"],"phase":["production/sci/lowFrequency_explosion_001"],"revive":["production/magic/summoning-spell"]};
+ const combatRecordings={"blunt":["impactPunch_medium_000","impactPunch_medium_001","impactPunch_medium_003","impactSoft_heavy_001"],"heavyImpact":["impactPunch_heavy_000","impactPunch_heavy_001","impactPunch_heavy_003","impactPunch_heavy_004"],"metal":["impactMetal_heavy_001","impactMetal_heavy_003","impactPlate_heavy_002"],"projectile":["impactTin_medium_001","impactTin_medium_003"],"rubber":["impactSoft_medium_001","impactSoft_medium_003"],"swing":["impactSoft_medium_002","impactSoft_medium_004"],"arcane":["production/magic/magic-spell-cast"],"energy":["production/sci/laserSmall_000","production/sci/laserSmall_002","production/sci/laserSmall_004"],"heal":["production/magic/healing-spell"],"regen":["production/magic/healing-spell"],"recoup":["production/magic/magic-shimmer-swell"],"leech":["production/magic/magic-vortex-swirl"],"holy":["production/magic/holy-light-spell"],"ward":["production/magic/magic-shield"],"ice":["production/magic/ice-spell-freeze"],"lightning":["production/sci/laserLarge_000","production/sci/laserLarge_002"],"fire":["production/sci/explosionCrunch_000","production/sci/explosionCrunch_002"],"poison":["production/sci/slime_000","production/sci/slime_001"],"bleed":["impactSoft_medium_002"],"counter":["impactPlate_heavy_002","impactPunch_heavy_002"],"double":["impactPunch_heavy_002","impactPunch_medium_003"],"flush":["production/sci/slime_000"],"glass":["impactGlass_medium_001","impactGlass_medium_003"],"stun":["impactSoft_heavy_001","impactPunch_heavy_003"],"time":["production/magic/magic-vortex-swirl"],"silence":["production/magic/magic-vanish-disappear"],"cleanse":["production/magic/holy-light-spell"],"reactor":["production/sci/lowFrequency_explosion_000","production/sci/lowFrequency_explosion_001"],"curse":["production/magic/dark-magic-curse"],"phase":["production/sci/lowFrequency_explosion_001"],"revive":["production/magic/summoning-spell"],"water":["production/sci/slime_000"],"arrival":["production/magic/teleport-in-arrival"],"vanish":["production/magic/teleport-out"],"tech":["glitch_001","glitch_003"]};
  const eventRecordings={"fight":["impactMetal_heavy_000","impactMetal_heavy_002"],"shrineOpen":["impactMetal_medium_001"],"shrineReturn":["impactMetal_medium_003"],"shrineLocked":["impactTin_medium_001"],"shrineOffer":["production/sci/slime_001"],"shrineFlush":["production/sci/slime_000"],"shrineCollect":["drop_002"],"shrineMagic":["production/magic/magic-spell-cast"],"shrineEnchant":["production/magic/magic-shield"],"shrineEpic":["production/magic/summoning-spell"],"refill":["production/sci/slime_001"],"fusionStart":["production/magic/magic-vortex-swirl"],"fusionCollect":["production/magic/magic-shield"],"portalOpen":["production/magic/magic-portal-open"],"walk":["footstep_concrete_001","footstep_concrete_003","footstep_grass_002"],"engineScooter":["production/sci/engineCircular_000"],"engineMoped":["production/sci/engineCircular_002"],"engineLada":["production/sci/spaceEngineLow_000"],"engineBenz":["production/sci/spaceEngineLow_003"],"engineHeli":["production/sci/engineCircular_004"],"magicHum":["production/magic/magic-portal-hum"]};
  const recordingPath=f=>'assets/audio/'+(f.startsWith('production/')?f:'sfx/'+f)+'.ogg';
  const combatPaths=k=>(combatRecordings[k]||[]).map(recordingPath);
@@ -63,18 +62,21 @@ const AudioGame = (()=>{
    if(now-magicAt>=(fast?.62:.38)){magicAt=now;combatSample(sound,delay,fast)}
    return
   }
-  const impact=sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='rubber'?'rubber':crit||finisher?'heavyImpact':'blunt';
+  const impact=({metal:'metal',projectile:'projectile',rubber:'rubber',blunt:crit||finisher?'heavyImpact':'blunt'})[sound];if(!impact)return;
   combatSample(impact,delay,fast,crit||finisher?1.10:1);
  }
  // Original recordings only, with separate repeat control for passive and rare effects.
- function magicProfile(kind,element){
-  if(kind==='epic')return ({epicEcho:'time',epicReactor:'reactor',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse',wickRage:'heavyImpact',wickOverdrive:'heavyImpact',redArrival:'metal',dembeRescue:'ward',dembeLast:'ward',isaacStasis:'ice',headHunter:'heavyImpact',vipSignatureReflect:'counter',vipSignaturePredict:'ward',vipSignatureHeal:'heal',vipSignatureEcho:'reactor',vipSignatureStrike:'heavyImpact'})[element]||null;
+ const vipCardAudio=Object.freeze({"blacklist":"silence","contingency":"ward","discipline":"ward","oath":"counter","override":"tech","reboot":"tech","no-compromise":"silence","cobra-focus":"heavyImpact","prediction-gigachad":"ward","reality-override":"reactor","make-us-whole":"curse","stasis-overload":"ice","mimetic-alloy":"metal","liquid-reform":"water","survival-instinct":"ward","last-resolve":"heal","champion-heart":"heal","last-bell":"heavyImpact","be-water":null,"formless-flow":"swing","honor-trial":"ward","final-hunt":"heavyImpact","cosmic-annihilation":"reactor","null-field":"silence","necrotic-evolution":"poison","mutation-surge":"curse","continental":"ward","overdrive":"heavyImpact","rage":"heavyImpact","swap":"arrival","returning":"vanish","guestDefeated":"heavyImpact"});
+ function magicProfile(kind,element,sound){
+  if(sound?.startsWith('vip-card:'))return vipCardAudio[sound.slice(9)]||null;
+  if(kind==='phase')return ({armor:'ward',rage:'heavyImpact'})[element]||'phase';
+  if(kind==='epic')return ({epicEcho:'time',epicReactor:'reactor',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse',wickRage:'heavyImpact',wickOverdrive:'heavyImpact',redArrival:'metal',dembeRescue:'ward',dembeLast:'ward',isaacStasis:'ice',headHunter:'heavyImpact',vipSignatureReflect:'counter',vipSignaturePredict:'ward',vipSignatureHeal:'heal',vipSignatureEcho:'reactor',vipSignatureStrike:'heavyImpact',vip0:'heavyImpact',vip2:'tech',vip4:'counter',vip6:'heal',vip7:'revive',vip8:'silence',vip10:'counter',vip12:'ward',vip107:'heavyImpact',vip117:'curse',vip118:'ice',vip128:'regen'})[element]||null;
   if(kind==='proc'||kind==='dot')return ({fire:'fire',poison:'poison',frost:'ice',lightning:'lightning',holy:'holy',shadow:'curse',arcane:'arcane',bleed:'bleed',weaken:'curse',wound:'curse',fury:'heavyImpact'})[element]||null;
   return kind;
  }
- function combatCue({kind,element='',delay=0,fast=false}){
+ function combatCue({kind,element='',sound='',delay=0,fast=false}){
   if(!enabled('sfx'))return;
-  const key=magicProfile(kind,element),p=combatMix[key];if(!p)return;
+  const key=magicProfile(kind,element,sound),p=combatMix[key];if(!p)return;
   const now=ctx.currentTime,t=Math.max(0,Math.min(.25,delay/1000)),major=['revive','curse','phase'].includes(key);
   const passive=['heal','regen','recoup','leech'].includes(key),dot=kind==='dot';
   // DoT ticks are already visible; never replay their full spell every round.
@@ -187,12 +189,12 @@ const AudioGame = (()=>{
 
  // HQ building identities: distinct material and machine signatures, no reward jingles.
  const hqSoundPlans=[
-  {name:'scrapyard',hits:[['metal',0,.86],['latch',.13,.65],['metal',.29,.80]],noise:[.19,.09,1100,.06],motor:[90,58,.20,.07,.12]},
-  {name:'accounting',hits:[['wood',0,.58],['latch',.095,.43],['soft',.21,.46]],noise:[.12,.055,750,.08],motor:[135,75,.105,.045,.16]},
-  {name:'university',hits:[['wood',0,.65],['soft',.17,.50],['wood',.31,.44]],noise:[.16,.075,950,.055],motor:[108,52,.12,.045,.20]},
-  {name:'lab',hits:[['latch',0,.63],['metal',.27,.64]],noise:[.22,.09,1450,.075],motor:[92,175,.31,.10,.07]},
-  {name:'warehouse',hits:[['wood',0,.86],['wood',.22,.70],['latch',.39,.63]],noise:[.20,.08,580,.08],motor:[72,45,.24,.09,.12]},
-  {name:'construction',hits:[['stone',0,.86],['metal',.13,1],['metal',.27,.9],['wood',.45,.74]],noise:[.22,.10,1350,.12],motor:[105,60,.25,.075,.16]}
+  {name:'scrapyard',hits:[['metal',0,.86],['latch',.13,.65],['metal',.29,.80]]},
+  {name:'accounting',hits:[['wood',0,.58],['latch',.095,.43],['soft',.21,.46]]},
+  {name:'university',hits:[['wood',0,.65],['soft',.17,.50],['wood',.31,.44]]},
+  {name:'lab',hits:[['latch',0,.63],['metal',.27,.64]]},
+  {name:'warehouse',hits:[['wood',0,.86],['wood',.22,.70],['latch',.39,.63]]},
+  {name:'construction',hits:[['stone',0,.86],['metal',.13,1],['metal',.27,.9],['wood',.45,.74]]}
  ];
  const hqSoundAt=new Map();
  function hqSound(k){
@@ -231,16 +233,9 @@ const AudioGame = (()=>{
  }
  function victorySound(){sampleFx('win')}
 
- function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;}}
- function stopVoice(){voiceSerial++;clearTimeout(voiceTimer);clearTimeout(subtitleTimer);activeKey=null;talking=false;subtitle(null);apply()}
- function voiceMode(mode){cfg.voiceMode=mode==='text'?'text':'cartoon';persist();stopVoice();}
- let textTimer=null;
- function npcText(k){if(activeKey==='level')return;let count=NPC_GROUPS[k];if(!count||document.hidden)return;let i=Math.floor(Math.random()*count);if(i===lastLine[k])i=(i+1)%count;lastLine[k]=i;let line=NPC_LINES[k+i];clearTimeout(textTimer);subtitle(line);textTimer=setTimeout(()=>subtitle(null),Math.min(6500,Math.max(2500,1000+line.text.length*45)));}
- function voice(k){if(NPC_GROUPS[k])npcText(k);}
-
- function set(k,v){if(!['music','sfx','voice'].includes(k))return;cfg[k]=Math.max(0,Math.min(100,Number(v)||0));persist();if(k==='voice'&&cfg.voice===0)stopVoice();apply();if(k==='music'){if(cfg.music===0){stopMusic();pending=null}else sync()}let out=document.getElementById('audioVal_'+k);if(out)out.textContent=cfg[k]+' %';}
- function toggle(){cfg.muted=!cfg.muted;persist();apply();if(cfg.muted){stopMusic();pending=null;stopVoice()}else unlock();statusUI()}
+ function set(k,v){if(!['music','sfx'].includes(k))return;cfg[k]=Math.max(0,Math.min(100,Number(v)||0));persist();apply();if(k==='music'){if(cfg.music===0){stopMusic();pending=null}else sync()}let out=document.getElementById('audioVal_'+k);if(out)out.textContent=cfg[k]+' %';}
+ function toggle(){cfg.muted=!cfg.muted;persist();apply();if(cfg.muted){stopMusic();pending=null}else unlock();statusUI()}
  document.addEventListener('click',e=>{let b=e.target.closest?.('button');if(!b||b.disabled)return;unlock();if(!b.closest('.audioPage')&&!b.closest('#nav')&&!b.closest('[data-control]')){if(b.matches('.slot,.kwLootCard'))fx('select');else if(b.matches('[aria-pressed],[role=switch]'))fx('toggle');else if(b.matches('[type=submit]'))fx('confirm');}},true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();pending=null;stopVoice();stopAmbient()}else{sync();syncAmbient()}});
- return {cfg,unlock,scene,fx,combatAttack,combatCue,magicProfile,voice,voiceMode,set,toggle,clearNpc:()=>{if(activeKey==='level')return;clearTimeout(textTimer);const el=document.getElementById("npcSubtitle");if(el)el.hidden=true;},status:()=>status,debug:()=>({state:ctx?.state,track:media?playlist[trackIndex]:null,desired,ambient:ambientVoice?.id||null,decoded:cache.size,sampleOnly:true,decodedSfx:forgeDecoded.size+mechanicalBuffers.size})};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();pending=null;stopAmbient()}else{sync();syncAmbient()}});
+ return {cfg,unlock,scene,fx,combatAttack,combatCue,magicProfile,set,toggle,status:()=>status,debug:()=>({state:ctx?.state,track:media?playlist[trackIndex]:null,desired,ambient:ambientVoice?.id||null,sampleOnly:true,decodedSfx:forgeDecoded.size+mechanicalBuffers.size})};
 })();

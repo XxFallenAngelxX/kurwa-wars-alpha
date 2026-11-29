@@ -409,7 +409,7 @@ function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=
  if(x.markup!==undefined){kwSyncPortraitBreathing();window.kwWorldFxSync?.();kwSyncLootReveal();kwSyncForgeTravel();}
  kwSyncVipCinematic();
  window.kwCombatFX?.sync();
- try{AudioGame.scene(x.scene);for(const [k,v] of x.events||[]){if(k==='fx'||k==='voice')AudioGame[k](v)}if(x.markup!==undefined)kwUiSoundSync(x.events);for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(x.result?.ok===false?x.result.reason:'');}
+ try{AudioGame.scene(x.scene);for(const [k,v] of x.events||[]){if(k==='fx')AudioGame.fx(v)}if(x.markup!==undefined)kwUiSoundSync(x.events);for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode);}catch(e){console.error('Game event error',e)}if(x.result?.portal){location.href='/';return}err(x.result?.ok===false?x.result.reason:'');}
 window.kwPlayCombatAttack=hit=>{window.kwCombatFX?.attack(hit);AudioGame.combatAttack(hit)};
 window.kwCombatFx=(sound,delay)=>setTimeout(()=>AudioGame.fx(sound),delay*1000);
 let kwCombatViewPending=false;
@@ -426,7 +426,7 @@ window.kwRequestCombatView=function(){
 function kwTextEditing(){return !!document.activeElement?.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable="true"]')}
 async function send(path,data){if(busy){if(path==='/api/game/action')queued=[path,data];return}busy=true;try{let x=await api(path,data);apply(x);if(mount.querySelector('#app'))window.kwBoot?.ready()}catch(e){kwTrace('ui.request.failed',{path});err(e.message+' – Verbindung wird erneut versucht.')}finally{busy=false;if(queued){let q=queued;queued=null;send(...q)}}}
 function action(e,value,token=e.dataset.control){if(!token)return;let name=mount.querySelector('#profileInput');if(name&&e!==name)kwFrame.contentWindow.__profileDraft=name.value;let confirmed=!e.dataset.confirm||confirm('Diese Aktion wirklich ausführen?');if(!confirmed){AudioGame.fx('cancel');return}kwUiSoundMark(e);send('/api/game/action',{token,...(value===undefined?{}:{value:String(value)}),confirmed,etag})}
-function audioAction(e,value){let a=e.dataset.audio;if(!a)return;let m=a.match(/^AudioGame\.(toggle|unlock|fx|voice|set|voiceMode)\((?:'([^']*)')?(?:,this.value)?\)$/);if(!m)return;try{if(m[1]==='set')AudioGame.set(m[2],value);else AudioGame[m[1]](m[2]);}catch{}}
+function audioAction(e,value){let a=e.dataset.audio;if(!a)return;let m=a.match(/^AudioGame\.(toggle|unlock|set)\((?:'([^']*)')?(?:,this.value)?\)$/);if(!m)return;try{if(m[1]==='set')AudioGame.set(m[2],value);else AudioGame[m[1]](m[2]);}catch{}}
 // A backdrop click is accepted only if the pointer also started on that same backdrop.
  // Inner controls, text selections, scroll gestures and mandatory dialogs stay untouched.
  function kwBackdropToken(target){return target?.matches?.('#modal:not([hidden])[data-backdrop-control]')?target.dataset.backdropControl:null}
