@@ -345,25 +345,57 @@ function kwUiSoundState(){const modal=mount.querySelector('#modal:not([hidden])'
 function kwUiSoundMark(e){kwUiSoundBefore=kwUiSoundState();kwUiSoundUntil=performance.now()+1800;kwUiSoundIntent=e?.dataset?.audio?'audio':e?.closest?.('.slot,.kwLootCard,.itemintro,.inventorySlot')?'select':''}
 function kwUiSoundSync(events){if(!kwUiSoundBefore||performance.now()>kwUiSoundUntil){kwUiSoundBefore=null;return}const before=kwUiSoundBefore,after=kwUiSoundState(),keys=new Set((events||[]).filter(e=>e[0]==='fx').map(e=>e[1]));const intent=kwUiSoundIntent;kwUiSoundBefore=null;kwUiSoundIntent='';if(intent==='audio')return;if(intent==='select'){if(!keys.size)AudioGame.fx('select');return}if(before.modal!==after.modal){const key=after.modal?(AudioGame.debug().desired==='factory'||AudioGame.debug().desired==='workshop'?'buildingOpen':'open'):'close';if(!keys.size)AudioGame.fx(key)}else if(before.screen!==after.screen||before.nav!==after.nav){if(!keys.size)AudioGame.fx('nav')}else if(!keys.size&&!(events||[]).some(e=>e[0]==='voice'))AudioGame.fx('click')}
 // The visible browser owns the animation clock, not the hidden engine iframe.
-let kwVipVisualClock=null,kwVipVisualPreload=null;
+let kwVipVisualClock=null,kwVipVisualPreload=null,kwVipSceneClock=null;
 function kwVipLoadArt(url){const img=new Image();img.src=url;return img.decode().catch(()=>{});}
+function kwVipClearLayer(){if(kwVipVisualClock){clearTimeout(kwVipVisualClock.timer);kwVipVisualClock.portal?.remove();kwVipVisualClock=null}}
+function kwVipPositionLayer(portal,arena){
+ const a=arena.getBoundingClientRect(),p=arena.querySelector('.fighter:not(.foe) .fightart')?.getBoundingClientRect(),e=arena.querySelector('.fighter.foe .fightart')?.getBoundingClientRect();
+ if(!p||!e||a.width<40||a.height<40)return false;
+ const names=[...arena.querySelectorAll('.fighter .name')].map(n=>n.getBoundingClientRect().top);
+ const speeches=[...arena.querySelectorAll('.fighter .fightSpeech')].map(n=>n.getBoundingClientRect().bottom).filter(y=>y<=Math.min(p.top,e.top)+8);
+ const top=Math.max(a.top+3,Math.min(p.top,e.top)-12,...speeches),bottom=Math.min(a.bottom-3,Math.max(p.bottom,e.bottom)+6,...names.map(y=>y-5));
+ const height=bottom-top;if(height<52)return false;
+ const width=a.width,left=a.left,center=width/2;
+ portal.style.left=left+'px';portal.style.top=top+'px';portal.style.width=width+'px';portal.style.height=height+'px';
+ portal.style.setProperty('--kw-card-width',Math.max(28,Math.min(width*.46,(height-24)*.64,200))+'px');
+ portal.style.setProperty('--kw-origin-x',(e.left+e.width/2-left-center)+'px');
+ portal.style.setProperty('--kw-origin-y',(e.top+e.height/2-top-height/2)+'px');
+ return true;
+}
+function kwVipSyncBackdrop(arena){
+ const back=arena?.querySelector('.kwVipSceneBackdrop'),id=arena?.dataset.kwFxEncounter;
+ if(!back){kwVipSceneClock=null;return}
+ const key=id+'|'+back.querySelector('img')?.getAttribute('src');
+ if(kwVipSceneClock?.key!==key)kwVipSceneClock={key,at:performance.now()};
+ const age=performance.now()-kwVipSceneClock.at;
+ back.style.setProperty('--kw-scene-delay',-Math.min(1000,age)+'ms');back.dataset.kwVipScenePlay='1';
+}
 function kwSyncVipCinematic(){
  const arena=mount.querySelector('.arena[data-kw-vip="5"]');
- if(!arena?.classList.contains('battleActive')){kwVipVisualClock=null;return}
+ if(!arena?.classList.contains('battleActive')){kwVipClearLayer();kwVipSceneClock=null;return}
+ kwVipSyncBackdrop(arena);
  if(!kwVipVisualPreload)kwVipVisualPreload=Promise.all(['continental-card.webp?v=53d7116c','overdrive-card.webp?v=9723997a','rage-card.webp?v=4638db0f','continental-scene.webp?v=90328138','rage-scene.webp?v=936ddeb8'].map(n=>kwVipLoadArt('./assets/vip/'+n)));
- const layer=arena.querySelector('.kwVipEventLayer');if(!layer){kwVipVisualClock=null;return}
- const key=layer.dataset.kwVipCinematic,duration=Number(layer.dataset.kwVipDuration)||3400;
- const activate=(node,clock)=>{if(clock.at===null)return;const age=Math.min(duration,Math.max(0,performance.now()-clock.at));const a=node.getBoundingClientRect(),p=node.closest('.arena')?.querySelector('.fighter.foe .fightart')?.getBoundingClientRect();if(p){node.style.setProperty('--kw-origin-x',(p.left+p.width/2-a.left-a.width/2)+'px');node.style.setProperty('--kw-origin-y',(p.top+p.height/2-a.top-a.height*.48)+'px');}node.style.setProperty('--kw-event-duration',duration+'ms');node.style.setProperty('--kw-event-delay',-age+'ms');node.dataset.kwVipPlay='1';const back=node.closest('.arena')?.querySelector('.kwVipSceneBackdrop');if(back){back.style.setProperty('--kw-scene-delay',-age+'ms');back.dataset.kwVipScenePlay='1';}};
- if(kwVipVisualClock?.key===key){if(kwVipVisualClock.node!==layer){kwVipVisualClock.node=layer;activate(layer,kwVipVisualClock)}return;}
- const clock={key,at:null,node:layer};kwVipVisualClock=clock;
- const images=[...arena.querySelectorAll('.kwVipSceneBackdrop img,.kwVipEventArt')];
- let timeout;const bound=new Promise(resolve=>{timeout=setTimeout(resolve,2200)});
+ const source=arena.querySelector('.kwVipEventLayer'),modal=mount.querySelector('#modal:not([hidden])');
+ if(!source||modal){kwVipClearLayer();return}
+ const key=source.dataset.kwVipCinematic,duration=Number(source.dataset.kwVipDuration)||3400;
+ if(kwVipVisualClock?.key===key){if(kwVipVisualClock.portal&&!kwVipPositionLayer(kwVipVisualClock.portal,arena))kwVipVisualClock.portal.hidden=true;return}
+ kwVipClearLayer();
+ const clock={key,portal:null,timer:null};kwVipVisualClock=clock;
+ const images=[...arena.querySelectorAll('.kwVipSceneBackdrop img,.kwVipEventArt')];let timeout;
+ const bound=new Promise(resolve=>{timeout=setTimeout(resolve,2000)});
  Promise.race([Promise.all(images.map(img=>img.decode().catch(()=>{}))),bound]).then(()=>{clearTimeout(timeout);requestAnimationFrame(()=>{
-  if(kwVipVisualClock!==clock)return;const node=mount.querySelector('.kwVipEventLayer');if(!node||node.dataset.kwVipCinematic!==key||document.hidden)return;
-  clock.at=performance.now();clock.node=node;activate(node,clock);
+  if(kwVipVisualClock!==clock||document.hidden)return;
+  const current=mount.querySelector('.arena[data-kw-vip="5"]'),node=current?.querySelector('.kwVipEventLayer');if(!node||node.dataset.kwVipCinematic!==key||mount.querySelector('#modal:not([hidden])'))return;
+  const portal=node.cloneNode(true);portal.hidden=false;portal.id='kwVipActionPortal';portal.removeAttribute('style');portal.style.setProperty('--kw-event-duration',duration+'ms');
+  if(!kwVipPositionLayer(portal,current)){try{kwFrame.contentWindow.kwVipVisualReady?.(key)}catch{}return}
+  // Direct child of body: cannot be painted behind the arena's portrait/FX stacking contexts.
+  document.body.append(portal);clock.portal=portal;portal.dataset.kwVipPlay='1';
   try{kwFrame.contentWindow.kwVipVisualReady?.(key)}catch(e){console.warn('VIP presentation acknowledgement',e)}
+  clock.timer=setTimeout(()=>{portal.remove();clock.portal=null;},duration+20);
  })});
 }
+function kwVipReposition(){const portal=kwVipVisualClock?.portal;if(!portal)return;const arena=mount.querySelector('.arena[data-kw-vip="5"]');portal.hidden=!arena||!kwVipPositionLayer(portal,arena)}
+window.addEventListener('resize',kwVipReposition);document.addEventListener('scroll',kwVipReposition,true);
 
 function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=x.styles;if(x.lang)document.documentElement.lang=x.lang;
  if(x.markup!==undefined){const oldFightLog=mount.querySelector('.raidRecent'),oldFightId=mount.querySelector('.arena')?.dataset.kwFxEncounter,oldFightTop=oldFightLog?.scrollTop||0,followFight=!oldFightLog||oldFightLog.scrollHeight-oldFightLog.clientHeight-oldFightTop<=24;let navLeft=mount.querySelector('.kwNavStrip')?.scrollLeft||0;let oldScreen=mount.querySelector('main'),oldHeading=oldScreen?.querySelector('h2')?.textContent;let scrolls=[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);let details=[...mount.querySelectorAll('details')].map(e=>e.open);let worldOld=mount.querySelector('.worldViewport');if(worldOld)kwWorldScroll=worldOld.scrollLeft;if(!mount.firstElementChild||mount.firstElementChild.id!=='app'){mount.innerHTML=x.markup}else{let tmp=document.createElement('template');tmp.innerHTML=x.markup;let next=tmp.content.firstElementChild,cur=mount.firstElementChild;if(!next||next.id!=='app'){mount.innerHTML=x.markup}else{let parts=[...next.children],old=[...cur.children];if(parts.length!==old.length||parts.some((el,i)=>el.tagName!==old[i].tagName||el.id!==old[i].id)){mount.innerHTML=x.markup}else{for(let i=0;i<parts.length;i++){if(kwComparableMarkup(old[i],parts[i])!==parts[i].outerHTML&&!kwPatchWorldScreen(old[i],parts[i])&&!kwPatchChatDock(old[i],parts[i]))old[i].replaceWith(parts[i])}}}}const strip=mount.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;const nav=mount.querySelector('#app>nav'),dock=mount.querySelector('#kwChatDock');if(nav&&dock){const base=mount.querySelector('#app').getBoundingClientRect(),r=nav.getBoundingClientRect();dock.style.setProperty('--kw-chat-bottom',Math.max(0,base.bottom-r.top)+'px')}let worldNew=mount.querySelector('.worldViewport');if(worldNew)worldNew.scrollLeft=kwWorldScroll;[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=e.matches('main,.kwAchievementList,.kwRankList')&&e.closest('main')?.querySelector('h2')?.textContent!==oldHeading?0:scrolls[i]||0);[...mount.querySelectorAll('details')].forEach((e,i)=>e.open=!!details[i]);const newFightLog=mount.querySelector('.raidRecent'),newFightId=mount.querySelector('.arena')?.dataset.kwFxEncounter;if(newFightLog)newFightLog.scrollTop=followFight||oldFightId!==newFightId?newFightLog.scrollHeight:oldFightTop;}etag=x.etag||etag;

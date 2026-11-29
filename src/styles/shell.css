@@ -541,3 +541,24 @@ html #app .arena:not(:has(.fighter:not(.foe) .fightSpeech)) .fighter.foe .fightS
 
 
 /* Cinematic styles live in engine/05-combat-inventory.css; no duplicate host overrides. */
+
+
+/* Single body-level action-card portal. Bounded to portrait band, no permanent obstruction. */
+#kwVipActionPortal{position:fixed!important;z-index:1000!important;pointer-events:none!important;overflow:hidden;isolation:isolate;--kw-event-accent:#ffc861;--kw-event-core:#fff3ce;--kw-event-shadow:#84501c;color:var(--kw-event-core);font:700 13px system-ui,sans-serif}
+#kwVipActionPortal[hidden]{display:none!important}
+#kwVipActionPortal[data-kw-vip-kind="rage"],#kwVipActionPortal[data-kw-vip-kind="overdrive"]{--kw-event-accent:#ff4939;--kw-event-core:#ffe2c1;--kw-event-shadow:#8a1315}
+#kwVipActionPortal[data-kw-vip-kind="swap"]{--kw-event-accent:#bea5ff;--kw-event-core:#f2eaff;--kw-event-shadow:#503e8e}
+#kwVipActionPortal .kwVipEventBanner{position:absolute;left:50%;top:50%;width:var(--kw-card-width);max-height:100%;transform-origin:center;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;filter:drop-shadow(0 3px 5px #000) drop-shadow(0 0 7px var(--kw-event-accent));animation:kwVipActionEject var(--kw-event-duration) linear both}
+#kwVipActionPortal .kwVipEventArt{display:block;width:100%;height:auto;aspect-ratio:5/8;object-fit:contain}
+#kwVipActionPortal .kwVipEventSubtitle{width:100%;padding:1px 0;text-align:center;color:var(--kw-event-core);font-size:clamp(8px,2.5vw,12px);line-height:1.05;text-shadow:0 1px 3px #000,0 0 4px #000;overflow-wrap:anywhere}
+#kwVipActionPortal .kwVipSwapCard{box-sizing:border-box;width:100%;aspect-ratio:5/8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;padding:5px;border:3px double #d5c0ff;border-radius:7px;background:radial-gradient(ellipse at 50% 35%,#704aa1,#241531 60%,#110b19);box-shadow:inset 0 0 0 3px #19111f,inset 0 0 14px #a478ff;color:#fff;overflow:hidden}
+#kwVipActionPortal .kwVipSwapMark{font-size:clamp(22px,7vw,42px);line-height:1;color:#e6d5ff;text-shadow:0 0 9px #b686ff}
+#kwVipActionPortal .kwVipSwapCard b{font-size:clamp(10px,3vw,15px);letter-spacing:.04em}
+#kwVipActionPortal .kwVipSwapCard strong{font-size:clamp(8px,2.3vw,12px);line-height:1.05;overflow-wrap:anywhere}
+#kwVipActionPortal .kwVipEventFlash{position:absolute;left:50%;top:50%;width:70%;height:100%;background:radial-gradient(ellipse,var(--kw-event-core),transparent 68%);mix-blend-mode:screen;opacity:0;animation:kwVipActionFlash var(--kw-event-duration) linear both}
+#kwVipActionPortal .kwVipEventRing{position:absolute;left:50%;top:50%;width:var(--kw-card-width);aspect-ratio:1;border:2px solid var(--kw-event-accent);border-radius:50%;box-shadow:0 0 15px var(--kw-event-accent);opacity:0;animation:kwVipActionRing var(--kw-event-duration) linear both}
+@keyframes kwVipActionEject{0%{opacity:0;transform:translate(calc(-50% + var(--kw-origin-x)),calc(-50% + var(--kw-origin-y))) perspective(600px) rotateY(83deg) rotateZ(-15deg) scale(.13)}4%{opacity:1;transform:translate(calc(-50% + var(--kw-origin-x)),calc(-50% + var(--kw-origin-y))) perspective(600px) rotateY(65deg) scale(.22)}12%{opacity:1;transform:translate(-50%,-50%) perspective(600px) rotateY(12deg) rotateZ(6deg) scale(.9)}19%{opacity:1;transform:translate(-50%,-50%) rotateZ(-3deg) scale(1.08)}24%{opacity:1;transform:translate(-50%,-50%) rotateZ(2deg) scale(1)}30%,77%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.78)}}
+@keyframes kwVipActionFlash{0%,8%,100%{opacity:0}14%{opacity:.52}30%{opacity:0}}
+@keyframes kwVipActionRing{0%,8%{opacity:0;transform:translate(-50%,-50%) scale(.3)}14%{opacity:.9}38%,100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
+@media(prefers-reduced-motion:reduce){#kwVipActionPortal .kwVipEventBanner{animation-name:kwVipActionStill}#kwVipActionPortal .kwVipEventFlash,#kwVipActionPortal .kwVipEventRing{display:none}}
+@keyframes kwVipActionStill{0%,80%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
