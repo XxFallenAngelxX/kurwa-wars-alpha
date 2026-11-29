@@ -22,3 +22,5 @@ reset('epicPrayer','none');a.hp=500;for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,fa
 reset('epicSanctuary','none');a.hp=300;for(let t=1;t<=5;t+=2)c.kwEpicStart(a,b,t,emit);assert.equal(a.hp,540);c.kwEpicStart(a,b,7,emit);assert.equal(a.hp,540);
 reset('epicCleanse','none');a.hp=500;a.weaponFx.epicFreeze={turns:1};a.weaponFx.epicCurse={turns:3};a.weaponFx.poison={turns:2,power:25};c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,600);assert(!a.weaponFx.epicFreeze&&!a.weaponFx.epicCurse&&!a.weaponFx.poison);
 console.log('OK: eight new healing and control mechanics; shared hard control immunity');
+
+reset('headHunter','none');c.kwEpicHit(a,b,100,true,1,emit);assert.equal(b.hp,1000);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,930);assert.equal(events.filter(x=>x[0]==='headHunter').length,2);for(let t=5;t<=11;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,860);reset('headHunter','none',20);c.kwEpicHit(a,b,100,true,1,emit);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,0);assert.equal(events.length,1);

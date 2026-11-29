@@ -77,15 +77,17 @@ function kwEnemyProfile(o,baseline){
   const choices=boss&&l>=60&&(seed%2===0||rank>=7)?epic:normal;
   enemyEnchant=choices[(seed>>>16)%choices.length].i;
  }
+ const wick=typeof kwUnderworldIndex==='function'&&kwUnderworldIndex(o)===5&&l>=25;
  const setSlots=new Set();
  if(enemySet)for(let i=0;i<enemySet.pieces;i++)setSlots.add((i+(seed%6))%6);
+ if(wick&&setSlots.delete(3)){const free=[0,1,2,4,5].find(k=>!setSlots.has(k));if(free!==undefined)setSlots.add(free)}
  const eq=Array.from({length:6},(_,slot)=>{
   const candidates=REGULAR_POOL.filter(a=>catalog[a][1]===slot),setSlot=setSlots.has(slot),setBase=setSlot?SET47_BASES[enemySet.index][slot]:-1;
-  const a=setBase>=0?setBase:candidates[Math.floor(random()*candidates.length)];
+  const signature=wick&&slot===3,a=signature?KW_UNDERWORLD_BASES[2]:setBase>=0?setBase:candidates[Math.floor(random()*candidates.length)];
   // Lower gear level than encounter level preserves the existing NPC difficulty curve.
-  const r=setSlot?4:rank?(l>=30?Math.min(4,2+Math.floor(rank/4)):Math.min(3,1+Math.floor(rank/4))):boss?(l>=30?2:1):hard&&l>=10?1:0;
+  const r=signature?4:setSlot?4:rank?(l>=30?Math.min(4,2+Math.floor(rank/4)):Math.min(3,1+Math.floor(rank/4))):boss?(l>=30?2:1):hard&&l>=10?1:0;
   const il=Math.max(1,Math.floor(l*(rank?(setSlot?.43+rank*.018:.50+rank*.023):setSlot?.27:boss?.40:hard?.42:.48)));
-  const item=make(a,il,r,{random,id:'foe-'+seed.toString(36)+'-'+slot,preferredAffix:forced[slot],effectLevel:l});
+  const item=make(a,signature?Math.max(25,il):il,r,{random,id:'foe-'+seed.toString(36)+'-'+slot,preferredAffix:forced[slot],effectLevel:l});
   if(setSlot)item.set47=enemySet.index;return item;
  });
  if(enemyEnchant!==undefined){const e=ENCHANT47[enemyEnchant];eq[e.slot??((seed>>>4)%6)].enchant47=enemyEnchant}
@@ -655,6 +657,7 @@ const KW_UNDERWORLD_BASES=[3,4,5].map(k=>REGULAR_EXTRA_START+REGULAR_EXTRA.index
 const KW_COMMON_BASE_POOL=REGULAR_POOL.filter(a=>!KW_UNDERWORLD_BASES.includes(a));
 function regularBase(){return pick(KW_COMMON_BASE_POOL)}
 function kwUnderworldBase(o){return KW_UNDERWORLD_BASES[kwUnderworldIndex(o)-3]??-1}
+function kwWickSignature(i){return !!i&&i.a===KW_UNDERWORLD_BASES[2]&&i.r>=4&&i.l>=25}
 function isUniqueBase(a){return a>=UNIQUE_BASE&&a<REGULAR_EXTRA_START}
 
 function uniqueMeta(k){return UNIQUE_META[k]||UNIQUE_META[0]}

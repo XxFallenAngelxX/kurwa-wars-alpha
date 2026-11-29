@@ -403,8 +403,8 @@ function kwSimSideOffer(p,now){
  let q=p.state,a=kwSimModel(p);if(typeof zones==='undefined'||a.nextBoss>now)return null;
  let i=zones.findIndex((z,k)=>dungeonUnlocked(q,k)&&q.d[k]<(typeof DUNGEON_STORY_COUNTS!=='undefined'?DUNGEON_STORY_COUNTS[k]:z[2].length));if(i<0)i=zones.findIndex((z,k)=>dungeonUnlocked(q,k)&&q.d[k]<z[2].length);
  if(i>=0&&Math.random()<.6){return storyDungeonEncounter(i,q.d[i])}
- if(q.level>=50&&q.fairyTower<100&&Math.random()<.25){let floor=q.fairyTower+1,l=fairyLevel(floor);return {fairy:true,tower:true,event:false,floor,l,type:((floor-1)*37+7)%foeTypes.length,cost:0,g:Math.round(180+l*65),x:Math.round(90+l*22),variance:1.18+.002*floor}}
- if(q.level>=25){let event=q.level>=35&&Math.random()<.25,n=event?q.eventTower:q.tower,l=1+Math.floor(n*1.45);return {tower:true,event,floor:n+1,l,type:event?(n*17+5)%foeTypes.length:(n%4*7+15)%foeTypes.length,cost:0,g:Math.round((100+l*35)*(1+roomBonus(11,q.rooms[11]))),x:Math.round(35+l*8),variance:1.12}}
+ if(q.level>=50&&typeof kwFairyEncounter==='function'&&q.fairyTower<FAIRY_FLOORS&&Math.random()<.25)return kwFairyEncounter(q);
+ if(q.level>=25){let event=q.level>=35&&Math.random()<.25,n=event?q.eventTower:q.tower,l=1+Math.floor(n*1.45);return {tower:true,event,randomFoe:true,floor:n+1,l,type:typeof kwCycleFoe==='function'?kwCycleFoe(n,foeTypes.length,event?17:37,event?5:15):n%foeTypes.length,cost:0,g:Math.round((100+l*35)*(1+roomBonus(11,q.rooms[11]))),x:Math.round(35+l*8),variance:1.12}}
  return null;
 }
 function kwSimActivity(p,now){
@@ -452,7 +452,7 @@ function kwSimFinishFight(p,o,r,now){
  q.wins++;kwSimAward(p,o.g,o.x);q.codex.foes[foeKey(o)]=true;
  if(mission){kwSimCount(p,'missions');kwSimNextKey(p)}
  if(o.d!==undefined){q.d[o.d]++;kwSimCount(p,'bosses')}
- else if(o.fairy){q.fairyTower=Math.min(100,o.floor);kwSimCount(p,'fairyFloors')}
+ else if(o.fairy){q.fairyTower=Math.min(typeof FAIRY_FLOORS==='number'?FAIRY_FLOORS:1000,o.floor);kwSimCount(p,'fairyFloors')}
  else if(o.event){q.eventTower++;a.eventHp=Math.max(.01,r.hpRatio);a.eventRun=true;kwSimCount(p,'eventFloors')}
  else if(o.tower){q.tower++;kwSimCount(p,'towerFloors')}
  if(o.activity)kwSimFind(p,o.find);
