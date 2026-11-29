@@ -3224,8 +3224,8 @@ const SPECIAL_LORE={
   const _render=render;
   render=function(){ injectStyle(); _render(); injectLangBar(); applyTranslations(); decorateMissionPanels(); updateJourneyNotice(); };
   if(!Array.isArray(s.offers)||s.offerLevel!==s.level||s.questPatch!==QUEST_PATCH_VERSION||s.offerLang!==s.lang||!s.offers.every(o=>o&&o.qid&&Number.isInteger(o.bg))){ roll(); }
-  s.offers=offers;save();
-  render();
+  s.offers=offers;
+  // The first render/save runs after every feature has registered its tables.
 })();
 
 
@@ -4445,7 +4445,8 @@ render=function(){
 };
 const kwCss55=document.createElement('style');kwCss55.textContent='.kw55Guide{max-height:88%;overflow:auto;gap:10px;text-align:left}.kw55GuideHead{display:flex;align-items:center;gap:8px;flex-shrink:0}.kw55GuideHead h3{flex:1;margin:0}.kw55GuideIntro{display:grid;gap:9px;padding:10px;background:#302431;border-radius:8px}.kw55GuideTile{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:45px;text-align:left;flex-shrink:0}.kw55GuideArticle{padding:10px;line-height:1.5}.kw55GuideArticle h4{margin:12px 0 4px}.kw55Editing [data-map-id]{touch-action:none!important;cursor:move!important;outline:1px dashed #ffd37a}.kw55Editing .kw55MapSelected{outline:3px solid #ffe397!important}.kw55MapLocked{opacity:.55}.kw55EditToggle{flex-shrink:0}';document.head.append(kwCss55);
 
-migrateMyth52();if(onboard52)page='Profile';else if(window.KW_GM_REMOTE55&&gmAllowed())page='Admin';render();
+// Select the initial route without rendering a partially initialized engine.
+if(onboard52)page='Profile';else if(window.KW_GM_REMOTE55&&gmAllowed())page='Admin';
 window.__save48=()=>save();window.__checkpoint=()=>({state:JSON.parse(JSON.stringify(s)),battle:battle?JSON.parse(JSON.stringify(battle)):null,fast,rank:{level:s.level,xp:s.xp,cp:combatPower(),wins:s.wins||0,bosses:s.d.reduce((a,b)=>a+b,0),tower:s.tower||0,fairy:fairyProgress()}});
 window.__restore=function(checkpoint){if(!checkpoint)return;clearInterval(timer);s=checkpoint.state;kwRestoreDungeonProgress(s);offers=s.offers||offers;fast=!!checkpoint.fast;battle=checkpoint.battle||null;if(battle){page='Kampf';if(battle.running)timer=setInterval(tick,gmBattleInterval(fast?180:650));}render();};
 
@@ -4501,7 +4502,10 @@ function icon(i){const tile=info[i].tile, x=tile%10,y=Math.floor(tile/10),url=ne
 badgeView=function(){const count=badgeCount();return '<div class="panel codexTop kwAchievementSummary"><b>'+L('Ruhmeswand der fragwürdigen Leistungen','Wall of questionable achievements','Стена сомнительных достижений')+'</b><small>'+count+'/100 '+L('freigeschaltet · rein kosmetisch','unlocked · cosmetic only','открыто · только косметика')+'</small><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+count+'"><i style="width:'+count+'%"></i></div></div><div class="kwAchievementList" tabindex="0" aria-label="'+L('Erfolge','Achievements','Достижения')+'">'+badgeDefs.map((b,i)=>{const unlocked=!!s.badges[b[0]];return '<button class="kwAchievementCard '+(unlocked?'kwAchievementUnlocked':'kwAchievementLocked')+'" onclick="badgeDetail('+i+')" aria-label="'+esc(title(i)+' · '+(unlocked?L('Freigeschaltet','Unlocked','Открыто'):L('Noch gesperrt','Still locked','Пока закрыто')))+'">'+icon(i)+'<span class="kwAchievementName">'+esc(title(i))+'</span><small>'+(unlocked?'✓ '+L('Freigeschaltet','Unlocked','Открыто'):L('Gesperrt','Locked','Закрыто'))+'</small></button>'}).join('')+'</div>'};
 badgeDetail=function(i){if(!Number.isInteger(i)||!badgeDefs[i])return;const x=info[i],b=badgeDefs[i],unlocked=!!s.badges[b[0]],desc=x.metric?L(...labels[x.metric])+' · '+x.target:b[1];$('modal').hidden=false;$('modal').innerHTML='<div class="sheet kwAchievementDetail"><div class="row"><b>'+esc(title(i))+'</b><button onclick="closeItem()">×</button></div><div class="'+(unlocked?'kwAchievementUnlocked':'kwAchievementLocked')+'">'+icon(i)+'</div><p>'+esc(desc)+'</p>'+(x.metric?'<small>'+esc(progress(i))+'</small>':'')+'<small>'+(unlocked?L('Freigeschaltet','Unlocked','Открыто'):L('Noch gesperrt','Still locked','Пока закрыто'))+'</small></div>'};
 const css=document.createElement('style');css.textContent='.kwAchievementSummary{flex-shrink:0}.kwAchievementList{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:6px;padding:2px 3px 10px 0;scrollbar-width:thin;scrollbar-color:#c3914b #251c28}.kwAchievementList::-webkit-scrollbar{width:5px}.kwAchievementList::-webkit-scrollbar-thumb{background:#c3914b;border-radius:8px}.kwAchievementCard{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 3px;background:linear-gradient(145deg,#352733,#211923);border:1px solid #88613d;border-radius:9px;min-height:0;text-align:center;touch-action:pan-y}.kwAchievementIcon{position:relative;display:block;width:100%;max-width:112px;aspect-ratio:1;border-radius:8px;overflow:hidden;background:radial-gradient(#4d3440,#1c151e);border:1px solid #9a7144;flex-shrink:0}.kwAchievementArt{position:absolute;inset:-7%;background-size:1000% 1000%;background-repeat:no-repeat}.kwAchievementLocked .kwAchievementIcon{filter:saturate(.55) brightness(.75)}.kwAchievementUnlocked.kwAchievementCard{border-color:#e4ad5e;box-shadow:inset 0 0 12px #bc803522}.kwAchievementName{font-size:12px;line-height:1.15;overflow-wrap:anywhere;min-height:2.3em;display:grid;align-items:center}.kwAchievementCard small{font-size:10px;line-height:1.1;color:#bfaeaa}.kwAchievementUnlocked small{color:#e7c17e}.kwAchievementDetail .kwAchievementIcon{max-width:160px;margin:10px auto}.kwAchievementDetail{text-align:center}';document.head.append(css);
-render();
+// Initial rendering is performed once by the generated startup entry point.
 })();
 
+// All engine tables and feature wrappers are initialized.
+migrateMyth52();
+render();
 window.kwEngineBootComplete=true;
