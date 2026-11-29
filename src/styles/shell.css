@@ -513,6 +513,9 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena:not(.battleActive) {
  --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 68px)));
 }
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.kwDefeatArena {
+ --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 84px)));
+}
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .arena .fightEffects {
  max-height:32px;overflow:hidden;
 }

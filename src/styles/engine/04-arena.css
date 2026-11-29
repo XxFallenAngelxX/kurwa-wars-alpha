@@ -64,8 +64,14 @@
  color:#e6a457;
 }
 #app .arena.battleActive .vs {margin-top:calc(var(--speech-height) + var(--fighter-gap))}
+#app .arena.kwDefeatArena {grid-template-rows:minmax(0,1fr) auto}
+#app .arena.kwDefeatArena .fightEffects:empty {display:none}
 #app .arena .vsDefeat {
  grid-column:1/-1;
+ padding:4px;
+ border-radius:8px;
+ background:#2e1722;
+ border:1px solid #963f46;
  text-align:center;
  color:#ff8d86;
  font-size:12px;
