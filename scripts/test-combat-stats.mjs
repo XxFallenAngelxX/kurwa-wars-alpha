@@ -163,3 +163,15 @@ const buyer={level:25,stats:[34,34,34,34,34],training:[0,0,0,0,0],gold:100000,ro
 for(const tier of [.76,1,1.34]){const a=enemyCtx.enemyStats({type:1,l:20,difficulty:tier}),b=enemyCtx.enemyStats({type:1,l:20,difficulty:tier,cost:10});assert(Math.abs(b.hp/a.hp-1.15)<.03);assert(Math.abs(b.atk/a.atk-1.13)<.03)}
 
 for(const l of [12,30,60,150]){const d=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10});assert.equal(d.equipment.enemyBalance,undefined,'Dungeon encounters must not receive adventure balance modifiers')}
+
+// Shared HQ curve rewards high investment without approaching zero construction time.
+const hqCurveSource=readFileSync(new URL('../src/engine/core/10-headquarters.js',import.meta.url),'utf8');
+const hqReduction=new Function(hqCurveSource.slice(hqCurveSource.indexOf('function hqConstructionReduction('),hqCurveSource.indexOf('const hqRoomDuration='))+'return hqConstructionReduction')();
+assert.equal(hqReduction(0),0);
+for(const l of [1,5,10,20,50,100,200,1000]){assert(hqReduction(l)>0.39*l/(15+l));assert(hqReduction(l)<.65);assert(hqReduction(l+1)>hqReduction(l));}
+assert(Math.abs(hqReduction(20)-.65*20/45)<1e-12);
+assert(Math.abs(hqReduction(100)-.52)<1e-12);
+assert(hqCurveSource.includes('1-hqConstructionReduction(lv)'));
+assert(hqCurveSource.includes('1-hqConstructionReduction(levels[5])'));
+assert(hqCurveSource.includes('100*hqConstructionReduction(q.lv[5])'));
+console.log('OK shared long-term HQ construction curve and UI consistency');
