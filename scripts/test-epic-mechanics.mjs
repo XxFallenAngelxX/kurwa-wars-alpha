@@ -24,3 +24,6 @@ reset('epicCleanse','none');a.hp=500;a.weaponFx.epicFreeze={turns:1};a.weaponFx.
 console.log('OK: eight new healing and control mechanics; shared hard control immunity');
 
 reset('headHunter','none');c.kwEpicHit(a,b,100,true,1,emit);assert.equal(b.hp,1000);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,930);assert.equal(events.filter(x=>x[0]==='headHunter').length,2);for(let t=5;t<=11;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,860);reset('headHunter','none',20);c.kwEpicHit(a,b,100,true,1,emit);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,0);assert.equal(events.length,1);
+
+reset('wickRage','none');a.hp=250;c.kwEpicHit(a,b,100,false,1,emit);assert.equal(b.hp,900);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(b.hp,900);c.kwEpicHit(a,b,100,false,5,emit);assert.equal(b.hp,800);assert.equal(events.filter(x=>x[0]==='wickRage').length,4);
+reset('isaacStasis','none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(c.kwControlBegin(b.weaponFx),'epicFreeze');assert(events.some(x=>x[0]==='isaacStasis'));

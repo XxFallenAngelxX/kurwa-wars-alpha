@@ -113,3 +113,5 @@ const sliceWorld={clock:0,steps:0,players:Array.from({length:1000},()=>({visits:
 for(let i=0;i<1000;i++)assert.equal(slicer.kwSimStepSlice(sliceWorld,sliceStep,0),i===999);
 assert.equal(sliceWorld.steps,1);assert.equal(sliceWorld.clock,900000);assert(sliceWorld.players.every(p=>p.visits===1));
 console.log('OK 1000-player resumable simulation step');
+
+test('VIP Red companion absorbs 55 percent on four hits',()=>{const b={foe:{redGuard:true,atk:100},p:{def:0},o:{l:65,vip:true},e:600,eh:1000,h:1000,turn:1};for(let i=0;i<4;i++){b.turn=1+i*2;let n=kwRedGuard(b,true,100);if(n!==45)return false;b.e-=n;if(kwRedCounter(b)!==65)return false}b.turn=9;return kwRedGuard(b,true,100)===100&&b.h===740});

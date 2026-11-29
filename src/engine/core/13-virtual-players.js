@@ -363,7 +363,7 @@ function kwSimPveTurn(b,random=Math.random){
   }
  }
  revive(true);revive(false);kwControlEnd(fx);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);
- if(b.special&&b.h>0&&b.e>0)b.phase=Math.max(b.phase,b.e/b.eh<=.25?2:b.e/b.eh<=.5?1:0);
+ if(b.special&&b.h>0&&b.e>0){b.phase=Math.max(b.phase,b.e/b.eh<=.25?2:b.e/b.eh<=.5?1:0);if(f.wickRage&&b.phase===2)b.fx[1].wickRageActive=true}
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
