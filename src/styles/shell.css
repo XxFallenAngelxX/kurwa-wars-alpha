@@ -521,10 +521,11 @@ html #app .arena .kwRedCompanionVIP[data-support-state="last"]{border-color:#f8c
 
 /* Single combat log. Dialogue never replaces its rows. */
 html #app .arena .kwRedStage .kwRedCompanionVIP{grid-template-rows:minmax(0,1fr) auto auto}
-html #app .raidRecent{display:flex;flex-direction:column;justify-content:flex-start;height:clamp(76px,19dvh,180px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:3px}
+html #app .raidRecent{display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:3px}
+html #app .raidLogFinished:not(.raidLogDefeat)>.raidRecent{max-height:clamp(76px,19dvh,180px);overflow-y:auto;overflow-x:hidden}
 html #app .raidRecent .raidLine{flex:0 0 auto;line-height:1.25}
 html #app .raidLine.speech{color:#e2c4fa}
 html #app .raidLine span{white-space:normal;overflow-wrap:anywhere}
 html #app .arena .fighter .fightSpeech{display:block;box-sizing:border-box;max-height:none;height:auto;min-height:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:unset;line-clamp:none;-webkit-box-orient:unset;font-size:clamp(11px,2.6vw,14px);line-height:1.23;top:0;bottom:auto;z-index:9}
 html #app .arena .fighter.foe .fightSpeech{max-width:100%;background:#fff0ce}
-@media(max-height:560px){html #app .raidRecent{height:clamp(48px,17dvh,90px)}html #app .arena .fighter .fightSpeech{font-size:10px;line-height:1.2;padding:3px 5px}}
+@media(max-height:560px){html #app .raidLogFinished:not(.raidLogDefeat)>.raidRecent{max-height:clamp(48px,17dvh,90px)}html #app .arena .fighter .fightSpeech{font-size:10px;line-height:1.2;padding:3px 5px}}
