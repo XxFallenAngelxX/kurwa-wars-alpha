@@ -371,4 +371,4 @@
 #app main:has(>.hero) .heroPower>button {width:100%}
 @media(min-width:440px){#app main:has(>.hero) .stat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}#app main:has(>.hero) .stat>b{grid-column:auto}}
 #app .slot.filled>img:not(.kw47Frame){object-fit:contain;object-position:center;transform:none}
-#app .slot .kw47Frame{object-fit:fill!important;transform:none!important;animation:none!important;display:block}
+#app .slot .kw47Frame{object-fit:fill!important;max-width:none!important;transform:none!important;animation:none!important;display:block}
