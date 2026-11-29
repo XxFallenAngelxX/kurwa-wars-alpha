@@ -570,3 +570,7 @@ html.kwVipCardPlaying #kwCombatFxCanvas{visibility:hidden!important}
 html #app .arena.kwVipCardSpace .hit,html #app .arena.kwVipCardSpace .healPop{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){.kwVipCardPortal[data-play="1"] .kwVipEventBanner{animation-name:kwVipCardStill}.kwVipPortalFlash,.kwVipPortalTrail{display:none}}
 @keyframes kwVipCardStill{0%,85%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+
+/* Keep the full card face readable in short landscape viewports. */
+@media(orientation:landscape) and (max-height:560px){.kwVipCardPortal .kwVipEventSubtitle{font-size:9px;white-space:nowrap}}
+html:has(#mount #modal:not([hidden])) .kwVipCardPortal{visibility:hidden!important}
