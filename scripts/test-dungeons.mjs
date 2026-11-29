@@ -87,3 +87,47 @@ roundtrip.codex.foes['boss:'+z[0]+':'+z[2][8][1]]=true;persist.kwRecordDungeonVi
 const reset={d:[0],keys:[false],codex:{foes:{['mob:'+z[2][0][1]]:true}}};persist.kwRestoreDungeonProgress(reset);assert.equal(reset.d[0],0);
 const oldRoster=[[z[0],z[1],z[2].slice(0,4)]];persist.kwRestoreDungeonProgress(roundtrip,oldRoster);assert.equal(roundtrip.d[0],4);persist.kwRestoreDungeonProgress(roundtrip,zones);assert.equal(roundtrip.d[0],9);
 console.log('OK dungeon save roundtrip, older roster recovery, stale victory and explicit reset');
+
+ // Regression: reproduce the real startup order, not merely a helper call with the final roster.
+const manifest=JSON.parse(read('src/engine/manifest.json'));
+const core=manifest['@@KW_BLOCK_02@@'];
+assert(core.indexOf('src/engine/core/03-profiles-saves-gm.js')<core.indexOf('src/engine/core/05-materials-enemies.js'));
+assert(core.indexOf('src/engine/core/05-materials-enemies.js')<core.indexOf('src/engine/core/06-combat-world-ui.js'));
+const bootLoad=persistenceSource.slice(persistenceSource.indexOf("let s,loaded=''"));
+const bootHelpers=persistenceSource.slice(persistenceSource.indexOf('function kwRestoreDungeonProgress('),persistenceSource.indexOf('function fresh()'));
+const bootCodex=combat.slice(combat.indexOf('function initCodex(){'),combat.indexOf("initCodex();let codexTab"));
+const boot=new Function('zones','fullRoster','saved',bootHelpers+`
+ const localStorage={getItem:k=>k==='kwars5'?JSON.stringify(saved):null};
+ const key='kwars5',serverBoot=null,towerNames=[];let msg='';
+ function fresh(){throw Error('Unexpected fresh save')}
+ function migrate(){throw Error('Unexpected legacy migration')}
+ function rememberItem(){}
+ `+bootLoad+`
+ const before=s.d.slice();
+ zones.forEach((z,i)=>z[2].push(...fullRoster[i][2].slice(z[2].length)));
+ `+bootCodex+`
+ initCodex();
+ return {before,state:s};
+ `);
+function bootFixture(d,foes={}){
+ const saved={d,keys:d.map(k=>k>0),eq:Array(6).fill(null),bag:[],stats:[10,10,10,10,10],codex:{items:{},foes}};
+ const partial=zones.map((z,i)=>[z[0],z[1],z[2].slice(0,previous[i])]);
+ return boot(partial,zones,saved);
+}
+let bootCases=0;
+for(let i=0;i<zones.length;i++)for(let k=0;k<=zones[i][2].length;k++){
+ const d=zones.map(()=>0);d[i]=k;
+ const result=bootFixture(d);
+ assert.deepEqual(result.before,d,'Profile load must not truncate raw saved counters');
+ assert.deepEqual(result.state.d,d,'Full startup must preserve each exact saved stage');
+ assert.equal(result.state.keys[i],k>0);
+ const reload=bootFixture(result.state.d,result.state.codex.foes);
+ assert.deepEqual(reload.state.d,d,'Second reload must not change stage');
+ bootCases++;
+}
+const allCleared=zones.map(z=>z[2].length);
+const allKnown=Object.fromEntries(zones.flatMap(z=>z[2].map(b=>['boss:'+z[0]+':'+b[1],true])));
+assert.deepEqual(bootFixture(previous,allKnown).state.d,allCleared,'Recover all previously cleared extensions immediately, without fighting');
+assert.deepEqual(bootFixture(allCleared).state.d,allCleared,'Even counters without a Codex survive startup');
+assert.deepEqual(bootFixture(zones.map(()=>0)).state.d,zones.map(()=>0),'Fresh save stays fresh');
+console.log('OK actual startup order: '+bootCases+' exact progression states, repeat reloads, full roster recovery and fresh saves');

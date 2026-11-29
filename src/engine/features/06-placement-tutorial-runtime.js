@@ -163,4 +163,4 @@ const kwCss55=document.createElement('style');kwCss55.textContent='.kw55Guide{ma
 
 migrateMyth52();if(onboard52)page='Profile';else if(parent.KW_GM_REMOTE55&&gmAllowed())page='Admin';render();
 window.__save48=()=>save();window.__checkpoint=()=>({state:JSON.parse(JSON.stringify(s)),battle:battle?JSON.parse(JSON.stringify(battle)):null,fast,rank:{level:s.level,xp:s.xp,cp:combatPower(),wins:s.wins||0,bosses:s.d.reduce((a,b)=>a+b,0),tower:s.tower||0,fairy:fairyProgress()}});
-window.__restore=function(checkpoint){if(!checkpoint)return;clearInterval(timer);s=checkpoint.state;offers=s.offers||offers;fast=!!checkpoint.fast;battle=checkpoint.battle||null;if(battle){page='Kampf';if(battle.running)timer=setInterval(tick,gmBattleInterval(fast?180:650));}render();};
+window.__restore=function(checkpoint){if(!checkpoint)return;clearInterval(timer);s=checkpoint.state;kwRestoreDungeonProgress(s);offers=s.offers||offers;fast=!!checkpoint.fast;battle=checkpoint.battle||null;if(battle){page='Kampf';if(battle.running)timer=setInterval(tick,gmBattleInterval(fast?180:650));}render();};

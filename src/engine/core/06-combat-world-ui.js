@@ -18,7 +18,9 @@ const FINAL_BOSS_ART=["@@LOCAL:322ee3451d99d7cb0f37.webp@@", "@@LOCAL:049b090ea2
 FINAL_BOSS_ART.forEach((art,i)=>{let b=DUNGEON_ORIGINAL_BOSSES[i+4].at(-1);bossIdentityArt[b[1]]=art;});
 
 const foeCatalog=[...foeTypes.map((f,i)=>({key:'mob:'+f[0],name:f[0],type:i,group:'Abenteuer'})),...zones.flatMap(z=>z[2].map(b=>({key:'boss:'+z[0]+':'+b[1],name:b[1],type:b[0],group:z[0]}))),...towerNames.map((n,i)=>({key:'tower:'+n,name:n,type:(i*7+15)%foeTypes.length,group:'Ewige Spalte des Abgrunds'}))];
-function initCodex(){s.codex??={items:{},foes:{}};s.codex.items??={};s.codex.foes??={};for(let i of [...s.eq,...s.bag])rememberItem(i);zones.forEach((z,i)=>z[2].slice(0,s.d[i]).forEach(b=>{s.codex.foes['boss:'+z[0]+':'+b[1]]=true}));for(let i=0;i<Math.min(4,s.tower);i++)s.codex.foes['tower:'+towerNames[i]]=true;s.roomJob??=null;s.shift??=null;s.shifts??=0;s.earnedShift??=0;s.training??=Array(5).fill(0);s.badges??={};}
+// The enemy module has now appended every story extension and elite encounter.
+// Never clamp loaded counters against the partial roster in the profile loader.
+function initCodex(){kwRestoreDungeonProgress(s);s.codex??={items:{},foes:{}};s.codex.items??={};s.codex.foes??={};for(let i of [...s.eq,...s.bag])rememberItem(i);zones.forEach((z,i)=>z[2].slice(0,s.d[i]).forEach(b=>{s.codex.foes['boss:'+z[0]+':'+b[1]]=true}));for(let i=0;i<Math.min(4,s.tower);i++)s.codex.foes['tower:'+towerNames[i]]=true;s.roomJob??=null;s.shift??=null;s.shifts??=0;s.earnedShift??=0;s.training??=Array(5).fill(0);s.badges??={};}
 initCodex();let codexTab='items',codexPage=0,codexFilter=false;
 if((s.version||0)<8){if(s.offers)for(let o of s.offers){o.g=Math.round(o.g/(1+s.rooms[1]*.05)*(1+roomBonus(1)))}s.version=8;}s.version=9;
 if(s.balanceVersion!==13){s.xp=Math.min(xpNeed()-1,Math.round(Math.max(0,s.xp/(s.level*100))*xpNeed()));s.offerLevel=0;for(let o of s.shop||[])if(o&&!o.sold)o.cost=shopPrice(o.i,o.premium);s.balanceVersion=13;}
