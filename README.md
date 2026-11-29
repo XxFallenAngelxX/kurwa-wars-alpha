@@ -135,3 +135,7 @@ VIP action cards now use one independent, pointer-transparent body-level composi
 ### Audio: recorded-asset playback
 
 Browser SFX no longer use procedural oscillators, synthesized percussion or generated noise. UI and HQ actions use the bundled material recordings, combat/magic uses the production sound bank, and decoded recorded loops are used for supported vehicle and magic environments. Unmapped or unavailable sounds are silent instead of using synthetic fallbacks. Music and voice routing remain unchanged. Optional external forge/extended manifests are not required; built-in recordings and the production manifest provide the available assets.
+
+### VIP status and guide
+
+VIP action cards leave clickable icons in the existing status row. Continental/Tag-Team display remaining rounds, Overdrive and Dembe guard/rescue show actual charges, and Rage/Watch persist without a countdown. Dembe interference appears on the player side. A separate VIP action-card guide category is available in DE/EN/RU. Long dialogue bubbles reserve a measured shared band above both portraits; unusually long text can scroll and remains in the combat log. No combat rules, balance or player card acquisition changed.

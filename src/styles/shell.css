@@ -562,3 +562,14 @@ html #app .arena:not(:has(.fighter:not(.foe) .fightSpeech)) .fighter.foe .fightS
 @keyframes kwVipActionRing{0%,8%{opacity:0;transform:translate(-50%,-50%) scale(.3)}14%{opacity:.9}38%,100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
 @media(prefers-reduced-motion:reduce){#kwVipActionPortal .kwVipEventBanner{animation-name:kwVipActionStill}#kwVipActionPortal .kwVipEventFlash,#kwVipActionPortal .kwVipEventRing{display:none}}
 @keyframes kwVipActionStill{0%,80%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+
+/* A shared dialogue band keeps long speech above both portraits. */
+html #app .arena.battleActive .fighter{padding-top:var(--kw-speech-space,58px)!important}
+html #app .arena.battleActive .fighter .fightSpeech{position:absolute!important;top:0!important;bottom:auto!important;max-height:none;overflow:visible;pointer-events:none;z-index:3}
+html #app .arena .fightSpeech>.kwFightSpeechText{display:block;max-height:clamp(44px,14dvh,108px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
+html #app .arena .fightEffects .effectTag[class*="kwEffect-vip"]{background:#2c203c;border-color:#b18ddc;color:#f2e5ff}
+html #app .arena .fightEffects .effectTag.kwEffect-vipContinental{background:#382a16;border-color:#d5ac5d;color:#ffe4a2}
+html #app .arena .fightEffects .effectTag.kwEffect-vipOverdrive,html #app .arena .fightEffects .effectTag.kwEffect-vipWickRage{background:#3d191c;border-color:#e66b58;color:#ffd4bd}
+html #app .arena .fightEffects .effectTag.kwEffect-vipDembeInterference{background:#451d30;border-color:#9e576e;color:#ff9eba}
+.kwBattleEffectIcon.kwVipEffectArt{background-color:#211724;background-repeat:no-repeat}
+@media(max-height:560px) and (orientation:landscape){html #app .arena .fightSpeech>.kwFightSpeechText{max-height:42px}}
