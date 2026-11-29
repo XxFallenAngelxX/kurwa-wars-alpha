@@ -33,3 +33,12 @@ const fightLayout=read('src/styles/engine/12-adventure-bar.css'),fightShell=read
 const runningPanel=fightLayout.match(/#app #screen>\.raidLog:not\(\.raidLogFinished\) \{([^}]+)\}/)[1],runningLog=fightLayout.match(/#app #screen>\.raidLog:not\(\.raidLogFinished\)>\.raidRecentRunning \{([^}]+)\}/)[1];
 assert.match(runningPanel,/grid-template-rows:auto minmax\(0,1fr\)/);assert.match(runningPanel,/overflow:hidden/);assert.match(runningLog,/height:auto/);assert.match(runningLog,/min-height:0/);assert.match(runningLog,/max-height:100%/);assert.match(runningLog,/overflow-y:auto/);assert.match(runningLog,/flex-direction:column;/);assert(!fightLayout.includes('flex-direction:column-reverse;')||!runningLog.includes('column-reverse'));assert(!/html #app \.raidRecent\{[^}]*height:/.test(fightShell));assert.match(combatSource,/\(b.records\|\|\[\]\)\.map\(logRow\)/);
 console.log('OK combat log viewport fits its grid track and retains all chronological rows');
+
+const speech=new Function(part(chat,'function kwFightSpeechDuration(','function world45QueueFightSpeech(')+'return {kwFightSpeechDuration,kwFightSpeechLine}')();
+const greeting='Wie schön, Sie wiederzusehen. Unsere Geschichte war offenbar noch nicht zu Ende.';
+assert(speech.kwFightSpeechDuration(greeting)>5000);
+const redFight={foe:{redGuard:true},dialogue45:{enemy:{text:greeting,until:6000}}};
+assert.deepEqual(speech.kwFightSpeechLine(redFight,'enemy',4000),{text:greeting,speaker:'red'});
+redFight.redCompanionSpeech={red:'Dembe, du hast genug getan.',text:'Ich bleibe, Raymond.',switchAt:9000,until:12000};
+assert.equal(speech.kwFightSpeechLine(redFight,'enemy',8000).speaker,'red');assert.equal(speech.kwFightSpeechLine(redFight,'enemy',9000).speaker,'dembe');assert.equal(speech.kwFightSpeechLine(redFight,'enemy',12000),null);
+assert.match(chat,/el.dataset.speaker=d.speaker/);assert.match(fightShell,/data-speaker="red"\]\{--kw-speech-pin:27%\}/);assert.match(fightShell,/data-speaker="dembe"\]\{--kw-speech-pin:77%\}/);assert(!/\.arena \.fightSpeech\s*\{[^}]*max-height:50px/.test(fightLayout));console.log('OK full greeting reading time and shared bubble speaker pointer');
