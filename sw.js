@@ -47,6 +47,8 @@ const audioFiles=[
  "assets/audio/sfx/footstep_grass_002.ogg",
  "assets/audio/sfx/glitch_001.ogg",
  "assets/audio/sfx/glitch_003.ogg",
+ "assets/audio/sfx/impactBell_heavy_000.ogg",
+ "assets/audio/sfx/impactBell_heavy_002.ogg",
  "assets/audio/sfx/impactGeneric_light_001.ogg",
  "assets/audio/sfx/impactGeneric_light_003.ogg",
  "assets/audio/sfx/impactGlass_medium_001.ogg",
