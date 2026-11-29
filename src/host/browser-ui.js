@@ -345,57 +345,64 @@ function kwUiSoundState(){const modal=mount.querySelector('#modal:not([hidden])'
 function kwUiSoundMark(e){kwUiSoundBefore=kwUiSoundState();kwUiSoundUntil=performance.now()+1800;kwUiSoundIntent=e?.dataset?.audio?'audio':e?.closest?.('.slot,.kwLootCard,.itemintro,.inventorySlot')?'select':''}
 function kwUiSoundSync(events){if(!kwUiSoundBefore||performance.now()>kwUiSoundUntil){kwUiSoundBefore=null;return}const before=kwUiSoundBefore,after=kwUiSoundState(),keys=new Set((events||[]).filter(e=>e[0]==='fx').map(e=>e[1]));const intent=kwUiSoundIntent;kwUiSoundBefore=null;kwUiSoundIntent='';if(intent==='audio')return;if(intent==='select'){if(!keys.size)AudioGame.fx('select');return}if(before.modal!==after.modal){const key=after.modal?(AudioGame.debug().desired==='factory'||AudioGame.debug().desired==='workshop'?'buildingOpen':'open'):'close';if(!keys.size)AudioGame.fx(key)}else if(before.screen!==after.screen||before.nav!==after.nav){if(!keys.size)AudioGame.fx('nav')}else if(!keys.size&&!(events||[]).some(e=>e[0]==='voice'))AudioGame.fx('click')}
 // The visible browser owns the animation clock, not the hidden engine iframe.
-let kwVipVisualClock=null,kwVipVisualPreload=null,kwVipSceneClock=null;
+let kwVipVisualClock=null,kwVipVisualPreload=null;
 function kwVipLoadArt(url){const img=new Image();img.src=url;return img.decode().catch(()=>{});}
-function kwVipClearLayer(){if(kwVipVisualClock){clearTimeout(kwVipVisualClock.timer);kwVipVisualClock.portal?.remove();kwVipVisualClock=null}}
-function kwVipPositionLayer(portal,arena){
- const a=arena.getBoundingClientRect(),p=arena.querySelector('.fighter:not(.foe) .fightart')?.getBoundingClientRect(),e=arena.querySelector('.fighter.foe .fightart')?.getBoundingClientRect();
- if(!p||!e||a.width<40||a.height<40)return false;
- const names=[...arena.querySelectorAll('.fighter .name')].map(n=>n.getBoundingClientRect().top);
- const speeches=[...arena.querySelectorAll('.fighter .fightSpeech')].map(n=>n.getBoundingClientRect().bottom).filter(y=>y<=Math.min(p.top,e.top)+8);
- const top=Math.max(a.top+3,Math.min(p.top,e.top)-12,...speeches),bottom=Math.min(a.bottom-3,Math.max(p.bottom,e.bottom)+6,...names.map(y=>y-5));
- const height=bottom-top;if(height<52)return false;
- const width=a.width,left=a.left,center=width/2;
- portal.style.left=left+'px';portal.style.top=top+'px';portal.style.width=width+'px';portal.style.height=height+'px';
- portal.style.setProperty('--kw-card-width',Math.max(28,Math.min(width*.46,(height-24)*.64,200))+'px');
- portal.style.setProperty('--kw-origin-x',(e.left+e.width/2-left-center)+'px');
- portal.style.setProperty('--kw-origin-y',(e.top+e.height/2-top-height/2)+'px');
+function kwVipDisposeCard(){
+ const c=kwVipVisualClock;if(c){clearTimeout(c.timer);clearTimeout(c.loadTimer);c.portal?.remove();c.arena?.classList.remove('kwVipCardSpace');kwVipVisualClock=null}
+ document.documentElement.classList.remove('kwVipCardPlaying');
+}
+function kwVipCardGeometry(arena){
+ const left=arena.querySelector('.fighter:not(.foe) .fightart'),right=arena.querySelector('.fighter.foe .fightart');if(!left||!right)return null;
+ // Measure the untransformed layout boxes, including when a snapshot was replaced mid-animation.
+ const box=el=>{const r=el.getBoundingClientRect(),w=el.offsetWidth||r.width,h=el.offsetHeight||r.height;return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h,right:r.left+(r.width+w)/2,bottom:r.top+(r.height+h)/2}};
+ const a=arena.getBoundingClientRect(),p=box(left),q=box(right),top=Math.max(a.top,p.top,q.top),bottom=Math.min(a.bottom,p.bottom,q.bottom);
+ const center=(p.right+q.left)/2,gap=Math.max(0,q.left-p.right),available=gap+.42*(p.width+q.width)-10,height=bottom-top;
+ if(height<32||a.width<100)return null;
+ const width=Math.max(25,Math.min(available,height*.62,150)),cardHeight=Math.min(height-4,width*1.59);
+ const shrink=Math.max(.58,Math.min(1,1-Math.max(0,width+14-gap)/(p.width+q.width)));return {left:a.left,top,width:a.width,height,center:center-a.left,cardWidth:width,cardHeight,shrink,originX:q.left+q.width/2-center,originY:q.top+q.height/2-(top+height/2)};
+}
+function kwVipPlaceCard(c,arena){
+ if(!c.portal?.isConnected)return false;
+ if(c.arena!==arena){c.arena?.classList.remove('kwVipCardSpace');c.arena=arena}
+ // Read geometry before applying the temporary portrait contraction. Offsets stay stable.
+ const had=arena.classList.contains('kwVipCardSpace');if(had)arena.classList.remove('kwVipCardSpace');
+ const g=kwVipCardGeometry(arena);if(!g)return false;
+ const el=c.portal;Object.assign(el.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
+ for(const [k,n] of Object.entries({'--kw-center':g.center,'--kw-card-width':g.cardWidth,'--kw-card-height':g.cardHeight,'--kw-origin-x':g.originX,'--kw-origin-y':g.originY}))el.style.setProperty(k,n+'px');
+ if(c.at!==null){arena.style.setProperty('--kw-vip-portrait-scale',String(g.shrink));arena.classList.add('kwVipCardSpace');}
  return true;
 }
-function kwVipSyncBackdrop(arena){
- const back=arena?.querySelector('.kwVipSceneBackdrop'),id=arena?.dataset.kwFxEncounter;
- if(!back){kwVipSceneClock=null;return}
- const key=id+'|'+back.querySelector('img')?.getAttribute('src');
- if(kwVipSceneClock?.key!==key)kwVipSceneClock={key,at:performance.now()};
- const age=performance.now()-kwVipSceneClock.at;
- back.style.setProperty('--kw-scene-delay',-Math.min(1000,age)+'ms');back.dataset.kwVipScenePlay='1';
-}
 function kwSyncVipCinematic(){
- const arena=mount.querySelector('.arena[data-kw-vip="5"]');
- if(!arena?.classList.contains('battleActive')){kwVipClearLayer();kwVipSceneClock=null;return}
- kwVipSyncBackdrop(arena);
+ const arena=mount.querySelector('.arena[data-kw-vip]:not([data-kw-vip=""])');
+ if(!arena?.classList.contains('battleActive')){kwVipDisposeCard();return}
  if(!kwVipVisualPreload)kwVipVisualPreload=Promise.all(['continental-card.webp?v=53d7116c','overdrive-card.webp?v=9723997a','rage-card.webp?v=4638db0f','continental-scene.webp?v=90328138','rage-scene.webp?v=936ddeb8'].map(n=>kwVipLoadArt('./assets/vip/'+n)));
- const source=arena.querySelector('.kwVipEventLayer'),modal=mount.querySelector('#modal:not([hidden])');
- if(!source||modal){kwVipClearLayer();return}
- const key=source.dataset.kwVipCinematic,duration=Number(source.dataset.kwVipDuration)||3400;
- if(kwVipVisualClock?.key===key){if(kwVipVisualClock.portal&&!kwVipPositionLayer(kwVipVisualClock.portal,arena))kwVipVisualClock.portal.hidden=true;return}
- kwVipClearLayer();
- const clock={key,portal:null,timer:null};kwVipVisualClock=clock;
- const images=[...arena.querySelectorAll('.kwVipSceneBackdrop img,.kwVipEventArt')];let timeout;
- const bound=new Promise(resolve=>{timeout=setTimeout(resolve,2000)});
- Promise.race([Promise.all(images.map(img=>img.decode().catch(()=>{}))),bound]).then(()=>{clearTimeout(timeout);requestAnimationFrame(()=>{
-  if(kwVipVisualClock!==clock||document.hidden)return;
-  const current=mount.querySelector('.arena[data-kw-vip="5"]'),node=current?.querySelector('.kwVipEventLayer');if(!node||node.dataset.kwVipCinematic!==key||mount.querySelector('#modal:not([hidden])'))return;
-  const portal=node.cloneNode(true);portal.hidden=false;portal.id='kwVipActionPortal';portal.removeAttribute('style');portal.style.setProperty('--kw-event-duration',duration+'ms');
-  if(!kwVipPositionLayer(portal,current)){try{kwFrame.contentWindow.kwVipVisualReady?.(key)}catch{}return}
-  // Direct child of body: cannot be painted behind the arena's portrait/FX stacking contexts.
-  document.body.append(portal);clock.portal=portal;portal.dataset.kwVipPlay='1';
+ const layer=arena.querySelector('.kwVipEventLayer');if(!layer){kwVipDisposeCard();return}
+ const key=layer.dataset.kwVipCinematic,duration=Number(layer.dataset.kwVipDuration)||3400,kind=layer.dataset.kwVipKind||'swap';
+ if(kwVipVisualClock?.key===key){
+  const c=kwVipVisualClock;if(c.done){const back=arena.querySelector('.kwVipSceneBackdrop');if(back)back.dataset.kwVipSceneSettled='1';return;}
+  if(c.arena!==arena){kwVipPlaceCard(c,arena);if(c.at!==null){const back=arena.querySelector('.kwVipSceneBackdrop');if(back){back.style.setProperty('--kw-scene-delay',-Math.max(0,performance.now()-c.at)+'ms');back.dataset.kwVipScenePlay='1'}}}return;
+ }
+ kwVipDisposeCard();
+ const portal=document.createElement('div');portal.className='kwVipCardPortal';portal.dataset.kind=kind;portal.setAttribute('role','status');portal.setAttribute('aria-live','polite');
+ // No guest portrait duplication. The source is only a snapshot descriptor; the portal owns the animation.
+ const banner=layer.querySelector('.kwVipEventBanner');if(!banner)return;
+ portal.append(banner.cloneNode(true));const flash=document.createElement('i');flash.className='kwVipPortalFlash';portal.prepend(flash);const trail=document.createElement('i');trail.className='kwVipPortalTrail';portal.prepend(trail);
+ portal.style.setProperty('--kw-duration',duration+'ms');document.body.append(portal);
+ const c={key,at:null,arena,portal,done:false};kwVipVisualClock=c;kwVipPlaceCard(c,arena);
+ const images=[...portal.querySelectorAll('img'),...arena.querySelectorAll('.kwVipSceneBackdrop img')];
+ const finish=()=>{if(kwVipVisualClock!==c)return;c.done=true;c.portal.remove();c.arena?.classList.remove('kwVipCardSpace');const back=c.arena?.querySelector('.kwVipSceneBackdrop');if(back)back.dataset.kwVipSceneSettled='1';document.documentElement.classList.remove('kwVipCardPlaying');};
+ Promise.race([Promise.all(images.map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>{c.loadTimer=setTimeout(resolve,1800)})]).then(()=>{clearTimeout(c.loadTimer);requestAnimationFrame(()=>{
+  if(kwVipVisualClock!==c||document.hidden)return;
+  const current=mount.querySelector('.arena[data-kw-vip]:not([data-kw-vip=""])');if(!current||current.querySelector('.kwVipEventLayer')?.dataset.kwVipCinematic!==key)return;
+  c.at=performance.now();if(!kwVipPlaceCard(c,current)){finish();try{kwFrame.contentWindow.kwVipVisualReady?.(key)}catch{}return}
+  portal.dataset.play='1';document.documentElement.classList.add('kwVipCardPlaying');
+  const back=current.querySelector('.kwVipSceneBackdrop');if(back){back.style.setProperty('--kw-scene-delay','0ms');back.dataset.kwVipScenePlay='1'}
   try{kwFrame.contentWindow.kwVipVisualReady?.(key)}catch(e){console.warn('VIP presentation acknowledgement',e)}
-  clock.timer=setTimeout(()=>{portal.remove();clock.portal=null;},duration+20);
+  c.timer=setTimeout(finish,duration+30);
  })});
 }
-function kwVipReposition(){const portal=kwVipVisualClock?.portal;if(!portal)return;const arena=mount.querySelector('.arena[data-kw-vip="5"]');portal.hidden=!arena||!kwVipPositionLayer(portal,arena)}
-window.addEventListener('resize',kwVipReposition);document.addEventListener('scroll',kwVipReposition,true);
+function kwVipRepositionCard(){const c=kwVipVisualClock;if(c&&!c.done&&c.arena?.isConnected)kwVipPlaceCard(c,c.arena)}
+window.addEventListener('resize',kwVipRepositionCard);document.addEventListener('scroll',kwVipRepositionCard,true);
 
 function apply(x){if(x.styles)document.getElementById('gameStyles').textContent=x.styles;if(x.lang)document.documentElement.lang=x.lang;
  if(x.markup!==undefined){const oldFightLog=mount.querySelector('.raidRecent'),oldFightId=mount.querySelector('.arena')?.dataset.kwFxEncounter,oldFightTop=oldFightLog?.scrollTop||0,followFight=!oldFightLog||oldFightLog.scrollHeight-oldFightLog.clientHeight-oldFightTop<=24;let navLeft=mount.querySelector('.kwNavStrip')?.scrollLeft||0;let oldScreen=mount.querySelector('main'),oldHeading=oldScreen?.querySelector('h2')?.textContent;let scrolls=[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);let details=[...mount.querySelectorAll('details')].map(e=>e.open);let worldOld=mount.querySelector('.worldViewport');if(worldOld)kwWorldScroll=worldOld.scrollLeft;if(!mount.firstElementChild||mount.firstElementChild.id!=='app'){mount.innerHTML=x.markup}else{let tmp=document.createElement('template');tmp.innerHTML=x.markup;let next=tmp.content.firstElementChild,cur=mount.firstElementChild;if(!next||next.id!=='app'){mount.innerHTML=x.markup}else{let parts=[...next.children],old=[...cur.children];if(parts.length!==old.length||parts.some((el,i)=>el.tagName!==old[i].tagName||el.id!==old[i].id)){mount.innerHTML=x.markup}else{for(let i=0;i<parts.length;i++){if(kwComparableMarkup(old[i],parts[i])!==parts[i].outerHTML&&!kwPatchWorldScreen(old[i],parts[i])&&!kwPatchChatDock(old[i],parts[i]))old[i].replaceWith(parts[i])}}}}const strip=mount.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;const nav=mount.querySelector('#app>nav'),dock=mount.querySelector('#kwChatDock');if(nav&&dock){const base=mount.querySelector('#app').getBoundingClientRect(),r=nav.getBoundingClientRect();dock.style.setProperty('--kw-chat-bottom',Math.max(0,base.bottom-r.top)+'px')}let worldNew=mount.querySelector('.worldViewport');if(worldNew)worldNew.scrollLeft=kwWorldScroll;[...mount.querySelectorAll('.sheet,main,.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=e.matches('main,.kwAchievementList,.kwRankList')&&e.closest('main')?.querySelector('h2')?.textContent!==oldHeading?0:scrolls[i]||0);[...mount.querySelectorAll('details')].forEach((e,i)=>e.open=!!details[i]);const newFightLog=mount.querySelector('.raidRecent'),newFightId=mount.querySelector('.arena')?.dataset.kwFxEncounter;if(newFightLog)newFightLog.scrollTop=followFight||oldFightId!==newFightId?newFightLog.scrollHeight:oldFightTop;}etag=x.etag||etag;
