@@ -204,12 +204,13 @@ function num(v){return String(v)}
 function hubLabel(...labels){return labels[lang]}
 function totals(){return {a:[42,42,42,42,42]}}
 function luckFateMarkup(){return '<div data-fate="1">Fate</div>'}
+function kwDodgeMarkup(){return '<div data-dodge="1">Dodge</div>'}
 `+attrHint+statTooltip+`
 ({render(i,l){lang=l;showStatBasis(i);return modal.innerHTML}})
 `);
 for(let lang=0;lang<3;lang++)for(let i=0;i<5;i++){
  const html=tooltip.render(i,lang);
- if(!html.includes('statBasisSheet')||!html.includes('<strong>42</strong>')||!html.includes('<b>10</b>')||!html.includes('<b>+22</b>')||(html.match(/class="statBasisRow"/g)||[]).length!==4||!html.includes('statBasisEffect')||!html.includes('onclick="closeItem()"')||html.includes('Alle Attribute')||(html.includes('data-fate="1"')!==(i===4)))throw Error('Attribute tooltip '+i+' locale '+lang);
+ if(!html.includes('statBasisSheet')||!html.includes('<strong>42</strong>')||!html.includes('<b>10</b>')||!html.includes('<b>+22</b>')||(html.match(/class="statBasisRow"/g)||[]).length!==4||!html.includes('statBasisEffect')||!html.includes('onclick="closeItem()"')||html.includes('Alle Attribute')||(html.includes('data-fate="1"')!==(i===4))||(html.includes('data-dodge="1"')!==(i===1)))throw Error('Attribute tooltip '+i+' locale '+lang);
 }
 console.log('OK: five separate attribute tooltips in DE/EN/RU, correct breakdown and luck panel');
 
