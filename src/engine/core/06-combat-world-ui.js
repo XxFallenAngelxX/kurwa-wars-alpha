@@ -802,7 +802,13 @@ function kwVipSignatureHit(a,b,damage,turn,emit,crit=false){
 Object.assign(KW_EPIC_LABELS,{vipSignatureReflect:['Signatur · Reflexion','Signature · Reflection','Сигнатура · Отражение'],vipSignaturePredict:['Vorhergesagt!','Predicted!','Предсказано!'],vipSignatureHeal:['Signatur · Regeneration','Signature · Recovery','Сигнатура · Восстановление'],vipSignatureEcho:['Signatur · Echo','Signature · Echo','Сигнатура · Эхо'],vipSignatureStrike:['Signatur · Zusatztreffer','Signature · Extra hit','Сигнатура · Дополнительное попадание']});
 function kwVipSignatureEmit(b,key,card){
  const title=hubLabel(...card.n);battleLog(b,title,'warning');kwBattleCue(b,'phase',false,0,'armor',0,'vip-card:'+key);
- if(typeof kwVipBrain==='function'&&!skippingBattle){const q=kwVipBrain(b),line=card.boss===b.o.vipId?hubLabel(...card.line):(kwVipLine(b,'ability',b.phase)||hubLabel('Nächste Phase.','Next phase.','Следующая фаза.'));if(!q.history.includes(line)&&!q.spoken?.has(line)){kwVipRememberLine(b,line);battleLog(b,b.o.enemy+': „'+line+'“','speech')}}
+ if(typeof kwVipBrain==='function'&&!skippingBattle){
+  const q=kwVipBrain(b),native=card.boss===b.o.vipId?hubLabel(...card.line):null;
+  let line=null;
+  if(native&&!q.history.includes(native)&&!q.spoken?.has(native))line=kwVipRememberLine(b,native);
+  else if(typeof kwVipLine==='function')line=kwVipLine(b,'ability',b.phase);
+  if(line){b.warning=line;b.warningUntil=b.turn+3;battleLog(b,b.o.enemy+': „'+line+'“','speech')}
+ }
 }
 
 // One temporary reinforcement per encounter; no permanent bodyguard outside Red.
@@ -898,7 +904,8 @@ function kwVipDynamicMarkup(b){
  if(performance.now()>=v.deadline)return backdrop;
  const left=Math.ceil(Math.max(0,(d.end||0)-b.turn)/2),title=signature?hubLabel(...signature.n):kind==='rage'?hubLabel('Baba Yaga · Rage Mode','Baba Yaga · Rage Mode','Баба-яга · Ярость'):hubLabel(...KW_VIP_DYNAMIC_LABELS[kind]);
  const hint=signature?hubLabel(...signature.d)+' · '+Math.ceil(Math.max(0,b.vipSignatureState.end-b.turn)/2)+' '+hubLabel('Runden','rounds','раундов'):kind==='continental'?left+' '+hubLabel('Runden · 65 % Reflexion · 20 % Heilung aus Reflexion','rounds · 65% reflect · 20% healing from reflected damage','раундов · 65% отражение · лечение 20% от отражения'):kind==='swap'?left+' '+hubLabel('Runden','rounds','раундов'):kind==='overdrive'?hubLabel('6 Treffer','6 hits','6 ударов'):hubLabel('Rage aktiv','Rage active','Ярость активна');
- const banner=image?'<img class="kwVipEventArt" src="'+image+'" alt="'+logEscape(title)+'" decoding="async">':'<div class="kwVipEventGenericCard"><span aria-hidden="true">⇄</span><b>'+logEscape(title)+'</b></div>';
+ const guestFrame=kind==='swap'&&d.guest!=null?(KW_VIP_SIGNATURES[KW_VIP_SIGNATURE_ROSTER[b.o.vipId]?.[0]]?.art||KW_VIP_SIGNATURES.contingency.art):null;
+ const banner=image?'<img class="kwVipEventArt" src="'+image+'" alt="'+logEscape(title)+'" decoding="async">':guestFrame?'<div class="kwVipEventGenericCard kwVipGuestCard" style="--kwGuestFrame:url(\''+guestFrame+'\')"><img class="kwVipGuestCardPortrait" src="'+kwVipDynamicPortrait(b)+'" alt="" decoding="async"><div class="kwVipGuestCardTitle"><span aria-hidden="true">⇄</span><b>'+logEscape(kwVipDynamicName(b))+'</b></div></div>':'<div class="kwVipEventGenericCard"><span aria-hidden="true">⇄</span><b>'+logEscape(title)+'</b></div>';
  return backdrop+'<div class="kwVipEventLayer" hidden data-kw-vip-cinematic="'+v.token+'" data-kw-vip-duration="'+v.duration+'" data-kw-vip-kind="'+kind+'" style="position:absolute;inset:0;pointer-events:none" aria-live="polite"><div class="kwVipEventVeil" aria-hidden="true"></div><div class="kwVipEventFlash" aria-hidden="true"></div><div class="kwVipEventRing" aria-hidden="true"></div><div class="kwVipEventBanner" role="status" aria-label="'+logEscape(title)+'">'+banner+'<div class="kwVipEventSubtitle">'+logEscape(hint)+'</div></div></div>';
 }
 
@@ -1007,6 +1014,7 @@ function kwBattleWeaponVisual(b,player){
  return (!player&&b.foe.wickRage&&b.phase===2?' kwVipWickRage':'')+(!player&&b.foe.isaacStasis?' kwVipIsaac':'')+(!player&&b.o.vip&&b.redGuard?.left?' kwVipRedShield':'')+(allowed.includes(aura)?' kwAura-'+aura:'')+[...new Set(statuses)].map(id=>' kwStatus-'+id).join('')+(phase?' kwFrame-'+phase:'')+(fx.epicFreeze?.turns?' kwFrame-frost':fx.epicStun?.turns?' kwFrame-lightning':fx.epicSlow?.turns?' kwFrame-frost':fx.epicCurse?.turns?' kwFrame-shadow':'')+(fx.reviveArmorUntil&&kwReviveRound(b.turn)<=fx.reviveArmorUntil?' kwFrame-holy':'');
 }
 const KW_BATTLE_EFFECTS={
+ vipGuest:{tile:9,n:['Verstärkung','Reinforcement','Подкрепление'],d:['Der Gast übernimmt vorübergehend den Kampf. Der ursprüngliche VIP kehrt nach Ablauf oder Niederlage des Gastes zurück.','The guest temporarily takes over. The original VIP returns when the guest is defeated or the phase ends.','Гость временно вступает в бой. Исходный VIP возвращается после поражения гостя или окончания фазы.']},
  continental:{tile:9,n:['Continental Ground','Continental Ground','Территория Континенталя'],d:['Fünf Runden: John greift nicht an, reflektiert 65 % des direkten Trefferschadens und heilt sich um 20 % des reflektierten Schadens.','Five rounds: John does not attack, reflects 65% of direct hit damage and heals for 20% of reflected damage.','Пять раундов: Джон не атакует, отражает 65% прямого урона и восстанавливает 20% отражённого урона.']},
  poison:{tile:0,n:['Gift','Poison','Яд'],d:['Verursacht zu Beginn der betroffenen Aktion Giftschaden. Ein erneuter Treffer verlängert den Effekt und behält den stärkeren Schaden.','Deals poison damage at the start of the affected action. Reapplication refreshes the effect and keeps the stronger damage.','Наносит урон ядом в начале действия. Повторное наложение обновляет эффект и сохраняет больший урон.']},
  fire:{tile:1,n:['Brand','Burn','Горение'],d:['Verursacht zu Beginn der betroffenen Aktion Brandschaden. Ein erneuter Treffer verlängert den Effekt und behält den stärkeren Schaden.','Deals fire damage at the start of the affected action. Reapplication refreshes the effect and keeps the stronger damage.','Наносит урон огнём в начале действия. Повторное наложение обновляет эффект и сохраняет больший урон.']},
@@ -1042,21 +1050,21 @@ function kwBattleEffects(b,player){
  const base=duelist?[[duelist.fury,'fury'],[duelist.weaken,'weaken'],[duelist.bleed,'bleed']]:
   player?[[e.fury,'fury'],[e.wound,'wound'],[e.playerBleed,'bleed'],[e.playerWeaken,'weaken']]:[[e.foeFury,'fury'],[e.bleed,'bleed'],[e.weaken,'weaken'],[b.phase===1?1:0,'armor'],[b.phase===2&&b.o?.vipId!==5?1:0,'rage'],[kwVipContinental(b)?Math.ceil(Math.max(0,b.vipDynamic.end-b.turn)/2):0,'continental']];
  return base.filter(([turns])=>turns>0).map(([turns,id])=>({id,turns:id==='armor'||id==='rage'?null:turns}))
-  .concat(['poison','fire','frost','shadow','arcane',...KW_CONTROL_KEYS].filter(id=>fx[id]?.turns>0).map(id=>({id,turns:fx[id].turns}))).concat(!player?[kwVipSignatureStatus(b,fx)].filter(Boolean):[]).concat(!player&&b.o?.vipId===5?[...(b.phase===2?[{id:'wickRageCard',turns:null}]:[]),...(fx.wickOverdrive?[{id:'wickOverdrive',turns:null}]:[])]:[]);
+  .concat(['poison','fire','frost','shadow','arcane',...KW_CONTROL_KEYS].filter(id=>fx[id]?.turns>0).map(id=>({id,turns:fx[id].turns}))).concat(!player?[kwVipSignatureStatus(b,fx)].filter(Boolean):[]).concat(!player&&b.vipDynamic?.guest!=null?[{id:'vipGuest',turns:Math.max(1,Math.ceil((b.vipDynamic.end-b.turn)/2))}]:[]).concat(!player&&b.o?.vipId===5?[...(b.phase===2?[{id:'wickRageCard',turns:null}]:[]),...(fx.wickOverdrive?[{id:'wickOverdrive',turns:null}]:[])]:[]);
 }
 function effectMarkup(b,player){
  const effects=kwBattleEffects(b,player);
  return `<div class="fightEffects">${effects.map(({id,turns,charges})=>{
   const effect=KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id],name=hubLabel(...effect.n),side=player?'true':'false';
-  const remaining=(turns?((KW_VIP_SIGNATURES[id]||id==='continental')?hubLabel(' · '+turns+' Runden',' · '+turns+' rounds',' · раундов: '+turns):hubLabel(' · '+turns+' Aktionen',' · '+turns+' actions',' · действий: '+turns)):'')+(charges!=null?hubLabel(' · Vorhersagen: ',' · Predictions: ',' · Предсказания: ')+charges+'/3':'');
-  return `<button type="button" class="effectTag kwEffect-${id} ${(['arcane','fury','armor','rage','continental','wickRageCard','wickOverdrive'].includes(id)||KW_VIP_SIGNATURES[id])?'buff':'debuff'}" onclick="kwBattleEffectDetail('${id}',${side})" aria-label="${logEscape(name+remaining)}" title="${logEscape(name+remaining)}">${kwEffectIcon(id)}${turns?`<span>${turns}${charges!=null?' · '+charges+'/3':''}</span>`:''}</button>`;
+  const remaining=(turns?((KW_VIP_SIGNATURES[id]||(id==='continental'||id==='vipGuest'))?hubLabel(' · '+turns+' Runden',' · '+turns+' rounds',' · раундов: '+turns):hubLabel(' · '+turns+' Aktionen',' · '+turns+' actions',' · действий: '+turns)):'')+(charges!=null?hubLabel(' · Vorhersagen: ',' · Predictions: ',' · Предсказания: ')+charges+'/3':'');
+  return `<button type="button" class="effectTag kwEffect-${id} ${(['arcane','fury','armor','rage','continental','wickRageCard','wickOverdrive','vipGuest'].includes(id)||KW_VIP_SIGNATURES[id])?'buff':'debuff'}" onclick="kwBattleEffectDetail('${id}',${side})" aria-label="${logEscape(name+remaining)}" title="${logEscape(name+remaining)}">${kwEffectIcon(id)}${turns?`<span>${turns}${charges!=null?' · '+charges+'/3':''}</span>`:''}</button>`;
  }).join('')}</div>`;
 }
 function kwBattleEffectDetail(id,player){
  const effect=KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id];
  if(!effect||!battle||page!=='Kampf')return;
  const state=kwBattleEffects(battle,player).find(x=>x.id===id),name=hubLabel(...effect.n);
- const remaining=state?.turns?((KW_VIP_SIGNATURES[id]||id==='continental')?hubLabel('Verbleibende Runden: ','Rounds remaining: ','Осталось раундов: '):hubLabel('Verbleibende Aktionen: ','Actions remaining: ','Осталось действий: '))+state.turns:'';
+ const remaining=state?.turns?((KW_VIP_SIGNATURES[id]||(id==='continental'||id==='vipGuest'))?hubLabel('Verbleibende Runden: ','Rounds remaining: ','Осталось раундов: '):hubLabel('Verbleibende Aktionen: ','Actions remaining: ','Осталось действий: '))+state.turns:'';
  const charges=state?.charges!=null?hubLabel('Vorhersagen: ','Predictions: ','Предсказания: ')+state.charges+'/3':'';
  const echo=state?.echo!=null?hubLabel('Vorgemerkter Echo-Schaden: ','Pending echo damage: ','Ожидаемый урон эха: ')+fmt(state.echo):'';
  const fighter=battle.duel?.fighters[player?0:1];

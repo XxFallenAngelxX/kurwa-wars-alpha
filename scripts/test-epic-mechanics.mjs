@@ -65,3 +65,8 @@ now=22000;vb={running:true,o:{vip:true,vipId:5},phase:0,turn:8,fx:[{},{}],vipDyn
 await import('./test-vip-signatures.mjs');
 
 for(const [id,allowed] of [[0,[2]],[2,[0]],[4,[3]],[107,[106,111]],[117,[112,113,115]],[128,[119,123]]]){const g=dyn(id),fx=[{},{}];g.turn=20;c.kwVipDynamicBefore(g,fx,()=>0);assert(allowed.includes(g.vipDynamic.guest));assert(!g.foe.redGuard);g.e=0;c.kwVipDynamicAfter(g,fx);assert.equal(g.e,620);assert.equal(g.vipDynamic.active,null);c.kwVipDynamicBefore(g,fx,()=>0);assert.equal(g.vipDynamic.active,null)}console.log('OK franchise-compatible single reinforcement and boss restoration');
+
+c.KW47_FOE_START=100;c.KW_ACTION26_START=20;c.KW_HORROR26_START=200;c.enemyArt=i=>'portrait:'+i;
+let swapBoss=dyn(117);swapBoss.running=true;swapBoss.turn=20;swapBoss.o.enemy='Nightmare';swapBoss.fx=[{},{}];c.battle=swapBoss;c.kwVipDynamicBefore(swapBoss,swapBoss.fx,()=>0);
+assert.equal(c.kwVipDynamicPortrait(swapBoss),'portrait:212');assert.equal(c.kwVipDynamicName(swapBoss),'Typhon · Mimic-Schwarm');assert(c.kwVipDynamicMarkup(swapBoss).includes('kwVipGuestCardPortrait'));assert(c.kwVipDynamicMarkup(swapBoss).includes('portrait:212'));
+console.log('OK shared ornate guest card composition and horror portrait lookup');
