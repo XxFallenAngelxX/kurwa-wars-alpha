@@ -118,3 +118,15 @@ for(let i=0;i<1000;i++)assert.equal(slicer.kwSimStepSlice(sliceWorld,sliceStep,0
 assert.equal(sliceWorld.steps,1);assert.equal(sliceWorld.clock,900000);assert(sliceWorld.players.every(p=>p.visits===1));
 console.log('OK 1000-player resumable simulation step');
 
+
+const auditSource=sim.slice(sim.indexOf('function kwSimAuditStart('),sim.indexOf('// Resumable simulation step:'));
+const auditApi=new Function('KW_FEATURE_LEVELS','KW_SIM_TYPES','kwSimCP',auditSource+'return {kwSimAuditStart,kwSimAuditObserve,kwSimAuditReport,kwSimAuditCheckpoint}')({Arena:1,Ausbau:3,Hauptquartier:12},[['Casual']],p=>p.state.level*100);
+const ap={id:'a',style:0,state:{level:1,gold:500,arena:{wins:0,losses:0,until:0}},sim:{counters:{},activeMs:0,material:{}},missions:0,failed:0};const aw={players:[ap],steps:0,clock:0};auditApi.kwSimAuditStart(aw);aw.steps=48;ap.state.level=3;ap.sim.counters.cashEarned=200;ap.sim.counters.cashSpent=75;ap.sim.activeMs=1800000;ap.missions=4;ap.failed=1;auditApi.kwSimAuditObserve(aw,ap);aw.steps=96;auditApi.kwSimAuditCheckpoint(aw);const ar=auditApi.kwSimAuditReport(aw);assert.equal(ar.all.unlocks[0].alreadyUnlocked,1);assert.equal(ar.all.unlocks[1].observedDays.median,.5);assert.equal(ar.all.unlocks[2].notReached,1);assert.equal(ar.all.cashEarned,200);assert.equal(ar.all.cashSpent,75);assert.equal(ar.all.pveWinRate,75);assert.equal(ar.all.activeMinutesPerDay,30);assert.equal(aw.audit.checkpoints.length,1);auditApi.kwSimAuditCheckpoint(aw);assert.equal(aw.audit.checkpoints.length,1);console.log('OK progression observation and checkpoint accounting');
+
+// Regression: a live arena offer cancels the background snapshot, not a manual GM simulation.
+const cancelSrc=sim.slice(sim.indexOf('let kwSimBusy='),sim.indexOf('function kwSimKey('));
+const offerSrc=sim.slice(sim.indexOf('function kwSimOffer('),sim.indexOf('function kwSimRank('));
+const catchSrc=sim.slice(sim.indexOf('function kwSimCatchUp('),sim.indexOf('setInterval(()=>{if(serverBoot||onboard52'));
+const catchApi=new Function('kwSimKey','structuredClone','setTimeout','kwSimStepBegin','kwSimStepSlice','kwSimWrite','kwSimRead','kwSimOpponent','totals','KW_SIM_STEP','battle','page','kwSimArenaTerms','kwSimStats','kwSimCP','kwRankInspectionState','foeTypes','profileEscape','serverBoot','onboard52','render',cancelSrc+offerSrc+catchSrc+'return {kwSimCatchUp,kwSimOffer,kwSimCancelCatchUp,busy:()=>kwSimBusy,manual:()=>{kwSimBusy=true}}');
+let callbacks=[],published=0;const cw={wall:0,clock:0,players:[]};const live=catchApi(()=> 'local',x=>JSON.parse(JSON.stringify(x)),fn=>callbacks.push(fn),()=>({}),()=>true,()=>{published++;return true},()=>cw,()=>({id:'a',state:{level:1},name:'A',avatar:0}),()=>({}),900000,null,'Held',()=>({}),()=>({}),()=>1,()=>({}),['a'],x=>x,null,false,()=>{});
+assert(live.kwSimCatchUp(cw,3600000));assert(live.busy());assert(live.kwSimOffer({eq:[],level:1},0));assert(!live.busy());callbacks.shift()();assert.equal(published,0);live.manual();assert.equal(live.kwSimOffer({eq:[],level:1},0),null);console.log('OK live arena cancels background catch-up without stale writes');

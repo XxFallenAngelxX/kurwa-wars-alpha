@@ -7,7 +7,8 @@ const KW_SIM_TYPES=[
 ];
 const KW_SIM_NAMES=['Panzer','Pfand','Gurken','Schrott','Blyat','Gulasch','Kiosk','Lada','Socken','Kreisel'];
 const KW_SIM_SUFFIX=['Peter','Viktor','König','Günther','Baron','Oma','Meister','Mops','Mila','Igor'];
-let kwSimBusy=false,kwSimStatus='',kwSimLastError='';
+let kwSimBusy=false,kwSimStatus='',kwSimLastError='',kwSimBackground=null;
+function kwSimCancelCatchUp(){if(!kwSimBackground)return false;kwSimBackground=null;kwSimBusy=false;return true}
 function kwSimKey(){return 'kwars_sim_v1:'+ (gmAllowed()?'gm':'local')}
 function kwSimName(i){return KW_SIM_NAMES[i%10]+KW_SIM_SUFFIX[Math.floor(i/10)%10]+(i>=100?' '+Math.floor(i/100):'')}
 function kwSimCreate(count=KW_SIM_COUNT,now=Date.now()){
@@ -86,7 +87,7 @@ function kwSimRead(){
 function kwSimWrite(w){let key=kwSimKey();try{let packed=kwSimCompress(kwSimPackWorld(w)),ok=profileWrite(key,packed);if(ok)kwSimSaveCache.set(key,{data:packed.data,length:packed.length,world:w});else kwSimSaveCache.delete(key);kwSimLastError=ok?'':'Simulation storage full/unavailable';return ok}catch(e){kwSimSaveCache.delete(key);kwSimLastError='Simulation storage failed: '+String(e.message||e);return false}}
 function kwSimStats(p){return totals(p.state.eq,p.state)}
 function kwSimCP(p){return combatPower(kwSimStats(p),p.state.level)}
-function kwSimAward(p,g,x){let q=p.state;return kwApplyProgress(q,Math.floor(g),Math.floor(x*(1+codexCount(q).ratio)))}
+function kwSimAward(p,g,x){let q=p.state;kwSimCount(p,'cashEarned',Math.floor(g));return kwApplyProgress(q,Math.floor(g),Math.floor(x*(1+codexCount(q).ratio)))}
 function kwSimHeal(f,n){if(f.hp>0)f.hp=Math.min(f.stats.hp,f.hp+Math.max(0,Math.floor((n||0)*kwHealingFactor(f.weaponFx))))}
 function kwSimFighter(stats,level){return {stats,level,hp:stats.hp,actions:0,bleed:0,bleedDamage:0,weaken:0,fury:0,weaponFx:{}}}
 function kwSimDuel(a,al,b,bl,first=0){return {fighters:[kwSimFighter(a,al),kwSimFighter(b,bl)],turn:0,first,winner:null}}
@@ -184,15 +185,15 @@ function kwSimMat(p,key,n){
  let q=p.state,a=kwSimModel(p),m=a.material,cap=18+(q.level>=12?48+12*(q.hq?.lv?.[4]||0):0);
  let used=Object.values(m).reduce((v,k)=>v+Math.ceil(k/999),0)+a.reserve.length+a.recycle.length;
  let old=m[key]||0,space=Math.max(0,cap-used)*999+(old?Math.ceil(old/999)*999-old:0),add=Math.min(n,space);
- if(add>0)m[key]=old+add;return add;
+ if(add>0){m[key]=old+add;kwSimCount(p,'stackUnitsIn',add)}if(add<n)kwSimCount(p,'stackUnitsLost',n-add);return add;
 }
-function kwSimConsume(p,req){let m=kwSimModel(p).material;if(!Object.entries(req).every(([k,n])=>(m[k]||0)>=n))return false;for(const [k,n] of Object.entries(req)){m[k]-=n;if(!m[k])delete m[k]}return true}
+function kwSimConsume(p,req){let m=kwSimModel(p).material;if(!Object.entries(req).every(([k,n])=>(m[k]||0)>=n)){kwSimCount(p,'materialBlocked');return false}for(const [k,n] of Object.entries(req)){m[k]-=n;kwSimCount(p,'stackUnitsOut',n);if(!m[k])delete m[k]}return true}
 function kwSimInventorySlots(p){let a=kwSimModel(p);return Object.values(a.material).reduce((n,v)=>n+Math.ceil(v/999),0)+a.reserve.length+a.recycle.length}
 function kwSimInventoryCap(p){let q=p.state;return 18+(q.level>=12?48+12*(q.hq?.lv?.[4]||0):0)}
 function kwSimDispose(p,it){
  if(!it)return;let q=p.state,a=kwSimModel(p);
  if(q.level>=10&&typeof shrineRecipe==='function'&&a.recycle.length<5&&kwSimInventorySlots(p)<kwSimInventoryCap(p)&&Math.random()<(p.style===5?.85:p.style===4?.65:.45)){a.recycle.push(it);return}
- q.gold+=price(it);kwSimCount(p,'gearSales');
+ const proceeds=price(it);q.gold+=proceeds;kwSimCount(p,'cashEarned',proceeds);kwSimCount(p,'gearSales');
 }
 function kwSimGear(p,it){
  let q=p.state,a=kwSimModel(p);if(!it)return;
@@ -208,13 +209,13 @@ function kwSimShop(p,now){
  a.nextShop=now+21600000;a.shopLevel=q.level;let best=null,cp=kwSimCP(p);
  // Six offers per refresh, same rarity distribution, price and premium probability.
  for(let k=0;k<6;k++){
-  if(Math.random()<.24){if(typeof materialPool!=='function')continue;let pool=materialPool(q.level);if(!pool.length)continue;let m=pick(pool),cost=materialShopPrice(m.id,q);if(q.gold>=cost*3&&(a.material[m.id]||0)<4&&kwSimMat(p,m.id,1)){q.gold-=cost;kwSimCount(p,'purchases')}continue}
+  if(Math.random()<.24){if(typeof materialPool!=='function')continue;let pool=materialPool(q.level);if(!pool.length)continue;let m=pick(pool),cost=materialShopPrice(m.id,q);if(q.gold>=cost*3&&(a.material[m.id]||0)<4&&kwSimMat(p,m.id,1)){q.gold-=cost;kwSimCount(p,'cashSpent',cost);kwSimCount(p,'shopCash',cost);kwSimCount(p,'purchases')}continue}
   let it=make(pick(REGULAR_POOL),Math.max(1,q.level+pick([-2,-1,0,1,2])),typeof shopRarity==='function'?shopRarity():0),premium=Math.random()<(it.r>=3?.45:.12),cost=typeof shopPrice==='function'?shopPrice(it,premium,q):kwSimShopCost(it,q);
   if(!Number.isFinite(cost)||cost>(premium?q.premium:q.gold)||!kwCanEquip(it,q.level))continue;
   let next=q.eq.slice();next[it.slot]=it;let gain=combatPower(totals(next,q),q.level)-cp;
   if(gain>0&&(!best||gain>best.gain))best={it,cost,premium,gain};
  }
- if(!best)return false;if(best.premium)q.premium-=best.cost;else q.gold-=best.cost;kwSimGear(p,best.it);kwSimCount(p,'purchases');return true;
+ if(!best)return false;if(best.premium)q.premium-=best.cost;else{q.gold-=best.cost;kwSimCount(p,'cashSpent',best.cost);kwSimCount(p,'shopCash',best.cost)}kwSimGear(p,best.it);kwSimCount(p,'purchases');return true;
 }
 function kwSimShopCost(i,q){return Math.round((180+85*Math.pow(i.l,1.3))*[1,1.35,1.9,2.8,4.3,9][i.r]*(1-roomBonus(7,q.rooms[7])))}
 function kwSimFleet(p,now,manage=false){
@@ -226,10 +227,10 @@ function kwSimFleet(p,now,manage=false){
   // A preference policy, not a level gate: all actual contracts are currency-only.
   let order=p.style===4?[2,3,1,0]:p.style===2?[4,3,1,0]:[1,2,0];
   if(q.vehicle<0||f.until[q.vehicle]<now+3600000){
-   for(const i of order){let price=rules.price(i);if(q.gold<price.gold*2||q.premium<price.gems)continue;q.gold-=price.gold;q.premium-=price.gems;f.until[i]=Math.max(now,f.until[i])+rules.duration;q.vehicle=i;kwSimCount(p,'rentals');break}
+   for(const i of order){let price=rules.price(i);if(q.gold<price.gold*2||q.premium<price.gems)continue;q.gold-=price.gold;kwSimCount(p,'cashSpent',price.gold);kwSimCount(p,'fleetCash',price.gold);q.premium-=price.gems;f.until[i]=Math.max(now,f.until[i])+rules.duration;q.vehicle=i;kwSimCount(p,'rentals');break}
    rules.init(q,now);
   }
-  if(q.vehicle>=0&&!f.job){let i=q.vehicle,r=rules.upgrade(i,q);if(q.gold>=r.gold*3&&q.premium>=r.gems&&kwSimConsume(p,r.req)){q.gold-=r.gold;q.premium-=r.gems;f.job={i,end:now+r.duration};}}
+  if(q.vehicle>=0&&!f.job){let i=q.vehicle,r=rules.upgrade(i,q);if(q.gold>=r.gold*3&&q.premium>=r.gems&&kwSimConsume(p,r.req)){q.gold-=r.gold;kwSimCount(p,'cashSpent',r.gold);kwSimCount(p,'fleetCash',r.gold);q.premium-=r.gems;f.job={i,end:now+r.duration};}}
  }
  return rules.stats(q.vehicle,q);
 }
@@ -242,10 +243,10 @@ function kwSimJobs(p,now,manage=false){
  let q=p.state;if(q.roomJob&&q.roomJob.end<=now){q.rooms[q.roomJob.i]++;q.roomJob=null;kwSimCount(p,'rooms')}
  kwSimHQAccrue(p,now);kwSimShrine(p,now,manage);let ride=kwSimFleet(p,now,manage);
  if(!manage)return ride;
- if(q.shift&&q.shift.end<=now){q.gold+=q.shift.pay;q.shift=null;kwSimCount(p,'shifts')}
- if(q.hq){for(const [k,v] of Object.entries(q.hq.stock)){let n=Math.floor(v);if(!n)continue;let used=k==='cash'?(q.gold+=n,n):k==='xp'?(kwSimAward(p,0,n),n):kwSimMat(p,k,n);q.hq.stock[k]-=used}
-  if(!q.hq.job&&typeof hqRecipe==='function'){let order=[0,1,2,3,5,4].sort((i,j)=>q.hq.lv[i]-q.hq.lv[j]);for(const i of order){let r=hqRecipe(i,q.hq.lv,true);if(q.gold>=r.cash*2&&kwSimConsume(p,r.mats)){q.gold-=r.cash;q.hq.job={i,end:now+r.duration};break}}}}
- if(q.level>=3&&!q.roomJob&&typeof roomCost==='function'){let order=[0,2,3,5,6,1,4,7,8,10,11,9,12].sort((i,j)=>q.rooms[i]-q.rooms[j]);for(const i of order){if((i===9&&q.level<10)||(i===12&&q.level<20))continue;let cost=roomCost(i,q);if(q.gold>=cost*2&&kwSimConsume(p,roomMaterials(i,q))){q.gold-=cost;q.roomJob={i,end:now+roomDuration(i,q,true)};break}}}
+ if(q.shift&&q.shift.end<=now){q.gold+=q.shift.pay;kwSimCount(p,'cashEarned',q.shift.pay);kwSimCount(p,'shiftCash',q.shift.pay);q.shift=null;kwSimCount(p,'shifts')}
+ if(q.hq){for(const [k,v] of Object.entries(q.hq.stock)){let n=Math.floor(v);if(!n)continue;let used=k==='cash'?(q.gold+=n,kwSimCount(p,'cashEarned',n),kwSimCount(p,'hqCashEarned',n),n):k==='xp'?(kwSimAward(p,0,n),n):kwSimMat(p,k,n);q.hq.stock[k]-=used}
+  if(!q.hq.job&&typeof hqRecipe==='function'){let order=[0,1,2,3,5,4].sort((i,j)=>q.hq.lv[i]-q.hq.lv[j]);for(const i of order){let r=hqRecipe(i,q.hq.lv,true);if(q.gold>=r.cash*2&&kwSimConsume(p,r.mats)){q.gold-=r.cash;kwSimCount(p,'cashSpent',r.cash);kwSimCount(p,'hqCashSpent',r.cash);q.hq.job={i,end:now+r.duration};break}}}}
+ if(q.level>=3&&!q.roomJob&&typeof roomCost==='function'){let order=[0,2,3,5,6,1,4,7,8,10,11,9,12].sort((i,j)=>q.rooms[i]-q.rooms[j]);for(const i of order){if((i===9&&q.level<10)||(i===12&&q.level<20))continue;let cost=roomCost(i,q);if(q.gold>=cost*2&&kwSimConsume(p,roomMaterials(i,q))){q.gold-=cost;kwSimCount(p,'cashSpent',cost);kwSimCount(p,'roomCash',cost);q.roomJob={i,end:now+roomDuration(i,q,true)};break}}}
  return ride;
 }
 
@@ -272,7 +273,7 @@ function kwSimFusion(p,now){
  if(lab.job){if(lab.job.end>now||kwSimMat(p,lab.job.out,1)!==1)return false;lab.job=null;kwSimCount(p,'fusions')}
  let keys=Object.keys(a.material).filter(k=>a.material[k]>=3&&gemData(k)).sort((x,y)=>gemData(y).tier-gemData(x).tier);
  for(const k of keys){let r=fusionRecipe(k,q,true);if(!r||q.gold<r.cash*2||!kwSimConsume(p,r.req))continue;
-  q.gold-=r.cash;lab.job={out:r.out,start:now,end:now+r.duration};kwSimCount(p,'fusionStarts');kwSimCount(p,'fusionCash',r.cash);return true}
+  q.gold-=r.cash;kwSimCount(p,'cashSpent',r.cash);lab.job={out:r.out,start:now,end:now+r.duration};kwSimCount(p,'fusionStarts');kwSimCount(p,'fusionCash',r.cash);return true}
  return false;
 }
 function kwSimEnchant(p){
@@ -288,7 +289,7 @@ function kwSimEnchant(p){
   }
  }
  if(!best||!kwSimConsume(p,best.c.mats))return false;
- q.gold-=best.c.cash;best.it.enchant47=best.k;kwSimCount(p,'enchants');kwSimCount(p,'enchantCash',best.c.cash);return true;
+ q.gold-=best.c.cash;kwSimCount(p,'cashSpent',best.c.cash);best.it.enchant47=best.k;kwSimCount(p,'enchants');kwSimCount(p,'enchantCash',best.c.cash);return true;
 }
 function kwSimMarket(p,day){
  let q=p.state,a=kwSimModel(p);if(q.level<40||typeof kwMarketOffers!=='function')return false;
@@ -298,7 +299,7 @@ function kwSimMarket(p,day){
   if(kwSimInventorySlots(p)>=kwSimInventoryCap(p)&&!(a.material[o.key]>0&&a.material[o.key]%999))continue;
   if(!kwSimConsume(p,{[o.source]:o.qty}))continue;
   if(kwSimMat(p,o.key,1)!==1){kwSimMat(p,o.source,o.qty);continue}
-  q.gold-=o.gold;a.market.bought[i]=(a.market.bought[i]||0)+1;kwSimCount(p,'marketTrades');kwSimCount(p,'marketCash',o.gold);return true;
+  q.gold-=o.gold;kwSimCount(p,'cashSpent',o.gold);a.market.bought[i]=(a.market.bought[i]||0)+1;kwSimCount(p,'marketTrades');kwSimCount(p,'marketCash',o.gold);return true;
  }
  return false;
 }
@@ -324,7 +325,7 @@ function kwSimMemory(p,day,available){
  a.memoryDay=day;let f=q.pf??={wins:0,losses:0,played:0,best:null,netCash:0,netGems:0,earned:0};
  let cash=Math.random()<.45?Math.min(q.gold,100+q.level*100,Math.floor(q.gold*.01)):0,gems=Math.random()<.12?Math.min(q.premium,2+Math.floor(q.level/5),1):0;
  let r=kwSimMemoryRound([.78,.87,.93,.86,.84,.91][p.style]??.85),factor=r.complete?pfMultiplier(r.moves,16):0,prize=Math.floor(cash*factor),gemPrize=Math.floor(gems*factor);
- q.gold+=prize-cash;q.premium+=gemPrize-gems;f.played++;f.earned+=prize;f.netCash+=prize-cash;f.netGems+=gemPrize-gems;
+ q.gold+=prize-cash;kwSimCount(p,'cashEarned',prize);kwSimCount(p,'cashSpent',cash);q.premium+=gemPrize-gems;f.played++;f.earned+=prize;f.netCash+=prize-cash;f.netGems+=gemPrize-gems;
  if(r.complete){f.wins++;f.best=f.best===null?r.moves:Math.min(f.best,r.moves)}if(!r.complete||factor<1)f.losses++;
  kwSimCount(p,'memoryRounds');kwSimCount(p,'memory',r.complete?1:0);kwSimCount(p,'memoryNetCash',prize-cash);kwSimCount(p,'memoryNetGems',gemPrize-gems);
  return r.moves*2200+r.misses*850+KW_SIM_ACTION_MS;
@@ -411,7 +412,7 @@ function kwSimActivity(p,now){
  if(typeof KW_SCRAP_OPTIONS==='undefined'||typeof KW_MINE_DEPTHS==='undefined')return null;
  let q=p.state,a=kwSimModel(p),mine=q.level>=30&&Math.random()<.3;if(q.level<7)return null;
  let index=0,find={},area=mine?'Kristallmine':'Schrottplatz';
- if(mine){let tool=a.tool||0,req=kwMinePrice(tool);if(tool<10&&q.gold>=req.gold*3&&kwSimConsume(p,req.req)){q.gold-=req.gold;a.tool=++tool}
+ if(mine){let tool=a.tool||0,req=kwMinePrice(tool);if(tool<10&&q.gold>=req.gold*3&&kwSimConsume(p,req.req)){q.gold-=req.gold;kwSimCount(p,'cashSpent',req.gold);kwSimCount(p,'mineCash',req.gold);a.tool=++tool}
   let options=KW_MINE_DEPTHS.map((v,i)=>[v,i]).filter(([v])=>tool>=v.tool&&q.energy>=v.cost);if(!options.length)return null;let [v,i]=options.at(-1);index=i;if(!kwSimSpend(p,v.cost,now))return null;kwSimCount(p,'excavations');let r=Math.random();if(r<kwMineChance(tool)+v.bonus)find.crystals=Math.random()<.10+.05*i?2:1;else if(r<.60+.04*i&&MATERIAL_GATES[v.material]<=q.level){find.key=v.material;find.qty=i===2&&Math.random()<.25?2:1}
  }else{let options=KW_SCRAP_OPTIONS.map((v,i)=>[v,i]).filter(([v])=>q.level>=(v.min||7)&&q.energy>=v.cost);if(!options.length)return null;let [v,i]=pick(options);index=i;if(!kwSimSpend(p,v.cost,now))return null;kwSimCount(p,'searches');let pool=materialPool(q.level).filter(m=>v.common?MATERIAL_GATES[m.id]===1:i===1?MATERIAL_GATES[m.id]>=8:true);if(!pool.length)pool=materialPool(q.level);if(v.bulk){let advanced=pool.filter(m=>MATERIAL_GATES[m.id]>=8);if(advanced.length&&Math.random()<.55)pool=advanced}if(pool.length&&Math.random()<v.chance){find.key=pick(pool).id;find.qty=v.bulk?3+rand(4):Math.random()<v.double?2:1}}
  if(Math.random()<KW_ACTIVITY_ENCOUNTER_CHANCE){let l=q.level,type=pick(KW_ACTIVITY_FOES[area]);return {activity:area,type,l,cost:[5,10,15][index],g:Math.round(26+13*l),x:Math.round(18+10*l),difficulty:.90+.06*index,variance:1,find}}
@@ -464,7 +465,7 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
  kwSimRegen(p,t);let ride=kwSimJobs(p,t,!a.pending);if(!a.pending)kwSimBoard(p,Math.floor(start/KW_SIM_DAY));
  if(!a.pending){kwSimReserve(p);kwSimShop(p,t);kwSimMarket(p,Math.floor(t/KW_SIM_DAY));kwSimFusion(p,t);kwSimEnchant(p);kwSimGemSocket(p);t+=kwSimMemory(p,Math.floor(t/KW_SIM_DAY),end-t)}
  let primary=weaponClass(q.eq[0])==='ranged'?2:0,attr=Math.random()<.55?primary:pick(style[4]),cost=trainCost(attr,q);
- if(q.gold>=cost)kwTrainAttribute(attr,q);t+=20000;
+ if(q.gold>=cost){const gained=kwTrainAttribute(attr,q);if(gained){kwSimCount(p,'cashSpent',cost);kwSimCount(p,'trainingCash',cost);kwSimCount(p,'trainingPurchases');kwSimCount(p,'trainingPoints',gained)}}else kwSimCount(p,'trainingCashBlocked');t+=20000;
  // Arena requires an active challenger, a free time slot and a real cooldown.
  if(!a.pending&&!a.expedition&&end-t>=270000&&q.arena.until<=t&&!used.has(p.id)&&Math.random()<style[3]){
   let stats=kwSimStats(p),other=kwSimOpponent(w,p,stats,q.level,q.arena.rating,used);
@@ -488,7 +489,7 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
    let o=kwSimActivity(p,t);if(o){if(o.activity)kwSimStartFight(p,o,t);else t+=KW_SIM_ACTION_MS;continue}
   }
   if(a.travel){t=Math.min(end,Math.max(t+KW_SIM_ACTION_MS,a.travel.ready));continue}
-  if(q.shift){if(q.shift.end<=t){q.gold+=q.shift.pay;q.shift=null;kwSimCount(p,'shifts')}else break}
+  if(q.shift){if(q.shift.end<=t){q.gold+=q.shift.pay;kwSimCount(p,'cashEarned',q.shift.pay);kwSimCount(p,'shiftCash',q.shift.pay);q.shift=null;kwSimCount(p,'shifts')}else break}
   let o=kwSimOfferMission(p,ride);if(!o||!kwSimSpend(p,o.cost,t))break;
   a.travel={kind:'travel',o,ready:t+o.duration+KW_SIM_ACTION_MS};t+=KW_SIM_ACTION_MS;kwSimCount(p,'travelStarted');
  }
@@ -497,6 +498,36 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
  if(lastSlot&&!a.pending&&!a.travel&&!a.expedition&&!q.shift){let hours=p.style===0?8:p.style===2?4:6,pay=Math.floor(hours*(65+q.level*12+3*Math.pow(Math.max(0,q.level-20),1.4))*(1+roomBonus(8,q.rooms[8])));q.shift={end:end+hours*3600000,pay}}
  kwSimRegen(p,end);return true;
 }
+// Optional GM-only observation; does not consume RNG or change any NPC decisions.
+// Existing pools are left-censored: reset to measure complete first unlock times.
+function kwSimAuditStart(w){
+ const gates=Object.entries(KW_FEATURE_LEVELS).sort((a,b)=>a[1]-b[1]);
+ w.audit={version:1,startStep:w.steps||0,gates,first:{},baseline:{},checkpoints:[]};
+ for(const p of w.players){const initial=p.state.level;w.audit.baseline[p.id]={level:initial,activeMs:p.sim?.activeMs||0,engagedMs:p.sim?.engagedMs||0,counters:{...p.sim?.counters},missions:p.missions||0,failed:p.failed||0,arenaWins:p.state.arena.wins,arenaLosses:p.state.arena.losses};w.audit.first[p.id]=gates.map(([,lv])=>initial>=lv?0:null)}
+ return w.audit;
+}
+function kwSimAuditObserve(w,p){
+ const a=w.audit;if(!a)return;const first=a.first[p.id];if(!first)return;
+ for(let i=0;i<a.gates.length;i++)if(first[i]===null&&p.state.level>=a.gates[i][1])first[i]=(w.steps||0)-a.startStep;
+}
+function kwSimAuditReport(w){
+ const a=w.audit;if(!a)return null;
+ const steps=Math.max(0,(w.steps||0)-a.startStep),days=steps/96,round=v=>Math.round(v*100)/100;
+ const distribution=values=>{if(!values.length)return null;const v=values.slice().sort((x,y)=>x-y),q=f=>v[Math.floor((v.length-1)*f)];return {min:v[0],p10:q(.1),median:q(.5),p90:q(.9),max:v.at(-1),mean:round(v.reduce((n,x)=>n+x,0)/v.length)}};
+ const summarize=group=>{
+  const counter=k=>group.reduce((n,p)=>n+Math.max(0,(p.sim?.counters?.[k]||0)-(a.baseline[p.id]?.counters?.[k]||0)),0);
+  const delta=(get,key)=>group.reduce((n,p)=>n+Math.max(0,get(p)-(a.baseline[p.id]?.[key]||0)),0);
+  const missions=delta(p=>p.missions||0,'missions'),failed=delta(p=>p.failed||0,'failed');
+  return {players:group.length,level:distribution(group.map(p=>p.state.level)),cp:distribution(group.map(kwSimCP)),cash:distribution(group.map(p=>p.state.gold)),stackUnits:distribution(group.map(p=>Object.values(p.sim?.material||{}).reduce((n,v)=>n+v,0))),activeMinutesPerDay:days?round(delta(p=>p.sim?.activeMs||0,'activeMs')/60000/group.length/days):null,engagedMinutesPerDay:days?round(delta(p=>p.sim?.engagedMs||0,'engagedMs')/60000/group.length/days):null,missions,pveWinRate:missions?round((missions-failed)/missions*100):null,tiers:[0,1,2].map(i=>{const n=counter('missionTier'+i),losses=counter('missionLossTier'+i);return {tier:i,attempts:n,wins:n-losses,winRate:n?round(100*(n-losses)/n):null}}),arenaWins:delta(p=>p.state.arena.wins,'arenaWins'),arenaLosses:delta(p=>p.state.arena.losses,'arenaLosses'),arenaChallenges:counter('arenaChallenges'),bosses:counter('bosses'),towerFloors:counter('towerFloors'),eventFloors:counter('eventFloors'),fairyFloors:counter('fairyFloors'),expeditions:counter('expeditions'),hqUpgrades:counter('hqUpgrades'),rooms:counter('rooms'),gearUpgrades:counter('gearUpgrades'),cashEarned:counter('cashEarned'),cashSpent:counter('cashSpent'),spending:{training:counter('trainingCash'),shop:counter('shopCash'),hq:counter('hqCashSpent'),rooms:counter('roomCash'),fleet:counter('fleetCash'),fusion:counter('fusionCash'),enchant:counter('enchantCash'),market:counter('marketCash'),mine:counter('mineCash')},trainingPurchases:counter('trainingPurchases'),trainingPoints:counter('trainingPoints'),trainingCashBlocked:counter('trainingCashBlocked'),materialBlockedAttempts:counter('materialBlocked'),stackUnitsIn:counter('stackUnitsIn'),stackUnitsOut:counter('stackUnitsOut'),stackUnitsLost:counter('stackUnitsLost'),unlocks:a.gates.map(([id,level],i)=>{const times=group.map(p=>a.first[p.id]?.[i]).filter(v=>Number.isFinite(v));const known=times.filter(v=>v>0).map(v=>round(v/96));return {id,level,alreadyUnlocked:times.filter(v=>v===0).length,reached:times.length,notReached:group.length-times.length,observedDays:distribution(known)}})};
+ };
+ const bands={};for(const p of w.players){const lo=p.state.level===1?1:Math.floor(p.state.level/5)*5||1,hi=lo===1?4:lo+4,key=lo+'-'+hi;const b=bands[key]??={players:0,ready:0};b.players++;if(p.state.arena.until<=w.clock)b.ready++}
+ return {days:round(days),resolutionMinutes:15,startsAtPoolStep:a.startStep,initialLevels:distribution(Object.values(a.baseline).map(v=>v.level)),all:summarize(w.players),byStyle:KW_SIM_TYPES.map((v,i)=>{const group=w.players.filter(p=>p.style===i);return group.length?{style:v[0],...summarize(group)}:null}).filter(Boolean),arenaLevelBands:bands};
+}
+function kwSimAuditCheckpoint(w){
+ const a=w.audit;if(!a)return;const step=w.steps-a.startStep;if(step%96!==0||![1,7,14,30,60,90].includes(step/96)||a.checkpoints.some(c=>c.days===step/96))return;
+ a.checkpoints.push(kwSimAuditReport(w));
+}
+
 // Resumable simulation step: preserve player order and shared matchmaking state.
 function kwSimStepBegin(w){
  const start=w.clock;w.clock+=KW_SIM_STEP;w.steps++;
@@ -507,8 +538,10 @@ function kwSimStepSlice(w,step,deadline=Infinity){
   const p=w.players[(step.i+step.offset)%step.n],slots=kwSimSchedule(p,step.day);step.i++;
   if(slots.includes(step.slot))kwSimSession(p,KW_SIM_TYPES[p.style]||KW_SIM_TYPES[0],step.start,w.clock,w,step.used,step.slot===slots.at(-1));
   else{kwSimRegen(p,w.clock);kwSimJobs(p,w.clock)}
+  if(w.audit)kwSimAuditObserve(w,p);
   if(deadline!==Infinity&&Date.now()>=deadline)break;
  }
+ if(step.i===step.n&&w.audit)kwSimAuditCheckpoint(w);
  return step.i===step.n;
 }
 function kwSimStep(w){const step=kwSimStepBegin(w);kwSimStepSlice(w,step)}
@@ -521,7 +554,7 @@ function kwSimAdvance(w,now=Date.now(),limit=4){
  return n?kwSimWrite(w):false;
 }
 function kwSimOffer(state,rating,avoid=null){
- if(kwSimBusy)return null;let w=kwSimRead();if(!w)return null;
+ if(kwSimBusy&&!kwSimCancelCatchUp())return null;let w=kwSimRead();if(!w)return null;
  const p=kwSimOpponent(w,null,totals(state.eq,state),state.level,rating,new Set(),avoid);if(!p)return null;
  const r=kwSimArenaTerms(state.level),rival={id:p.id,name:p.name,avatar:p.avatar,role:'player',stats:kwSimStats(p),cp:kwSimCP(p),inspection:kwRankInspectionState(p.state)};
  return {...r,offeredAt:Date.now(),heroLevel:state.level,l:p.state.level,cost:0,type:p.avatar%foeTypes.length,ai:0,arena:true,bg:2,enemy:profileEscape(p.name),rival};
@@ -531,6 +564,7 @@ function kwSimRank(){
  return w.players.map(p=>({p:{id:p.id,name:p.name,avatar:p.avatar,role:'player',simulated:true},r:{level:p.state.level,cp:kwSimCP(p),arenaWins:p.state.arena.wins,arenaLosses:p.state.arena.losses,bosses:(p.state.d||[]).reduce((n,v)=>n+v,0)}}));
 }
 function kwSimArenaTick(b){
+ kwSimCancelCatchUp(); // Never publish an older NPC snapshot over a live arena result.
  b.duel??=kwSimDuel(b.p,b.playerLevel,b.foe,b.o.l,Math.random()<.5?0:1);
  const ev=kwSimTurn(b.duel),[a,r]=b.duel.fighters;
  b.turn=b.duel.turn;b.h=a.hp;b.e=r.hp;b.healPop=0;b.foeHealPop=0;
@@ -560,12 +594,13 @@ function kwSimGMMarkup(){
  const byStyle=KW_SIM_TYPES.map((style,i)=>{let group=ps.filter(p=>p.style===i);if(!group.length)return '';let lv=group.reduce((a,p)=>a+p.state.level,0)/group.length;let won=group.reduce((a,p)=>a+p.state.arena.wins,0),lost=group.reduce((a,p)=>a+p.state.arena.losses,0);return '<div class="kwSimStyleRow" role="row"><b role="cell">'+profileEscape(style[0])+'</b><span role="cell">'+fmt(group.length)+'</span><span role="cell">'+decimal(lv)+'</span><span role="cell">'+(won+lost?fmt(100*won/(won+lost))+'%':'–')+'</span></div>'}).join('');
  const disabled=kwSimBusy||battle?.running?'disabled':'';
  const status=kwSimLastError||kwSimStatus||L('Bereit','Ready','Готово');
- return `<section class="panel kwSimPanel"><div class="kwSimHeader"><div><h3>${L('Spielersimulation','Player simulation','Симуляция игроков')} · GM</h3><small>${L('Separater Testpool','Separate test pool','Отдельный тестовый пул')}</small></div><span class="kwSimDays"><b>${decimal((w?.steps||0)/96)}</b><small>${L('Sim. Tage','Sim. days','Дни сим.')}</small></span></div><div class="kwSimMetrics">${stats.map(([label,value])=>`<div class="kwSimMetric"><small>${label}</small><b>${value}</b></div>`).join('')}</div><details class="kwSimDetails"><summary>${L('Spielertypen – Auswertung','Playstyle metrics','Статистика типов')}</summary><div class="kwSimStyleTable" role="table" aria-label="${L('Spielertypen','Playstyles','Типы игроков')}"><div class="kwSimStyleRow kwSimStyleHead" role="row"><small role="columnheader">${L('Typ','Type','Тип')}</small><small role="columnheader">NPC</small><small role="columnheader">Ø Lv</small><small role="columnheader">${L('Arena %','Arena %','Арена %')}</small></div>${byStyle}</div></details><div class="kwSimStatus ${kwSimLastError?'kwSimError':''}" role="status">${profileEscape(status)}</div><div class="kwSimControl"><b>${L('Testpool zurücksetzen','Reset test pool','Сброс тестового пула')}</b><small>${L('Alle NPC beginnen auf Level 1.','All NPCs start at level 1.','Все NPC начинают с 1 уровня.')}</small><div class="kwSimResetGrid">${[50,100,500,1000].map(n=>`<button ${disabled} onclick="kwSimReset(${n})">${fmt(n)} NPC</button>`).join('')}</div></div><div class="kwSimControl"><b>${L('Zeit vorspulen','Fast-forward time','Ускорить время')}</b><div class="kwSimTimeGrid">${[1,7,30,60,90].map(n=>`<button ${disabled} onclick="kwSimRun(${n})">+${n} ${L('T','d','д')}</button>`).join('')}</div></div></section>`;
+ const report=w?.audit?kwSimAuditReport(w):null,reportMarkup=report?`<details class="kwSimDetails"><summary>${L('Progressionsaudit / JSON','Progression audit / JSON','Аудит прогресса / JSON')}</summary><small>${L('Messwerte seit Audit-Start; für vollständige Freischaltzeiten zuerst NPC-Pool zurücksetzen. Bereits erreichte Features werden separat gezählt.','Metrics since audit start; reset the pool for complete unlock timing. Previously unlocked features are counted separately.','Данные с начала аудита; для полного измерения сбросьте пул.')}</small><textarea readonly rows="10" style="width:100%;max-width:100%;box-sizing:border-box" aria-label="Progression JSON">${profileEscape(JSON.stringify({current:report,checkpoints:w.audit.checkpoints},null,2))}</textarea></details>`:'';
+ return `<section class="panel kwSimPanel"><div class="kwSimHeader"><div><h3>${L('Spielersimulation','Player simulation','Симуляция игроков')} · GM</h3><small>${L('Separater Testpool','Separate test pool','Отдельный тестовый пул')}</small></div><span class="kwSimDays"><b>${decimal((w?.steps||0)/96)}</b><small>${L('Sim. Tage','Sim. days','Дни сим.')}</small></span></div><div class="kwSimMetrics">${stats.map(([label,value])=>`<div class="kwSimMetric"><small>${label}</small><b>${value}</b></div>`).join('')}</div><details class="kwSimDetails"><summary>${L('Spielertypen – Auswertung','Playstyle metrics','Статистика типов')}</summary><div class="kwSimStyleTable" role="table" aria-label="${L('Spielertypen','Playstyles','Типы игроков')}"><div class="kwSimStyleRow kwSimStyleHead" role="row"><small role="columnheader">${L('Typ','Type','Тип')}</small><small role="columnheader">NPC</small><small role="columnheader">Ø Lv</small><small role="columnheader">${L('Arena %','Arena %','Арена %')}</small></div>${byStyle}</div></details>${reportMarkup}<div class="kwSimStatus ${kwSimLastError?'kwSimError':''}" role="status">${profileEscape(status)}</div><div class="kwSimControl"><b>${L('Testpool zurücksetzen','Reset test pool','Сброс тестового пула')}</b><small>${L('Alle NPC beginnen auf Level 1.','All NPCs start at level 1.','Все NPC начинают с 1 уровня.')}</small><div class="kwSimResetGrid">${[50,100,500,1000].map(n=>`<button ${disabled} onclick="kwSimReset(${n})">${fmt(n)} NPC</button>`).join('')}</div></div><div class="kwSimControl"><b>${L('Zeit vorspulen','Fast-forward time','Ускорить время')}</b><div class="kwSimTimeGrid">${[1,7,30,60,90].map(n=>`<button ${disabled} onclick="kwSimRun(${n})">+${n} ${L('T','d','д')}</button>`).join('')}</div></div></section>`;
 }
-function kwSimReset(count){if(!gmAllowed()||serverBoot||kwSimBusy||battle?.running||![50,100,500,1000].includes(count))return false;const w=kwSimCreate(count);if(!kwSimWrite(w)){render();return false;}arenaState().offer=null;save();kwSimStatus='Reset: '+count+' NPC';render();return true;}
+function kwSimReset(count){if(!gmAllowed()||serverBoot||kwSimBusy||battle?.running||![50,100,500,1000].includes(count))return false;const w=kwSimCreate(count);kwSimAuditStart(w);if(!kwSimWrite(w)){render();return false;}arenaState().offer=null;save();kwSimStatus='Reset: '+count+' NPC';render();return true;}
 function kwSimRun(days){
  if(!gmAllowed()||serverBoot||kwSimBusy||battle?.running||![1,7,30,60,90].includes(days))return false;
- let w=kwSimRead();if(!w)return false;let remaining=days*96,total=remaining,step=null;kwSimBusy=true;kwSimStatus='Simulation running';render();
+ let w=kwSimRead();if(!w)return false;if(!w.audit||w.audit.version!==1)kwSimAuditStart(w);let remaining=days*96,total=remaining,step=null;kwSimBusy=true;kwSimStatus='Simulation running';render();
  function batch(){
   if(!gmAllowed()){kwSimBusy=false;return}
   try{
@@ -584,16 +619,18 @@ function kwSimCatchUp(w,now=Date.now()){
  if(!w||kwSimBusy||battle?.running)return false;
  let remaining=Math.min(4,Math.max(0,Math.floor((now-w.wall)/KW_SIM_STEP)));if(!remaining)return false;
  if(typeof structuredClone!=='function')return kwSimAdvance(w,now);
- const key=kwSimKey(),copy=structuredClone(w);let step=null;kwSimBusy=true;
+ const key=kwSimKey(),copy=structuredClone(w),token={};let step=null;kwSimBackground=token;kwSimBusy=true;
  function batch(){
-  if(key!==kwSimKey()){kwSimBusy=false;return}
+  if(kwSimBackground!==token)return;
+  if(key!==kwSimKey()||battle?.running){kwSimCancelCatchUp();return}
   try{
    const end=Date.now()+6;
    do{step??=kwSimStepBegin(copy);if(!kwSimStepSlice(copy,step,end))break;step=null;copy.wall+=KW_SIM_STEP;remaining--;}while(remaining>0&&Date.now()<end);
    if(remaining){setTimeout(batch,0);return}
-   kwSimWrite(copy);
+   const published=kwSimWrite(copy);
+   if(published&&Date.now()-copy.wall>=KW_SIM_STEP)setTimeout(()=>{if(!serverBoot&&!onboard52&&!kwSimBusy&&!battle?.running&&key===kwSimKey()){const next=kwSimRead();if(next)kwSimCatchUp(next)}},750);
   }catch(e){kwSimLastError='Simulation failed: '+String(e.message||e)}
-  kwSimBusy=false;if(['Rangliste','Arena'].includes(page))render();
+  kwSimCancelCatchUp();if(['Rangliste','Arena'].includes(page))render();
  }
  setTimeout(batch,0);return true;
 }
