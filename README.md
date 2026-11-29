@@ -50,9 +50,9 @@ Die aktuellen Startseiten laden die Pakete aus `assets/packs/`. Die früheren Ko
 
 ## Offline und Installation
 
-Die veröffentlichte HTTPS-Seite kann in unterstützten Browsern als Web-App installiert werden. Das Spiel zunächst online öffnen, das Laden abwarten und einmal neu laden, damit der Service Worker die Startdateien erfassen kann. Beim Installieren des Service Workers werden die zwei Musikstücke und die verwendeten Soundeffekte für Offline-Nutzung heruntergeladen. Schlägt ein einzelner Download fehl oder räumt der Browser den Speicher auf, muss die Datei erneut online geladen werden. Die Audiowiedergabe muss nach Browser-Vorgabe durch eine Nutzeraktion aktiviert werden.
+Die veröffentlichte HTTPS-Seite funktioniert auch im normalen Browser offline. Einmal online öffnen und die vollständige Service-Worker-Installation abwarten. Sie speichert die Startseiten, Engine, Host-Code, alle zur Laufzeit benötigten Einzelgrafiken sowie die aktive Soundbank. Eine unvollständige Installation wird nicht aktiviert. Offline bleiben Navigation, Neuladen und lokale Spielstände ohne Server möglich; optionale externe GM-/Feedback-Dienste benötigen weiterhin Internet. Der Browser kann gespeicherte Dateien bei Speicherknappheit entfernen; Browserdaten nicht löschen. Die Audiowiedergabe benötigt eine Nutzeraktion.
 
-`npm run test:offline-audio` prüft die gespeicherten Audiodateien sowie vollständige und partielle Offline-Antworten. Ein Android-Store-Paket oder ein eigenständiger Steam-Build wird dadurch noch nicht erstellt. Lokale Spielstände sind an Browser und Origin gebunden und werden nicht automatisch zwischen Plattformen übertragen.
+`npm run test:offline-audio` prüft jetzt auch den vollständigen Release-Cache, Offline-Navigation, fehlgeschlagene Installationen und Reloads. Ein Android-Store-Paket oder eigenständiger Steam-Build wird dadurch nicht erstellt. Lokale Spielstände sind an Browser und Origin gebunden und werden nicht automatisch zwischen Plattformen übertragen.
 
 ## Source-Code ändern und veröffentlichen
 
@@ -65,7 +65,7 @@ npm run check
 
 Der Build erzeugt auch `generated/sw-version.js` aus den Laufzeitdateien. Diese Datei zusammen mit den übrigen Änderungen einchecken: Bei neuer Version aktualisiert sich der Service Worker; offene Spieltabs laden nach einem sicheren Zeitpunkt neu. Ein laufender Kampf oder ein offener Dialog wird zunächst nicht unterbrochen. Nach der erstmaligen Einführung dieser Aktualisierungslogik muss ein bereits seit vorher geöffnetes Spiel gegebenenfalls einmal manuell neu geladen werden.
 
-In GitHub Desktop Quelländerungen und generiertes Bundle gemeinsam committen und auf main pushen. GitHub Pages veröffentlicht weiterhin die Projektwurzel; der Build ist bereits eingecheckt. Bei reinem Placement-Update reicht die Änderung an world-layout.js. Normale Spielstände und GM-Entwürfe bleiben im lokalen Browser getrennt. Der GM-Modus ist ein lokaler Testmodus, keine serverseitige Authentifizierung.
+In GitHub Desktop Quelländerungen und generiertes Bundle gemeinsam committen und auf main pushen. GitHub Pages veröffentlicht weiterhin die Projektwurzel; der Build ist bereits eingecheckt. Auch Placement-Updates an world-layout.js benötigen einen neuen Release-Build. Normale Spielstände und GM-Entwürfe bleiben im lokalen Browser getrennt. Der GM-Modus ist ein lokaler Testmodus, keine serverseitige Authentifizierung.
 
 ## Hosting und Alpha-Hinweise
 
@@ -92,7 +92,7 @@ Die aktuelle Bereinigung und die Befunde für den Release stehen im [Projektaudi
 
 ## Fast startup v0.60
 
-The initial engine starts with stable image placeholders. Four legacy image packs load asynchronously after the first interactive screen; only referenced images in visible markup and styles are converted to object URLs. Host music is loaded on demand when audio is activated. Versioned assets use a cache-first service worker; HTML and the world layout stay network-first. Offline files are cached as they are requested, not eagerly precached on every release. This is pack-level deferred loading, not individual-image network loading.
+The initial engine starts with stable image placeholders. Four legacy image packs load asynchronously after the first interactive screen; only referenced images in visible markup and styles are converted to object URLs. Host music is loaded on demand when audio is activated. The current release precaches its runtime files before activation; unchanged artwork is reused across releases. Legacy image packs are only required if a non-image asset still depends on one.
 
 ## Asset integrity v0.60.2
 

@@ -1,27 +1,57 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Script,createContext,runInNewContext} from 'node:vm';
+import {releaseVersion,offlineFiles} from './release-version.mjs';
 
-const root=new URL('../',import.meta.url),handlers={},entries=new Map();
-const cache={async match(key){return entries.get(String(key))?.clone()},async put(key,response){entries.set(String(key),response.clone())}};
-let online=true;
+const root=new URL('../',import.meta.url),handlers={},stores=new Map();
+const cacheFor=name=>{
+ if(!stores.has(name))stores.set(name,new Map());
+ const entries=stores.get(name);
+ return {async match(key){const v=entries.get(String(key));return v?new Response(v.body,{status:v.status,headers:v.headers}):undefined},async put(key,response){entries.set(String(key),{body:new Uint8Array(await response.arrayBuffer()),status:response.status,headers:[...response.headers]})},
+  async keys(){return [...entries.keys()].map(url=>new Request(url))},async delete(key){return entries.delete(key.url??String(key))}};
+};
+let online=true,failPath='generated/engine-template.js',skipped=0,claimed=0,network=0;
 const base='https://example.test/game/';
 const bankSource=await readFile(new URL('src/host/audio-bank.js',root),'utf8');
 const bank=runInNewContext(bankSource+'\nKW_AUDIO_BANK');
-const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,importScripts(path){if(path.includes('audio-bank'))new Script(bankSource).runInContext(context);},
- self:{registration:{scope:base},skipWaiting:async()=>{},clients:{claim:async()=>{}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
- caches:{open:async()=>cache,keys:async()=>[]},
- fetch:async url=>{if(!online)throw Error('offline');const path=new URL(url).pathname.slice('/game/'.length);return new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':path.endsWith('.mp3')?'audio/mpeg':'application/octet-stream'}})}
+const manifest=offlineFiles(),versionSource=releaseVersion();
+const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,importScripts(path){
+ new Script(path.includes('audio-bank')?bankSource:versionSource).runInContext(context);
+ },self:{registration:{scope:base},skipWaiting:async()=>{skipped++},clients:{claim:async()=>{claimed++}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
+ caches:{open:async name=>cacheFor(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
+ fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});
+  return new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':path.endsWith('.mp3')?'audio/mpeg':'application/octet-stream'}})}
 });
 new Script(await readFile(new URL('sw.js',root),'utf8')).runInContext(context);
-let install;handlers.install[0]({waitUntil(p){install=p}});await install;
-assert.equal(entries.size,bank.files.length,'All audio files must be cached during installation');
+async function lifecycle(type){let result;handlers[type][0]({waitUntil(p){result=p}});await result}
+const old='kwars-web-modular-old-'+base;cacheFor(old);
+await assert.rejects(lifecycle('install'),/503/);
+assert.equal(skipped,0,'A partial install must not activate');
+assert(stores.has(old),'Failed install must retain previous release');
+failPath=null;
+await lifecycle('install');assert.equal(skipped,1);
+await lifecycle('activate');assert.equal(claimed,1);assert(!stores.has(old));
+const shell=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-shell-v2-'))[1];
+const art=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-art-v2-'))[1];
+const audio=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-audio-v4-'))[1];
+assert.equal(shell.size+art.size,manifest.length,'All runtime files must be precached');
+assert.equal(audio.size,bank.files.length,'All audio files must be precached');
 online=false;
-async function request(path,range){let result;const req=new Request(new URL(path,base),range?{headers:{Range:range}}:undefined);for(const handler of handlers.fetch)handler({request:req,respondWith(p){assert(!result,'Multiple fetch handlers responded');result=p},waitUntil(){}});return await result}
-const track='assets/audio/music/Kurwa Wars - Rise of the Underground.mp3';
+async function request(path,range,cache){let result;const req=new Request(new URL(path,base),{...(range?{headers:{Range:range}}:{}),...(cache?{cache}:{})});
+ for(const handler of handlers.fetch)handler({request:req,respondWith(p){assert(!result,'Multiple fetch handlers responded');result=p},waitUntil(){}});
+ return await result;
+}
+const before=network;
+for(const path of ['', 'index.html?_reload=1','gm.html','generated/engine-template.js?v=old','src/host/asset-loader.js?v=old','world-layout.js','manifest.webmanifest','assets/ui/unknown-enemy.webp','assets/vip/signature-icons.webp?v=old']){
+ const response=await request(path,undefined,'reload');assert.equal(response.status,200,path);
+}
+for(const [path] of manifest){const response=await request(path+'?v=runtime');assert.equal(response.status,200,path)}
+assert.equal(await request('api/not-a-game-page'),undefined,'Unknown requests must not receive the game HTML');
+const track=bank.music[0];
 const full=await request(track);assert.equal(full.status,200);const bytes=new Uint8Array(await full.arrayBuffer());
 const partial=await request(track,'bytes=10-29');assert.equal(partial.status,206);assert.equal(partial.headers.get('content-range'),`bytes 10-29/${bytes.length}`);assert.deepEqual(new Uint8Array(await partial.arrayBuffer()),bytes.slice(10,30));
 const suffix=await request(track,'bytes=-8');assert.deepEqual(new Uint8Array(await suffix.arrayBuffer()),bytes.slice(-8));
 assert.equal((await request(track,`bytes=${bytes.length}-`)).status,416);
 for(const file of bank.files)assert.equal((await request(file)).status,200);
-console.log('OK: '+bank.files.length+' offline audio files, full and partial requests, suffix and invalid range');
+assert.equal(network,before,'Complete offline release must not request the network');
+console.log('OK: '+manifest.length+' offline runtime files, '+bank.files.length+' audio files, cold navigation, reload, ranges and failed-install protection');

@@ -1,32 +1,55 @@
-// Loot probability balancing; existing update handling unchanged.
-// Mutable code is network-first. Immutable graphics keep their cache across releases.
+// A release is usable offline only after every runtime file has been cached.
 importScripts('./generated/sw-version.js');
-const root=new URL(self.registration.scope);
-const CACHE='kwars-web-modular-v0619-art-'+root.href;
-const ASSETS='kwars-immutable-packs-'+root.href;
 importScripts('./src/host/audio-bank.js');
+const root=new URL(self.registration.scope);
+const CACHE='kwars-offline-shell-v2-'+self.KW_RELEASE+'-'+root.href;
+const ASSETS='kwars-offline-art-v2-'+root.href;
 const AUDIO='kwars-offline-audio-v4-'+self.KW_AUDIO_RELEASE+'-'+root.href;
 const audioFiles=KW_AUDIO_BANK.files;
+const files=new Map(self.KW_OFFLINE_FILES||[]);
+const artwork=path=>path.startsWith('assets/')&&path!=='assets/registry.js';
+const urlFor=(path,version)=>{const u=new URL(path,root);if(version)u.searchParams.set('v',version);return u.href};
+const keyFor=(path,version)=>urlFor(path,artwork(path)?version:null);
+async function precache(cache,key,url){
+ if(await cache.match(key))return;
+ const response=await fetch(url,{cache:'reload'});
+ if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
+ await cache.put(key,response);
+}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
- const cache=await caches.open(AUDIO);
- await Promise.allSettled(audioFiles.map(async path=>{
-  const url=new URL(path,root).href;
-  if(await cache.match(url))return;
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Audio HTTP '+response.status);
-  await cache.put(url,response);
- }));
+ if(!files.has('index.html')||!files.has('generated/engine-template.js'))throw Error('Offline release manifest missing');
+ const shell=await caches.open(CACHE),art=await caches.open(ASSETS),audio=await caches.open(AUDIO);
+ const jobs=[...Array.from(files,([path,version])=>()=>precache(artwork(path)?art:shell,keyFor(path,version),urlFor(path,version))),
+  ...audioFiles.map(path=>()=>precache(audio,urlFor(path),urlFor(path)))];
+ // Limit parallel downloads on mobile. A failed download must not activate a partial release.
+ for(let i=0;i<jobs.length;i+=8){
+  const results=await Promise.allSettled(jobs.slice(i,i+8).map(job=>job()));
+  const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
+ }
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const name of await caches.keys())if(name.startsWith('kwars-offline-audio-')&&name.endsWith(root.href)&&name!==AUDIO)await caches.delete(name);await self.clients.claim()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ // The old release remains intact until installation has succeeded.
+ for(const name of await caches.keys()){
+  if(name.endsWith(root.href)&&name!==CACHE&&name!==AUDIO&&name!==ASSETS&&
+   /^(kwars-offline-shell-|kwars-offline-audio-|kwars-offline-art-|kwars-web-modular-|kwars-immutable-packs-)/.test(name)){
+   try{await caches.delete(name)}catch{}
+  }
+ }
+ const art=await caches.open(ASSETS);
+ const current=new Set(Array.from(files,([path,version])=>artwork(path)?keyFor(path,version):null).filter(Boolean));
+ // Remove obsolete artwork versions only after the new release is complete.
+ try{for(const key of await art.keys())if(!current.has(key.url))await art.delete(key)}catch{}
+ await self.clients.claim();
+})()));
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==root.origin||!u.href.startsWith(root.href)||!u.pathname.slice(root.pathname.length).startsWith('assets/audio/'))return;
  e.respondWith((async()=>{
-  const cache=await caches.open(AUDIO),key=new URL(u.href);key.hash='';
+  const cache=await caches.open(AUDIO),key=new URL(u.pathname,u.origin);
   let response=await cache.match(key.href);
   if(!response){
-   try{response=await fetch(key.href);if(response.ok&&response.status===200)await cache.put(key.href,response.clone())}catch{return Response.error()}
+   try{response=await fetch(key.href);if(response.ok&&response.status===200)try{await cache.put(key.href,response.clone())}catch{}}catch{return Response.error()}
   }
   const range=req.headers.get('range');if(!range||!response.ok)return response;
   const match=/^bytes=(\d*)-(\d*)$/i.exec(range);if(!match||(!match[1]&&!match[2]))return new Response(null,{status:416});
@@ -39,32 +62,25 @@ self.addEventListener('fetch',e=>{
   return new Response(bytes.slice(start,end+1),{status:206,statusText:'Partial Content',headers});
  })());
 });
+
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url);
- if(req.method!=='GET'||u.origin!==root.origin||!u.href.startsWith(root.href))return;
- const path=u.pathname.slice(root.pathname.length);
+ if(req.method!=='GET'||u.origin!==root.origin||!u.pathname.startsWith(root.pathname))return;
+ let path=u.pathname.slice(root.pathname.length);
  if(path.startsWith('assets/audio/')||req.headers.has('range'))return;
- const navigation=req.mode==='navigate'||path===''||path==='index.html'||path==='gm.html';
- const immutable=(/^assets\/portraits\/[A-Za-z0-9_.-]+\.webp$/i.test(path)||/^assets\/packs\/assets-[1-5]\.js$/.test(path)||(/^assets\/ui\/guide-effects\.webp$/.test(path)||/^assets\/activities\/[a-z]+\.webp$/.test(path)||/^assets\/vip\/(?:signature\/)?[a-z-]+\.webp$/.test(path)||/^assets\/raw\/images\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|gif|svg)$/i.test(path)))&&!!u.searchParams.get('v');
- const force=req.cache==='reload'||req.cache==='no-store';
- const key=navigation?new URL(path==='gm.html'?'gm.html':'index.html',root).href:req.url;
+ if(path==='')path='index.html';
+ // Never serve index.html for an unrelated URL or optional API request.
+ if(!files.has(path))return;
+ const version=files.get(path),key=keyFor(path,version);
  e.respondWith((async()=>{
-  const cache=await caches.open(immutable?ASSETS:CACHE);
-  let cached=await cache.match(key);
-  if(immutable&&!force){
-   if(!cached){
-    const names=await caches.keys();
-    for(const name of names.filter(n=>n.startsWith('kwars-web-modular-')&&n.endsWith(root.href))){
-     const old=await caches.open(name);cached=await old.match(key);
-     if(cached){try{await cache.put(key,cached.clone())}catch{}break}
-    }
-   }
-   if(cached)return cached;
-  }
+  const cache=await caches.open(artwork(path)?ASSETS:CACHE);
+  const cached=await cache.match(key);
+  // Serve one consistent release, including on reload. Updates are handled by the worker.
+  if(cached)return cached;
   try{
-   const response=await fetch(req,{cache:force?'reload':immutable?'default':'no-cache'});
-   if(response.ok){try{const write=cache.put(key,response.clone()).catch(()=>{});e.waitUntil(write)}catch{}return response}
-   return !force&&cached?cached:response;
-  }catch{return !force&&cached?cached:Response.error()}
+   const response=await fetch(urlFor(path,version),{cache:'reload'});
+   if(response.ok&&response.status===200)try{await cache.put(key,response.clone())}catch{}
+   return response;
+  }catch{return Response.error()}
  })());
 });
