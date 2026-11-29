@@ -540,3 +540,12 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .
 /* Freeze and slow modify only portrait idle motion, never card geometry. */
 html #app .arena .fighter:is(.kwStatus-frost,.kwStatus-epicSlow) .fightart:not(.struck):not(.fallen):not(.kwFxAttack):not(.kwFxCast)>img{animation-duration:8.5s}
 html #app .arena .fighter.kwStatus-epicFreeze .fightart:not(.struck):not(.fallen):not(.kwFxAttack):not(.kwFxCast)>img{animation-play-state:paused;filter:saturate(.65) brightness(1.08)}
+
+/* Mirror only the right-side primary combat portrait. Dembe's independent art
+   and every text/frame/FX layer keep their authored orientation.
+   Individual scale composes with the animated transform; compensate X motion
+   on the mirrored image, not on the fighter or its frame. */
+#app .arena .fighter.foe .fightart>img {
+ scale:-1 1;
+ --kw-lunge-dir:1;
+}

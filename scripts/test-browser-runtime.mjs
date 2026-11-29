@@ -16,6 +16,17 @@ try{
  const ready=async()=>{try{await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}catch(e){console.error(await page.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents());throw e}assert.equal(await page.locator('iframe').count(),0);assert.equal(await page.locator('#mount #app').count(),1);assert.equal(await page.locator('#screen').count(),1);assert.deepEqual(errors,[])};
  await page.goto('http://127.0.0.1:8080/');await ready();
  assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
+ // Verify orientation in actual computed browser styles, including companion exception.
+ const portraitOrientation=await page.evaluate(()=>{
+  const arena=document.createElement('div');arena.className='arena';
+  arena.innerHTML='<div class="fighter"><button class="fightart"><img></button></div><div class="fighter foe"><button class="fightart kwFxAttack"><img></button><div class="kwRedCompanion"><div class="kwDembeArt"><img></div></div></div>';
+  document.querySelector('#screen').appendChild(arena);
+  const [hero,foe,dembe]=arena.querySelectorAll('img'),read=e=>getComputedStyle(e).scale,dir=getComputedStyle(foe).getPropertyValue('--kw-lunge-dir').trim(),frame=read(foe.parentElement);
+  const result={hero:read(hero),foe:read(foe),dembe:read(dembe),frame,dir};arena.remove();return result;
+ });
+ assert.equal(portraitOrientation.foe,'-1 1');assert.equal(portraitOrientation.hero,'none');assert.equal(portraitOrientation.dembe,'none');assert.equal(portraitOrientation.frame,'none');assert.equal(portraitOrientation.dir,'1');
+ console.log('OK mirrored enemy portrait, unmirrored Dembe and frame');
+
  await page.locator('button[onclick="profileCreateDialog()"]').click();
  await page.locator('#profileInput').fill('Browser Test');
  await page.locator('button[onclick="submitProfile()"]').click();
