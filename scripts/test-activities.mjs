@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -177,13 +178,16 @@ for(const [label,window,expected] of [
  ['closed dialog',modal([closeButton()],true),false],
  ['missing dialog',null,false]
 ])if(dismiss(window)!==expected)throw Error('Modal dismissal: '+label);
-const hostUI=read('src/host/browser-ui.js');
-const backdropCode=hostUI.split('\n').find(l=>l.trimStart().startsWith('function kwBackdropToken('));
-const backdrop=runInNewContext(backdropCode+'\nkwBackdropToken');
-if(backdrop({matches:()=>true,dataset:{backdropControl:'abc'}})!=='abc'||backdrop({matches:()=>false,dataset:{backdropControl:'abc'}})!==null||backdrop(null)!==null)throw Error('Backdrop only, not inner controls');
-if(!hostUI.includes('token===started')||!hostUI.includes('action(ev.target,undefined,token)'))throw Error('Backdrop pointer guard or action missing');
-const snapshotUI=read('src/engine/features/04-interface-updates.js');
-if(!snapshotUI.includes('clone.querySelector(\'#modal\').dataset.backdropControl=token')||!snapshotUI.includes("action:'kwDismissBackdrop()'")||!snapshotUI.includes('!kwModalCanDismiss(e)'))throw Error('Backdrop capability missing');
+const backdropSource=modalCore.slice(modalCore.indexOf('let kwBackdropPressed=false;'),modalCore.indexOf('function equip(){'));
+const callbacks={},modalElement=modal([closeButton()]);modalElement.addEventListener=(n,fn)=>callbacks[n]=fn;
+let closes=0;const eventContext={$:()=>modalElement,document:{addEventListener(){}},kwModalCanDismiss:dismiss,closeItem:()=>closes++,window:{}};
+runInNewContext(backdropSource,eventContext);
+const press=target=>callbacks.pointerdown({target,isPrimary:true,button:0}),click=target=>callbacks.click({target});
+press({});click(modalElement);assert.equal(closes,0);
+press(modalElement);click({});assert.equal(closes,0);
+press(modalElement);callbacks.pointercancel();click(modalElement);assert.equal(closes,0);
+press(modalElement);click(modalElement);assert.equal(closes,1);
+modalElement.hidden=true;press(modalElement);click(modalElement);assert.equal(closes,1);
 console.log('OK: universal dismissible modal backdrop and protected required dialogs');
 
 
