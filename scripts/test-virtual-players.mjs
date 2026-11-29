@@ -108,6 +108,29 @@ test('no server inspection',()=>{serverBoot={};let x=kwRankResolve('npc','npc_0'
 test('VIP Dembe shield, final counter, permanent guard and single rescue',()=>{const b={foe:{redGuard:true,atk:100},p:{def:0},o:{l:65,vip:true},e:700,eh:1000,h:2000,turn:1,effects:{}};for(let i=0;i<5;i++){b.turn=1+i*2;let n=kwRedGuard(b,true,100);if(n!==35)return false;b.e-=n;if(kwRedCounter(b)!==(i===4?115:85))return false}if(b.redGuard.left!==0||b.redGuard.interference!==1)return false;b.turn=11;if(kwRedGuard(b,true,100)!==100)return false;kwPveFoeDecay(b,true);if(b.redGuard.interference!==0)return false;b.turn=13;if(kwRedGuard(b,true,100)!==100)return false;b.turn=15;if(kwRedGuard(b,true,100)!==75||kwRedCounter(b)!==55)return false;b.turn=17;b.e=80;const n=kwRedGuard(b,true,80);b.e-=n;if(b.e!==120||!b.redGuard.rescue)return false;b.turn=19;return kwRedGuard(b,true,120)===120});
 test('VIP Dembe responds to two critical hits; ordinary Red unchanged',()=>{const b={foe:{redGuard:true,atk:100},p:{def:0},o:{l:65,vip:true},e:950,eh:1000,h:1000,turn:1,effects:{}};if(kwRedGuard(b,true,20,()=>{},true)!==20||b.redGuard)return false;b.turn=3;if(kwRedGuard(b,true,20,()=>{},true)!==7||b.redGuard.left!==4)return false;const n={...b,o:{l:65},e:600,turn:1,redGuard:null};return kwRedGuard(n,true,100)===60&&kwRedCounter(n)===50&&n.redGuard.left===2});
 
+test('Reddington and Dembe share boosted HP and permanent guard; Red crits refill counters',()=>{
+ const b={foe:{redGuard:true,atk:100,hp:1000},p:{def:0},o:{l:65,vip:true,vipId:3},e:760,eh:1000,h:2000,turn:1,effects:{}};
+ const events=[],emit=(type,n)=>events.push([type,n]);
+ if(kwRedTeamDamage(b,100)!==100||kwRedGuard(b,true,100,emit)!==70)return false;
+ if(b.eh!==1250||b.foe.hp!==1250||b.e!==1010||events[0][0]!=='arrive'||events[0][1]!==250)return false;
+ b.e-=70;
+ if(kwRedCounter(b)!==85||kwRedCounter(b)!==0||b.redGuard.left!==4)return false;
+ b.turn=2;
+ kwRedRecharge(b,true,true,100,emit);kwRedRecharge(b,false,false,100,emit);kwRedRecharge(b,false,true,0,emit);
+ if(b.redGuard.left!==4)return false;
+ kwRedRecharge(b,false,true,100,emit);kwRedRecharge(b,false,true,100,emit);
+ if(b.redGuard.left!==5||events.filter(([type])=>type==='recharge').length!==1)return false;
+ b.redGuard.left=0;b.turn=3;
+ if(kwRedGuard(b,true,100)!==70||b.eh!==1250||kwRedTeamDamage(b,20)!==14)return false;
+ kwRedRecharge(b,false,true,100);
+ b.turn=5;
+ if(kwRedGuard(b,true,100)!==70||kwRedCounter(b)!==115||b.redGuard.left!==0)return false;
+ b.e=80;b.turn=7;
+ if(kwRedGuard(b,true,120)!==0||b.e!==150||!b.redGuard.rescue)return false;
+ b.turn=9;
+ return kwRedGuard(b,true,1000)===150&&b.eh===1250;
+});
+
 results;`);
 console.log('OK virtual players:',out.join('; '));
 

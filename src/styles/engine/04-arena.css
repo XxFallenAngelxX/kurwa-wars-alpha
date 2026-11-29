@@ -140,6 +140,12 @@
 #app .arena .kwRedCompanionCharges i.on {background:#f7d884}
 #app .arena .kwRedCompanionCharges .kwDembeRescue {flex:0 0 5px;height:5px;transform:rotate(45deg);margin-inline:2px}
 #app .arena .kwRedCompanionPulse {box-shadow:0 0 8px #f4c76955}
+#app .arena .kwRedCompanion[data-support-state="recharge"] {
+ border-color:#ffe1a0;
+ box-shadow:0 0 10px #edba6b88;
+}
+#app .arena .kwRedCompanion[data-support-state="recharge"] .kwRedCompanionCharges i.on:last-of-type,
+#app .arena .kwRedCompanion[data-support-state="recharge"] .kwRedCompanionCharges i.on:has(+i:not(.on),+i.kwDembeRescue) {background:#fff0c6}
 #app .arena .kwRedCompanion[data-support-state="rescue"],
 #app .arena .kwRedCompanion[data-support-state="last"] {border-color:#fff2ca}
 #app .arena.kwVictoryArena {
