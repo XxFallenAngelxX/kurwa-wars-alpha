@@ -58,3 +58,7 @@ let now=100;c.performance={now:()=>now};c.fast=false;c.skippingBattle=false;c.kw
 
 // Overdrive and Rage share one red scene; never replay an already revealed card.
 now=13000;vb={running:true,o:{vip:true,vipId:5},phase:0,turn:8,fx:[{},{wickOverdrive:true}],vipDynamic:{selected:'overdrive'}};c.battle=vb;assert(c.kwVipCinematicGate(vb));assert(c.kwVipDynamicMarkup(vb).includes('overdrive-card.webp'));vb.fx[1].wickOverdrive=false;vb.phase=2;now=21000;assert(!c.kwVipCinematicGate(vb));assert(c.kwVipDynamicMarkup(vb).includes('rage-scene.webp'));assert(!c.kwVipDynamicMarkup(vb).includes('kwVipEventLayer'));
+
+// Swap uses a dedicated card treatment, not a second copy of the guest portrait.
+now=30000;vb={running:true,o:{vip:true,vipId:5},phase:0,turn:6,fx:[{},{}],vipDynamic:{active:'swap',guest:3,end:14}};c.kwVipDynamicName=()=> 'Raymond Reddington – Guest';c.KW_VIP_DYNAMIC_LABELS.swap=['Tag Team'];assert(c.kwVipDynamicMarkup(vb).includes('kwVipSwapCard'));assert(!c.kwVipDynamicMarkup(vb).includes('kwVipEventArt'));assert(c.kwVipDynamicMarkup(vb).includes('hidden data-kw-vip-kind="swap"'));
+const vipHost=readFileSync(new URL('../src/host/browser-ui.js',import.meta.url),'utf8');assert(vipHost.includes('document.body.append(portal)'));assert(vipHost.includes('names.map(y=>y-5)'));assert(vipHost.includes('portal.remove();clock.portal=null'));
