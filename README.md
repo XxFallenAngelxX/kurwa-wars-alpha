@@ -99,8 +99,15 @@ The initial engine starts with stable image placeholders. Four legacy image pack
 
 All 541 referenced engine assets were checked against the original four packs. Each view resolves its image references before being displayed. Only required packs are requested, with an original root-path fallback and a timeout. Audio stays deferred. No image placeholder is intentionally exposed in the visible UI. The old pack files, saves, world layout and engine are unchanged.
 
-## Virtuelle Rivalen (lokal)
-Arena ab Stufe 1. Die lokale Rangliste enthält klar als NPC gekennzeichnete, persistente Rivalen (100 standardmäßig). Sie beginnen auf Stufe 1 und absolvieren simulierte Abenteuer, Attributtraining und Arena-Duelle. Der normale Spielerpool und der GM-Sandbox-Pool sind separat; keine Online-Spieler oder verifizierte Rangliste. Offline-Nachholung maximal 24 Stunden, in kleinen Batches. GM kann den Testpool zurücksetzen und 1/7/30 simulierte Tage vorlaufen lassen. Simulation umfasst Basisprogression, reguläre/Unique-Beute und Arena; keine vollständige Simulation von HQ, Dungeons, Expeditionen, Edelsteinen oder Spezialloot. Keine Retention-Prognose. Tests: `node scripts/test-virtual-players.mjs`.
+## Virtuelle Rivalen und Progressionssimulation (lokal)
+
+Arena ist ab Level 1 verfügbar. Die lokale Rangliste enthält persistente, als NPC gekennzeichnete Rivalen (standardmäßig 100). Normale Spieler-NPCs und der GM-Testpool verwenden denselben Simulationskern in `src/engine/core/13-virtual-players.js`, aber getrennte Spielstände. NPCs beginnen auf Level 1 und entwickeln sich durch eigene Aktivitäten, Ausrüstung und Ressourcen; sie werden nicht automatisch auf das Level des menschlichen Spielers gesetzt.
+
+- Sechs Spielstile: Casual, Active, Hardcore, PvP, Farmer, Collector. Modellierte Login-Zeiten, Energie, Reise-/Kampfzeiten, adaptive Abenteuerwahl, Attributtraining, Arena und Ausrüstungswechsel.
+- Simulierte Systeme: Dungeon-Fortschritt, Turm-/Event-/Märchenkämpfe, HQ-Produktion, Ausbau, Fahrzeugmiete und -ausbau, Tagesaufträge, Schrottplatz, Kristallmine, Expeditionen, Recycling/Opferraum, Spezialloot, Verzauberungen, Edelsteine und Fusionen, Schwarzmarkt und Pfandspiel.
+- NPC-PvE verwendet gemeinsame Gegner-, Progressions- und Beuteregeln; die Entscheidungsheuristiken und der Simulationsablauf sind Modellannahmen. VIP-Lounge und eine vollständige 1:1-Abbildung jedes Live-Spielsystems sind nicht implementiert. Keine echten Online-Spieler, keine serverweite Synchronisierung und keine gemessene Spielerretention.
+- Der normale Pool holt verstrichene Zeit in kleinen Batches von maximal vier 15-Minuten-Schritten nach, solange das Spiel geöffnet ist; keine Hintergrundberechnung bei geschlossenem Browser. Arena und Rangliste verwenden persistente NPC-Zustände, nicht frei erfundene Kampfwerte.
+- GM: separater Pool mit 50/100/500/1000 NPCs, Reset und Zeitsprünge von 1/7/30/60/90 Tagen. Anzeige von Level, Missionen, Siegquoten, Aktivität und Systemzählern. Tests: `node scripts/test-virtual-players.mjs`.
 
 ## Branding
 KURVFLICT – Legendary Bullshit · Gang Shit. Original repository URLs, localStorage keys, manifest ID and gameplay IDs are intentionally retained for existing saves and installations. Artwork import: place the selected image at `assets/branding/kurvflict-source.webp`, then run `python scripts/import-branding.py` (Pillow), `npm run build`, `npm run check`. The import updates the existing header asset in pack 2, the loading art and both PWA icons; only the affected pack version is invalidated.
