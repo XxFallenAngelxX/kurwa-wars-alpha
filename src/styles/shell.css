@@ -541,3 +541,32 @@ html #app .arena:not(:has(.fighter:not(.foe) .fightSpeech)) .fighter.foe .fightS
 
 
 /* Cinematic styles live in engine/05-combat-inventory.css; no duplicate host overrides. */
+
+/* VIP host compositor: independent of combat canvas, snapshots and grid stacking. */
+.kwVipCardPortal{position:fixed!important;z-index:2147482000!important;pointer-events:none!important;overflow:visible;isolation:isolate;visibility:hidden;--kw-accent:#ffcd71;--kw-core:#fff1bd;--kw-shadow:#8b561c;--kw-duration:3400ms}
+.kwVipCardPortal[data-kind="rage"],.kwVipCardPortal[data-kind="overdrive"]{--kw-accent:#ff4939;--kw-core:#ffe0ce;--kw-shadow:#a51b15}
+.kwVipCardPortal[data-kind="swap"]{--kw-accent:#c3a3ff;--kw-core:#eee4ff;--kw-shadow:#5d3394}
+.kwVipCardPortal[data-play="1"]{visibility:visible}
+.kwVipCardPortal .kwVipEventBanner{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform-origin:center;filter:drop-shadow(0 3px 5px #000c) drop-shadow(0 0 9px var(--kw-shadow));opacity:0}
+.kwVipCardPortal .kwVipEventArt{display:block;width:100%;height:100%;min-height:0;object-fit:contain;flex:1 1 0;filter:none}
+.kwVipCardPortal .kwVipEventSubtitle{font:800 clamp(8px,2.4vw,12px)/1.1 system-ui,sans-serif;text-align:center;color:var(--kw-core);text-shadow:0 1px 3px #000,0 0 6px #000;flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
+.kwVipCardPortal .kwVipEventGenericCard{width:100%;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border:2px solid var(--kw-accent);border-radius:6px;background:repeating-linear-gradient(135deg,#372551 0 2px,#130d24 2px 8px);box-shadow:inset 0 0 18px #8b5bd56b,0 0 8px #28164d;color:var(--kw-core);text-align:center;padding:4px}
+.kwVipEventGenericCard span{font:900 clamp(18px,9vw,44px)/1 system-ui;color:var(--kw-accent);text-shadow:0 0 12px var(--kw-accent)}
+.kwVipEventGenericCard b{font:900 clamp(8px,2.4vw,13px)/1.08 system-ui;text-transform:uppercase;overflow-wrap:anywhere}
+.kwVipCardPortal .kwVipPortalFlash,.kwVipCardPortal .kwVipPortalTrail{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.kwVipCardPortal .kwVipPortalFlash{background:radial-gradient(ellipse,var(--kw-core),transparent 68%);mix-blend-mode:screen}
+.kwVipCardPortal .kwVipPortalTrail{border:2px solid var(--kw-accent);border-radius:50%;box-shadow:0 0 16px var(--kw-accent)}
+.kwVipCardPortal[data-play="1"] .kwVipEventBanner{animation:kwVipCardLaunch var(--kw-duration) linear both}
+.kwVipCardPortal[data-play="1"] .kwVipPortalFlash{animation:kwVipCardFlash var(--kw-duration) ease-out both}
+.kwVipCardPortal[data-play="1"] .kwVipPortalTrail{animation:kwVipCardTrail var(--kw-duration) ease-out both}
+@keyframes kwVipCardLaunch{0%{opacity:0;transform:translate(calc(-50% + var(--kw-origin-x)),calc(-50% + var(--kw-origin-y))) rotateY(85deg) rotateZ(-18deg) scale(.14)}5%{opacity:1;transform:translate(-50%,-50%) rotateY(35deg) rotateZ(12deg) scale(.74)}10%{opacity:1;transform:translate(-50%,-50%) rotateY(0) rotateZ(-4deg) scale(1.04)}14%{opacity:1;transform:translate(-50%,-50%) rotateZ(2deg) scale(1)}18%,77%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-52%) scale(.9)}}
+@keyframes kwVipCardFlash{0%,3%{opacity:0}8%{opacity:.8}20%,100%{opacity:0}}
+@keyframes kwVipCardTrail{0%,4%{opacity:0;transform:translate(-50%,-50%) scale(.2)}10%{opacity:.9}27%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
+/* Only the image buttons contract, keeping names, health, effects and combat log immobile. */
+html #app .arena.kwVipCardSpace .fighter:not(.foe) .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:left center!important;animation:none!important}
+html #app .arena.kwVipCardSpace .fighter.foe .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:right center!important;animation:none!important}
+html #app .arena.kwVipCardSpace .fightart>img{animation:none!important}
+html.kwVipCardPlaying #kwCombatFxCanvas{visibility:hidden!important}
+html #app .arena.kwVipCardSpace .hit,html #app .arena.kwVipCardSpace .healPop{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){.kwVipCardPortal[data-play="1"] .kwVipEventBanner{animation-name:kwVipCardStill}.kwVipPortalFlash,.kwVipPortalTrail{display:none}}
+@keyframes kwVipCardStill{0%,85%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
