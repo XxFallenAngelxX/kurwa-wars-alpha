@@ -1,3 +1,15 @@
+// The existing offline cache is the startup gate.
+function kwCacheStage(done,total){if(total>0)window.kwBoot?.stage('Spieldateien und Texturen '+done+'/'+total+' bereit …',35+Math.floor(53*done/total))}
+function kwWaitForCache(sw,registration){
+ return new Promise((resolve,reject)=>{
+  let settled=false,port,controller,timer;
+  const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);port?.close();sw.removeEventListener('controllerchange',check);sw.removeEventListener('message',progress);error?reject(error):resolve(result)};
+  const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>finish(Error('Offline-Cache konnte nicht vollständig vorbereitet werden.')),120000)};
+  const progress=e=>{if(e.data?.type==='KW_CACHE_PROGRESS'){kwCacheStage(e.data.done,e.data.total);arm()}};
+  function check(){const next=sw.controller;if(!next||next===controller)return;controller=next;port?.close();const channel=new MessageChannel();port=channel.port1;port.onmessage=e=>{if(next!==controller||settled)return;const m=e.data;if(m?.type==='ready'&&m.total>0&&m.done===m.total){kwCacheStage(m.done,m.total);finish(null,m)}else if(m?.type==='error')finish(Error('Offline-Cache: '+m.message))};next.postMessage({type:'KW_CACHE_READY'},[channel.port2]);}
+  sw.addEventListener('controllerchange',check);sw.addEventListener('message',progress);arm();check();registration.catch(error=>{if(!sw.controller)finish(error)});
+ });
+}
 // Apply a new service worker without interrupting a fight, modal, or text entry.
 if(window.isSecureContext && 'serviceWorker' in navigator){
  let controlled=!!navigator.serviceWorker.controller,pending=false,reloading=false;
@@ -18,9 +30,14 @@ if(window.isSecureContext && 'serviceWorker' in navigator){
   if(!controlled){controlled=true;return}
   pending=true;applyUpdate();
  });
- navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+ const registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+ window.kwOfflineReady=kwWaitForCache(navigator.serviceWorker,registration);
+ window.kwOfflineReady.catch(()=>{});
+ registration.then(reg=>{
   const check=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{});applyUpdate()};
   check();document.addEventListener('visibilitychange',check);window.addEventListener('online',check);
   setInterval(check,5*60*1000);setInterval(applyUpdate,2000);
  }).catch(e=>console.warn('Offline cache:',e));
+}else{
+ window.kwOfflineReady=Promise.reject(Error('Offline-Start benötigt HTTPS und Service-Worker-Unterstützung.'));window.kwOfflineReady.catch(()=>{});
 }

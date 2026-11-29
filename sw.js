@@ -16,18 +16,46 @@ async function precache(cache,key,url){
  if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
  await cache.put(key,response);
 }
-self.addEventListener('install',e=>e.waitUntil((async()=>{
+// One inventory for installation, startup verification and repair.
+let releaseCheck;
+async function ensureRelease(progress){
  if(!files.has('index.html')||!files.has('generated/engine-template.js'))throw Error('Offline release manifest missing');
  const shell=await caches.open(CACHE),art=await caches.open(ASSETS),audio=await caches.open(AUDIO);
- const jobs=[...Array.from(files,([path,version])=>()=>precache(artwork(path)?art:shell,keyFor(path,version),urlFor(path,version))),
-  ...audioFiles.map(path=>()=>precache(audio,urlFor(path),urlFor(path)))];
- // Limit parallel downloads on mobile. A failed download must not activate a partial release.
+ const groups=[[shell,Array.from(files).filter(([p])=>!artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v)])],
+  [art,Array.from(files).filter(([p])=>artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v)])],
+  [audio,audioFiles.map(p=>[urlFor(p),urlFor(p)])]];
+ const total=files.size+audioFiles.length,jobs=[];
+ let done=0;
+ for(const [cache,entries] of groups){
+  const existing=new Set((await cache.keys()).map(r=>r.url));
+  for(const [key,url] of entries){if(existing.has(key))done++;else jobs.push(()=>precache(cache,key,url))}
+ }
+ progress(done,total);
  for(let i=0;i<jobs.length;i+=8){
   const results=await Promise.allSettled(jobs.slice(i,i+8).map(job=>job()));
   const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
+  done+=results.length;progress(done,total);
  }
+ return {done,total,release:self.KW_RELEASE};
+}
+function installProgress(done,total){
+ if(self.clients.matchAll)self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage({type:'KW_CACHE_PROGRESS',done,total})}).catch(()=>{});
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ await ensureRelease(installProgress);
  await self.skipWaiting();
 })()));
+self.addEventListener('message',e=>{
+ if(e.data?.type!=='KW_CACHE_READY'||!e.ports?.[0])return;
+ const port=e.ports[0];
+ e.waitUntil((async()=>{
+  try{
+   if(!releaseCheck)releaseCheck=ensureRelease(installProgress).finally(()=>{releaseCheck=null});
+   const result=await releaseCheck;
+   port.postMessage({type:'ready',...result});
+  }catch(error){port.postMessage({type:'error',message:String(error.message||error)})}
+ })());
+});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  // The old release remains intact until installation has succeeded.
  for(const name of await caches.keys()){

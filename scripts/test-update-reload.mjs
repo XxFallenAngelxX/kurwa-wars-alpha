@@ -5,10 +5,10 @@ import {runInNewContext} from 'node:vm';
 async function scenario(initialController){
  const listeners={},intervals=[],calls={reload:0,save:0,update:0},state={safe:true,editor:false,saveOK:true};
  const reg={update:async()=>{calls.update++}};
- const sw={controller:initialController,addEventListener:(n,fn)=>listeners[n]=fn,register:async()=>reg};
+ const sw={controller:initialController?{postMessage(msg,ports){ports[0].onmessage?.({data:{type:'ready',done:1,total:1}})}}:null,addEventListener:(n,fn)=>{if(n==='controllerchange'&&listeners[n]){const prev=listeners[n];listeners[n]=()=>{prev();fn()}}else listeners[n]=fn},removeEventListener(){},register:async()=>reg};
  const context={navigator:{serviceWorker:sw,onLine:true},document:{hidden:false,activeElement:null,getElementById:()=>state.editor?{querySelector:()=>({})}:null,addEventListener(){}},
   kwFrame:{contentWindow:{__canReloadForUpdate:()=>state.safe,__save48:()=>{calls.save++;return state.saveOK}}},location:{reload:()=>calls.reload++},
-  window:{isSecureContext:true,addEventListener(){}},setInterval:fn=>intervals.push(fn),console};
+  window:{isSecureContext:true,addEventListener(){}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout(){},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}},console};
  runInNewContext(readFileSync(new URL('../src/host/register-sw.js',import.meta.url),'utf8'),context);
  await Promise.resolve();await Promise.resolve();
  return {listeners,intervals,calls,state};
@@ -57,6 +57,7 @@ const saveContext={localStorage:storage2,key:'kwars5',s:structuredClone(valid),k
 runInNewContext(saveCode+';this.save=save;',saveContext);
 assert.equal(saveContext.save(),true);assert.equal(writes,0,'unchanged save does not rewrite storage');
 saveContext.s.gold++;assert.equal(saveContext.save(),true);assert.equal(writes,1);
+raw=JSON.stringify({...valid,gold:saveContext.s.gold+1});saveContext.s.gold++;assert.equal(saveContext.save(),true,'Identical already-persisted state is not a conflict');assert.equal(writes,1);
 raw='newer-tab-save';assert.equal(saveContext.save(),false);assert.equal(raw,'newer-tab-save');assert.equal(writes,1);
 saveContext.kwSaveWritable=false;assert.equal(saveContext.save(),false);assert.equal(writes,1);
 console.log('OK current saves only, corruption rejection, duplicate writes and stale-tab protection');

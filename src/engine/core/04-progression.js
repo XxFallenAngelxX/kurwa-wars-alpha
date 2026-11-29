@@ -29,14 +29,17 @@ function save(){
  if(serverBoot)return serverSave();
  try{
   // Do not overwrite a newer save created in another tab or an unreadable save.
-  if(localStorage.getItem(key)!==kwSavedRaw)throw Error('Save changed in another tab');
-  const serialized=JSON.stringify(s);
-  if(serialized!==kwSavedRaw){localStorage.setItem(key,serialized);kwSavedRaw=serialized;}
+  const serialized=JSON.stringify(s),current=localStorage.getItem(key);
+  if(current!==kwSavedRaw&&current!==serialized){const error=Error('Save changed in another tab');error.name='SaveConflict';throw error}
+  if(serialized!==current)localStorage.setItem(key,serialized);
+  kwSavedRaw=serialized;
   if(kwSaveFailed){kwSaveFailed=false;parent.kwSaveWarning?.('')}
   return true;
  }catch(e){
   kwSaveFailed=true;
-  parent.kwSaveWarning?.(hubLabel('Spielstand NICHT gespeichert. Speicherproblem oder Änderung in anderem Tab. Nicht neu laden!','Save NOT stored. Storage problem or another tab changed the save. Do not reload!','Игра НЕ сохранена. Ошибка хранилища или изменение в другой вкладке. Не перезагружай!'));
+  const reason=e?.name==='SaveConflict'?hubLabel('Ein anderer Tab hat diesen Spielstand verändert.','Another tab changed this save.','Другая вкладка изменила сохранение.'):e?.name==='QuotaExceededError'?hubLabel('Browser-Speicher voll.','Browser storage full.','Хранилище браузера заполнено.'):hubLabel('Browser-Speicher nicht beschreibbar.','Browser storage unavailable.','Хранилище браузера недоступно.');
+  parent.kwSaveWarning?.(hubLabel('Spielstand NICHT gespeichert. ','Save NOT stored. ','Игра НЕ сохранена. ')+reason+' '+hubLabel('Nicht neu laden!','Do not reload!','Не перезагружай!'));
+  parent.kwTrace?.('save.failed',{reason:e?.name||'Error'});
   return false;
  }
 }function note(t){msg=t;save()}function regenStep(){return Math.max(1,gmTime('energy',Math.round(60000*(1-roomBonus(2)))))}function regenAt(now){if(gmTimeFactor('energy')===0){s.energy=100;s.last=Math.max(s.last,now);return}let step=regenStep(),n=Math.floor((now-s.last)/step);if(s.energy>=100){s.last=Math.max(s.last,now);return}if(n>0){s.energy=Math.min(100,s.energy+n);s.last=s.energy===100?now:s.last+n*step}}function regen(){let now=Date.now(),j=s.roomJob;if(j&&now>=j.end){regenAt(j.end);let oldStep=regenStep();if(typeof kwActivityTick==='function')kwActivityTick();s.rooms[j.i]++;if(j.i===2&&s.energy<100){let fraction=Math.max(0,j.end-s.last)/oldStep;s.last=j.end-fraction*regenStep()}s.roomJob=null;AudioGame.fx('constructionDone');msg='Ausbau abgeschlossen: '+rooms[j.i][0];save()}regenAt(now)}function spendEnergy(n){regen();if(s.energy<n)return false;if(s.energy===100)s.last=Date.now();s.energy-=n;if(typeof kwBoardRecord==='function'&&n>0)kwBoardRecord('energySpent',n);return true}function refill(){regen();if(s.energy===100||s.premium<3)return;s.premium-=3;s.energy=100;s.last=Date.now();AudioGame.fx('refill');AudioGame.npcText('kioskFull');note('Ausdauer aufgefüllt.');render()}function energyUI(){let n=s.energy===100?'Voll':'+1 in '+Math.max(1,Math.ceil((regenStep()-(Date.now()-s.last))/1000))+' s';return `<div class="row energyline"><small>Ausdauer ${s.energy}/100 · ${n}</small><button onclick="go('Kiosk')">Zum Kiosk</button></div>`}function resUI(){return `<div class="res52Line"><span><img class="cashIcon" src="${cashArt}" alt=""> $${num(s.gold)}</span><span class="gem"><img class="crystal52Icon" src="@@LOCAL:kw52_crystal.webp@@" alt="${hubLabel('Kristalle','Crystals','Кристаллы')}"> ${num(s.premium)}</span></div><small>⚡ ${s.energy}/100</small>`}

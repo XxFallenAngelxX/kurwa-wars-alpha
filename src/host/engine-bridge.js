@@ -24,10 +24,11 @@ function kwAssets(t){
 }
 async function kwStartEngine(){
  const generation=++kwBootGeneration;const started=performance.now();kwTrace('engine.start',{generation});
- window.kwBoot?.stage('Spielkern vorbereiten …',75);await kwYield();
+ await window.kwOfflineReady;
+ window.kwBoot?.stage('Spielkern vorbereiten …',90);await kwYield();
  const html=kwAssets(KW_TEMPLATE);
  if(generation!==kwBootGeneration)throw Error('Start durch Profilwechsel ersetzt.');
- window.kwBoot?.stage('Spielkern wird initialisiert …',70);
+ window.kwBoot?.stage('Spielkern wird initialisiert …',93);
  const engine=new Promise((resolve,reject)=>{
   let done=false;
   const finish=(error)=>{if(done)return;done=true;clearTimeout(timer);if(error)reject(Error(error));else resolve()};

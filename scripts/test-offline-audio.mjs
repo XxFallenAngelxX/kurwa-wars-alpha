@@ -55,3 +55,11 @@ assert.equal((await request(track,`bytes=${bytes.length}-`)).status,416);
 for(const file of bank.files)assert.equal((await request(file)).status,200);
 assert.equal(network,before,'Complete offline release must not request the network');
 console.log('OK: '+manifest.length+' offline runtime files, '+bank.files.length+' audio files, cold navigation, reload, ranges and failed-install protection');
+
+async function gate(){const messages=[];let result;handlers.message[0]({data:{type:'KW_CACHE_READY'},ports:[{postMessage:m=>messages.push(m)}],waitUntil(p){result=p}});await result;return messages}
+const good=await gate();assert.equal(good.at(-1).type,'ready');assert.equal(good.at(-1).done,manifest.length+bank.files.length);
+assert.equal(network,before,'Warm startup must not download files again');
+const lost=[...art.keys()][0];art.delete(lost);
+const broken=await gate();assert.equal(broken.at(-1).type,'error','Missing asset while offline must block startup');
+online=true;const repaired=await gate();assert.equal(repaired.at(-1).type,'ready');assert(art.has(lost));assert.equal(network,before+2,'One failed repair and one successful repair');
+console.log('OK startup gate verifies complete offline cache, blocks missing data and repairs only missing files');

@@ -2,12 +2,12 @@
 (function(){
  const $=id=>document.getElementById(id);let finished=false,failed=false,timer,percent=0,done=0;
  const total=16;
- function arm(){clearTimeout(timer);timer=setTimeout(()=>fail('Zeitlimit erreicht. Bitte Verbindung prüfen und erneut versuchen.'),90000)}
+ function arm(){clearTimeout(timer);timer=setTimeout(()=>fail('Zeitlimit erreicht. Bitte Verbindung prüfen und erneut versuchen.'),150000)}
  function stage(label,p){if(finished||failed)return;percent=Math.max(percent,Math.min(99,Math.round(p)));$('kwLoadPhase').textContent=label;$('kwLoadBar').value=percent;$('kwLoadCount').textContent=percent+' %';arm()}
  function fail(reason){if(finished)return;clearTimeout(timer);failed=true;$('kwLoadPhase').textContent='Start unterbrochen';$('kwLoadError').textContent=String(reason||'Unbekannter Startfehler').slice(0,500);$('kwLoadRecovery').hidden=false;$('kwLoading').setAttribute('role','alert')}
- function ready(){if(finished)return;finished=true;clearTimeout(timer);const screen=$('kwLoading');if(screen){screen.hidden=true;screen.remove()}}
+ function ready(){if(finished||failed)return;finished=true;clearTimeout(timer);const screen=$('kwLoading');if(screen){screen.hidden=true;screen.remove()}}
  window.kwBoot={stage,fail,ready,get finished(){return finished}};
- document.addEventListener('load',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.src){done++;if(percent<65)stage('Spieldateien '+done+'/'+total+' geladen',Math.min(64,done/total*64))}},true);
+ document.addEventListener('load',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.src){done++;if(percent<35)stage('Programmdateien '+done+'/'+total+' geladen',Math.min(34,done/total*34))}},true);
  window.addEventListener('error',e=>{if(finished)return;if(e.target?.tagName==='SCRIPT'&&!e.target.dataset.kwOptional)fail('Datei konnte nicht geladen werden: '+e.target.getAttribute('src'));else if(e.message)fail(e.message)});
  window.addEventListener('unhandledrejection',e=>{if(!finished)fail(e.reason?.message||e.reason)});
  $('kwLoadRetry').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('_reload',String(Date.now()));location.replace(u.href)});
@@ -22,10 +22,10 @@
 <script defer src="./world-layout.js?v=0606-asset-fix"></script>
 <script defer src="./src/host/gm-access.js"></script>
 <script defer src="./generated/engine-template.js?v=dembe-counter-1"></script>
+<script defer src="./src/host/register-sw.js?v=0606-asset-fix"></script>
 <script defer src="./src/host/engine-bridge.js?v=codex-victory-1"></script>
 <script defer src="./src/host/combat-fx.js?v=dembe-bodyguard-1"></script>
 <script defer src="./src/host/browser-ui.js?v=combat-layout-1"></script>
-<script defer src="./src/host/register-sw.js?v=0606-asset-fix"></script>
 <script defer src="./src/host/desktop.js?v=world-scroll-1"></script>
 <script defer src="./src/host/world-fx.js?v=0618"></script>
 <script defer src="./src/host/commercial-config.js" data-kw-optional></script>

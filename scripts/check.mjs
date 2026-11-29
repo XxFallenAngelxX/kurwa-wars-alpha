@@ -100,3 +100,14 @@ assert(read('index.html').includes('id="kwSponsorLeft"')&&read('index.html').inc
 assert(!read('gm.html').includes('id="kwSponsorLeft"'));
 for(const p of ['index.html','gm.html'])assert(read(p).includes('./src/host/commercial.js'));
 console.log('OK: commercial platform routing, local sponsor validation, public feedback drafts and responsive shell');
+
+const gmSource=read('src/host/gm-access.js');
+const gmValidate=new Function('ids',gmSource.slice(gmSource.indexOf('  function validate('),gmSource.indexOf('  async function github('))+'return validate')(Object.keys(layout));
+assert.deepEqual(gmValidate(layout),layout,'Current world layout must be accepted by actual GM export validator');
+const gmChanged=structuredClone(layout);gmChanged.market.x=89.5;assert.deepEqual(gmValidate(gmChanged),gmChanged);
+const gmMissing=structuredClone(layout);delete gmMissing.market;assert.throws(()=>gmValidate(gmMissing),/Layout unvollständig/);
+assert.throws(()=>gmValidate({...layout,invalid:{}}),/Unbekannte Layout-ID/);
+for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/register-sw.js')<read(p).indexOf('src/host/engine-bridge.js'),'Cache gate must initialize before engine');
+assert(read('src/host/engine-bridge.js').includes('await window.kwOfflineReady;'));
+assert(read('src/host/browser-ui.js').includes('await kwDecodeFirstView();window.kwBoot?.ready()'));
+console.log('OK current world layout export, changed coordinates, invalid ID rejection and startup ordering');

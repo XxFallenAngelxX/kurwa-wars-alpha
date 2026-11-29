@@ -19,7 +19,8 @@
   let credential='', baseSha='', publishing=false;
   const ids=Object.keys(window.KW_WORLD_LAYOUT55||{});
   function validate(layout){
-    if(!layout||typeof layout!=='object'||Array.isArray(layout)||ids.length!==18)throw Error('Layout-Datei ungültig.');
+    if(!layout||typeof layout!=='object'||Array.isArray(layout)||ids.length===0)throw Error('Layout-Datei ungültig.');
+    const unknown=Object.keys(layout).filter(id=>!ids.includes(id));if(unknown.length)throw Error('Unbekannte Layout-ID: '+unknown.join(', '));
     const out={};
     for(const id of ids){
       const v=layout[id];if(!v||typeof v!=='object')throw Error('Layout unvollständig: '+id);
