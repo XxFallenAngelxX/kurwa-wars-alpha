@@ -260,3 +260,15 @@ html #app .arena .kwVipEventLayer[data-kw-vip-play="1"] .kwVipEventRing{animatio
 @media(max-height:560px) and (orientation:landscape){html #app .arena .kwVipEventBanner{width:min(57%,420px);max-height:86%}html #app .arena .kwVipEventArt{max-height:calc(42dvh - 25px);object-fit:contain}}
 @media(prefers-reduced-motion:reduce){html #app .arena .kwVipEventLayer[data-kw-vip-play="1"] .kwVipEventBanner{animation-name:kwVipCinematicStill}html #app .arena .kwVipEventFlash,html #app .arena .kwVipEventRing{display:none}}
 @keyframes kwVipCinematicStill{0%,85%{opacity:1}100%{opacity:0}}
+
+/* Real portrait-format sprite: no permanent badge, no second card or layout space. */
+html #app .arena .kwVipEventBanner{width:min(49%,224px);max-height:82%;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;filter:drop-shadow(0 8px 12px #000c) drop-shadow(0 0 12px var(--kw-event-accent));gap:5px;transform-origin:center}
+html #app .arena .kwVipEventArt{width:100%;height:auto;max-height:calc(48dvh - 36px);object-fit:contain;display:block;filter:drop-shadow(0 0 1px #000)}
+html #app .arena .kwVipEventSubtitle{padding:3px 4px;border:0;background:transparent;font-size:clamp(11px,3vw,15px);text-shadow:0 2px 3px #000,0 0 7px #000,0 0 12px #000;color:var(--kw-event-core)}
+html #app .arena .kwVipSceneBackdrop{z-index:0!important}
+html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""])>.fighter,html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""])>.vs{position:relative;z-index:1}
+html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:kwVipSceneDissolve 1100ms ease-out var(--kw-scene-delay,0ms) both}
+@keyframes kwVipSceneDissolve{0%,20%{opacity:0}100%{opacity:1}}
+@keyframes kwVipCinematicReveal{0%{opacity:0;transform:translate(calc(-50% + var(--kw-origin-x,80px)),calc(-50% + var(--kw-origin-y,-30px))) perspective(700px) rotateY(82deg) rotateZ(-16deg) scale(.18)}9%{opacity:1;transform:translate(calc(-50% + var(--kw-origin-x,80px)*.78),calc(-50% + var(--kw-origin-y,-30px)*.78)) perspective(700px) rotateY(37deg) rotateZ(9deg) scale(.48)}25%{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(-9deg) rotateZ(-3deg) scale(1.08)}31%{opacity:1;transform:translate(-50%,-50%) rotateZ(2deg) scale(1)}36%{opacity:1;transform:translate(-50%,-50%) rotateZ(-1deg) scale(1)}42%,77%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-55%) scale(.88)}}
+@media(max-height:560px) and (orientation:landscape){html #app .arena .kwVipEventBanner{width:min(26%,170px);max-height:90%}html #app .arena .kwVipEventArt{max-height:calc(55dvh - 25px)}}
+@media(prefers-reduced-motion:reduce){html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:none}}

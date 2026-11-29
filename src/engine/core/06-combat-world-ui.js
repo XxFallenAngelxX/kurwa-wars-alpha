@@ -370,7 +370,7 @@ function kwVipDynamicEmit(b,key,d){
  battleLog(b,title+extra,'warning');kwBattleCue(b,'phase',false,0,key==='continental'?'armor':'rage');
  if(typeof kwVipExchange==='function')kwVipExchange(b,key);
 }
-const KW_VIP_EVENT_ART=Object.freeze({continental:'./assets/vip/continental-banner.webp?v=546513c3',overdrive:'./assets/vip/overdrive-banner.webp?v=f60d0bf8'});
+const KW_VIP_EVENT_ART=Object.freeze({continental:'./assets/vip/continental-card.webp?v=53d7116c',overdrive:'./assets/vip/overdrive-card.webp?v=9723997a',rage:'./assets/vip/rage-card.webp?v=4638db0f'});
 const KW_VIP_SCENE_ART=Object.freeze({continental:'./assets/vip/continental-scene.webp?v=90328138',rage:'./assets/vip/rage-scene.webp?v=936ddeb8',overdrive:'./assets/vip/rage-scene.webp?v=936ddeb8'});
 function kwVipScene(b){
  if(!b.running||b.o?.vipId!==5||!b.o.vip||skippingBattle)return '';
@@ -381,7 +381,7 @@ function kwVipScene(b){
 }
 function kwVipVisualState(b,now=performance.now()){
  const kind=kwVipScene(b);if(!kind){b.vipSceneVisual=null;return null}
- if(b.vipSceneVisual?.kind!==kind){const serial=(b.vipVisualSerial||0)+1;b.vipVisualSerial=serial;b.vipSceneVisual={kind,token:kwFxEncounter(b)+':'+serial,duration:fast?2100:3400,deadline:now+7000,ready:false};}
+ if(b.vipSceneVisual?.kind!==kind){const serial=(b.vipVisualSerial||0)+1;b.vipVisualSerial=serial;const seen=b.vipVisualSeen??={};const repeat=!!seen[kind]||(kind==='rage'&&!!seen.overdrive);seen[kind]=true;b.vipSceneVisual={kind,token:kwFxEncounter(b)+':'+serial,duration:fast?2100:3400,deadline:repeat?now:now+7000,ready:false};}
  return b.vipSceneVisual;
 }
 // A presentation-only hold, no turns, damage, RNG draws or resource changes.
@@ -399,8 +399,8 @@ function kwVipDynamicMarkup(b){
  if(performance.now()>=v.deadline)return backdrop;
  const left=Math.ceil(Math.max(0,(d.end||0)-b.turn)/2),title=kind==='rage'?hubLabel('Baba Yaga · Rage Mode','Baba Yaga · Rage Mode','Баба-яга · Ярость'):hubLabel(...KW_VIP_DYNAMIC_LABELS[kind]);
  const hint=kind==='continental'?hubLabel('Immunität','Immunity','Иммунитет')+' · '+left+' '+hubLabel('Runden','rounds','раундов'):kind==='swap'?hubLabel('Temporäre Unterstützung','Temporary support','Временная поддержка')+' · '+left+' '+hubLabel('Runden','rounds','раундов'):kind==='overdrive'?hubLabel('Nächster Rage-Proc: 6 Treffer','Next rage proc: 6 hits','Следующая ярость: 6 ударов'):hubLabel('Die letzte Rechnung','The last debt','Последний долг');
- const banner=image?'<img class="kwVipEventArt" src="'+image+'" alt="'+logEscape(title)+'" decoding="async">':'<div class="kwVipEventTitle">'+logEscape(title)+'</div>';
- return backdrop+'<div class="kwVipEventLayer" data-kw-vip-cinematic="'+v.token+'" data-kw-vip-duration="'+v.duration+'" style="position:absolute;inset:0;pointer-events:none" aria-live="polite"><div class="kwVipEventVeil" aria-hidden="true"></div><div class="kwVipEventFlash" aria-hidden="true"></div><div class="kwVipEventRing" aria-hidden="true"></div><div class="kwVipEventBanner" role="status">'+banner+'<div class="kwVipEventSubtitle">'+logEscape(hint)+'</div></div></div>';
+ const banner='<img class="kwVipEventArt" src="'+(image||kwVipDynamicPortrait(b))+'" alt="'+logEscape(title)+'" decoding="async">';
+ return backdrop+'<div class="kwVipEventLayer" data-kw-vip-cinematic="'+v.token+'" data-kw-vip-duration="'+v.duration+'" style="position:absolute;inset:0;pointer-events:none" aria-live="polite"><div class="kwVipEventVeil" aria-hidden="true"></div><div class="kwVipEventFlash" aria-hidden="true"></div><div class="kwVipEventRing" aria-hidden="true"></div><div class="kwVipEventBanner" role="status" aria-label="'+logEscape(title)+'">'+banner+'<div class="kwVipEventSubtitle">'+logEscape(hint)+'</div></div></div>';
 }
 
 function fightDecay(b,k){b.effects[k]=Math.max(0,(b.effects[k]||0)-1);}

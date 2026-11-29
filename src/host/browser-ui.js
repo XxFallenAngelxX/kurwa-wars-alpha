@@ -350,10 +350,10 @@ function kwVipLoadArt(url){const img=new Image();img.src=url;return img.decode()
 function kwSyncVipCinematic(){
  const arena=mount.querySelector('.arena[data-kw-vip="5"]');
  if(!arena?.classList.contains('battleActive')){kwVipVisualClock=null;return}
- if(!kwVipVisualPreload)kwVipVisualPreload=Promise.all(['continental-banner.webp?v=546513c3','overdrive-banner.webp?v=f60d0bf8','continental-scene.webp?v=90328138','rage-scene.webp?v=936ddeb8'].map(n=>kwVipLoadArt('./assets/vip/'+n)));
+ if(!kwVipVisualPreload)kwVipVisualPreload=Promise.all(['continental-card.webp?v=53d7116c','overdrive-card.webp?v=9723997a','rage-card.webp?v=4638db0f','continental-scene.webp?v=90328138','rage-scene.webp?v=936ddeb8'].map(n=>kwVipLoadArt('./assets/vip/'+n)));
  const layer=arena.querySelector('.kwVipEventLayer');if(!layer){kwVipVisualClock=null;return}
  const key=layer.dataset.kwVipCinematic,duration=Number(layer.dataset.kwVipDuration)||3400;
- const activate=(node,clock)=>{if(clock.at===null)return;const age=Math.min(duration,Math.max(0,performance.now()-clock.at));node.style.setProperty('--kw-event-duration',duration+'ms');node.style.setProperty('--kw-event-delay',-age+'ms');node.dataset.kwVipPlay='1';};
+ const activate=(node,clock)=>{if(clock.at===null)return;const age=Math.min(duration,Math.max(0,performance.now()-clock.at));const a=node.getBoundingClientRect(),p=node.closest('.arena')?.querySelector('.fighter.foe .fightart')?.getBoundingClientRect();if(p){node.style.setProperty('--kw-origin-x',(p.left+p.width/2-a.left-a.width/2)+'px');node.style.setProperty('--kw-origin-y',(p.top+p.height/2-a.top-a.height*.48)+'px');}node.style.setProperty('--kw-event-duration',duration+'ms');node.style.setProperty('--kw-event-delay',-age+'ms');node.dataset.kwVipPlay='1';const back=node.closest('.arena')?.querySelector('.kwVipSceneBackdrop');if(back){back.style.setProperty('--kw-scene-delay',-age+'ms');back.dataset.kwVipScenePlay='1';}};
  if(kwVipVisualClock?.key===key){if(kwVipVisualClock.node!==layer){kwVipVisualClock.node=layer;activate(layer,kwVipVisualClock)}return;}
  const clock={key,at:null,node:layer};kwVipVisualClock=clock;
  const images=[...arena.querySelectorAll('.kwVipSceneBackdrop img,.kwVipEventArt')];
