@@ -70,3 +70,15 @@ c.KW47_FOE_START=100;c.KW_ACTION26_START=20;c.KW_HORROR26_START=200;c.enemyArt=i
 let swapBoss=dyn(117);swapBoss.running=true;swapBoss.turn=20;swapBoss.o.enemy='Nightmare';swapBoss.fx=[{},{}];c.battle=swapBoss;c.kwVipDynamicBefore(swapBoss,swapBoss.fx,()=>0);
 assert.equal(c.kwVipDynamicPortrait(swapBoss),'portrait:212');assert.equal(c.kwVipDynamicName(swapBoss),'Typhon · Mimic-Schwarm');assert(c.kwVipDynamicMarkup(swapBoss).includes('kwVipGuestCardPortrait'));assert(c.kwVipDynamicMarkup(swapBoss).includes('portrait:212'));
 console.log('OK shared ornate guest card composition and horror portrait lookup');
+
+// Retreat healing belongs to the saved boss and is counted once per full round.
+for(const scenario of ['duration','early','cap']){
+ const b=dyn(2),fx=[{},{}],events=[];b.turn=8;b.e=scenario==='cap'?950:620;
+ c.kwVipDynamicBefore(b,fx,()=>0);const guestHp=b.e,notify=(k,d)=>events.push([k,d.healed]);
+ assert.equal(b.vipDynamic.active,'swap');assert.equal(b.vipDynamic.end,14);
+ b.turn=9;c.kwVipDynamicAfter(b,fx,notify);assert.equal(b.vipDynamic.saved.e,scenario==='cap'?950:620);assert.equal(b.e,guestHp);
+ b.turn=10;c.kwVipDynamicAfter(b,fx,notify);c.kwVipDynamicAfter(b,fx,notify);assert.equal(b.vipDynamic.saved.e,scenario==='cap'?1000:720);assert.equal(b.e,guestHp);
+ if(scenario==='early'){b.e=0;b.turn=11;c.kwVipDynamicAfter(b,fx,notify);assert.equal(b.e,720);assert.equal(events.filter(x=>x[0]==='retreatHeal').length,1)}
+ else{for(let t=11;t<=14;t++){b.turn=t;c.kwVipDynamicAfter(b,fx,notify)}assert.equal(b.e,scenario==='cap'?1000:920);assert.equal(b.vipDynamic.active,null);assert.equal(events.filter(x=>x[0]==='retreatHeal').length,scenario==='cap'?1:3)}
+}
+console.log('OK withdrawn VIP recovery, full rounds, early guest defeat, cap and duplicate protection');
