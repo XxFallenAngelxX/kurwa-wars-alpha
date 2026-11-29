@@ -27,3 +27,18 @@ reset('headHunter','none');c.kwEpicHit(a,b,100,true,1,emit);assert.equal(b.hp,10
 
 reset('wickRage','none');a.hp=250;c.kwEpicHit(a,b,100,false,1,emit);assert.equal(b.hp,900);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(b.hp,900);c.kwEpicHit(a,b,100,false,5,emit);assert.equal(b.hp,800);assert.equal(events.filter(x=>x[0]==='wickRage').length,4);
 reset('isaacStasis','none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(c.kwControlBegin(b.weaponFx),'epicFreeze');assert(events.some(x=>x[0]==='isaacStasis'));
+
+// VIP-specific mechanics exercise the same functions used by live combat and simulation.
+const vip=(id,hp=1000)=>({hp,stats:{hp:1000,atk:200,vipMechanic:id},weaponFx:{}});
+a=vip(0);b=make('none');events=[];for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,920);
+a=make('none');b=vip(4);events=[];for(let t=1;t<=3;t++){const n=c.kwEpicGuard(a,b,100,t,emit);assert.equal(n,t===3?55:100)}assert.equal(a.hp,955);
+a=make('none');b=vip(10);for(let t=1;t<=4;t++)assert.equal(c.kwEpicGuard(a,b,100,t,emit),t===4?0:100);assert.equal(a.hp,820);
+a=vip(2,300);b=make('none');c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,500);c.kwEpicStart(a,b,3,emit);assert.equal(a.hp,500);
+a=make('none');b=vip(7,100);assert.equal(c.kwEpicGuard(a,b,150,1,emit),0);assert.equal(b.hp,150);assert.equal(c.kwEpicGuard(a,b,200,3,emit),200);
+a=make('none');b=vip(12);for(let t=1;t<=3;t++)c.kwEpicGuard(a,b,100,t,emit);c.kwEpicHit(b,a,100,false,4,emit);assert.equal(a.hp,925);
+a=vip(6,300);b=make('none');c.kwEpicHit(a,b,100,false,1,emit);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(a.hp,380);
+a=vip(8);b=make('none');c.kwEpicHit(a,b,100,true,1,emit);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,935);assert.equal(b.weaponFx.epicSilence.turns,1);
+a=vip(107);b=make('none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,900);
+a=vip(117);b=make('none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.weaponFx.epicSilence.turns,2);assert.equal(b.weaponFx.epicCurse.turns,2);
+a=make('none');b=vip(128,500);for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,600);
+console.log('OK: individual VIP mechanics');

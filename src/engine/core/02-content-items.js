@@ -94,7 +94,7 @@ function kwEnemyProfile(o,baseline){
  const main=Math.max(0,Math.round((baseline.atk*.50-8)/2.2)),stamina=Math.max(0,Math.round((baseline.hp*.60-80-l*9)/9)),luck=Math.max(0,Math.round(luckRatingCap(l)*(boss?.065:.025)));
  const state={level:l,stats:[main,primary==='dodge'?Math.round((90+12*l)*.16):Math.floor(l*.15),main,stamina,luck],eq,rooms:Array(13).fill(0)};
  const p=totals(eq,state);
- if(o.vip&&o.vipId===2)p.epicRewind=true;if(o.vip&&o.vipId===7)p.epicSanctuary=true;if(o.vip&&o.vipId===128)p.epicSoul=true;if(o.vip&&o.vipId===117)p.epicSilence=true;
+ if(o.vip)p.vipMechanic=o.vipId;
  return {...p,l,enemyTraits:traits,enemySet,enemyEnchant,equipment:state,wickRage:!!o.vip&&o.vipId===5,isaacStasis:!!o.vip&&o.vipId===118,horrorBoss:typeof kwHorrorBoss==='function'&&kwHorrorBoss(type),redGuard:typeof kwUnderworldIndex==='function'&&kwUnderworldIndex(o)===3&&l>=15};
 }
 function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1),rank=Math.max(0,Math.min(10,Number(o.eliteRank)||0)),hpFactor=rank?1.4+rank*.11:1,atkFactor=rank?1.18+rank*.055:1;return kwEnemyProfile(o,{hp:Math.round(150*z*v*extra*tier*hpFactor),atk:Math.round(33*z*v*extra*tier*atkFactor),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l})}
