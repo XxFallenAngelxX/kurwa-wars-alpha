@@ -32,3 +32,10 @@ assert.throws(()=>ctx.window.kwLocalStore.setItem('kwars5','new save'),/quota/);
 assert.equal(ctx.window.kwLocalStore.getItem('kwars5'),'existing save');
 blocked=false;ctx.window.kwLocalStore.setItem('kwars5','new save');assert.equal(ctx.window.kwLocalStore.getItem('kwars5'),'new save');
 console.log('OK readable save survives quota failure and writes recover');
+
+// Storage errors have their own persistent warning; response handling must not use the removed probe flag.
+const browserUiSource=readFileSync(new URL('../src/host/browser-ui.js',import.meta.url),'utf8');
+assert.doesNotMatch(browserUiSource,/\bkwStorageOK\b/);
+assert.doesNotMatch(bridgeSource,/\bkwStorageOK\b/);
+assert(browserUiSource.includes("err(x.result?.ok===false?x.result.reason:'')"));
+console.log('OK response handling no longer references removed storage probe');
