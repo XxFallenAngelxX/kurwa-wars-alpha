@@ -26,6 +26,23 @@ try{
  });
  assert.equal(portraitOrientation.foe,'-1 1');assert.equal(portraitOrientation.hero,'none');assert.equal(portraitOrientation.dembe,'none');assert.equal(portraitOrientation.frame,'none');assert.equal(portraitOrientation.dir,'1');
  console.log('OK mirrored enemy portrait, unmirrored Dembe and frame');
+ // Both speakers share one unchanged bubble; align its pointer to the real portrait.
+ const tailAudit=await page.evaluate(()=>{
+  const fixture=document.createElement('div');fixture.className='arena';
+  fixture.innerHTML='<div class="fighter foe"><div class="fightSpeechSlot"><div class="kwSpeech fightSpeech" data-speaker="red" style="width:210px">Dialogue</div></div><div class="fightPortraitRow"><div class="fightart" style="width:80px;height:80px"></div><div class="kwDembeArt" style="width:70px;height:80px"></div></div></div>';
+  fixture.style.cssText='position:fixed;left:10px;top:10px;width:340px;display:block;z-index:9999';document.querySelector('#screen').append(fixture);
+  const bubble=fixture.querySelector('.fightSpeech'),red=fixture.querySelector('.fightart'),dembe=fixture.querySelector('.kwDembeArt');
+  const read=target=>{kwSyncFightSpeechTails(fixture);const b=bubble.getBoundingClientRect(),p=target.getBoundingClientRect(),x=parseFloat(bubble.style.getPropertyValue('--kw-speech-tail-x'));return {x,expected:Math.min(b.width-8,Math.max(8,p.left+p.width/2-b.left)),width:b.width,left:b.left,top:b.top}};
+  const a=read(red);bubble.dataset.speaker='dembe';const d=read(dembe);fixture.remove();return {a,d};
+ });
+ assert(Math.abs(tailAudit.a.x-tailAudit.a.expected)<1);assert(Math.abs(tailAudit.d.x-tailAudit.d.expected)<1);assert(tailAudit.d.x>tailAudit.a.x);assert.equal(tailAudit.a.width,tailAudit.d.width);assert.equal(tailAudit.a.left,tailAudit.d.left);assert.equal(tailAudit.a.top,tailAudit.d.top);console.log('OK unchanged Red/Dembe bubble with portrait-aligned pointer');
+ // Identical card face geometry even for long localized descriptions.
+ const cardAudit=await page.evaluate(()=>{
+  const portal=document.createElement('div');portal.className='kwVipCardPortal';portal.style.cssText='left:0;top:0;width:340px;height:250px;--kw-center:170px;--kw-card-width:125px;--kw-card-height:264px';document.body.append(portal);
+  const measure=(title,summary)=>{portal.innerHTML='<div class="kwVipEventBanner"><div class="kwVipEventFace"><img class="kwVipEventArt"></div><div class="kwVipEventCaption"><b class="kwVipEventTitle"></b><div class="kwVipEventSubtitle"></div><small class="kwVipEventDuration">5 Runden</small></div></div>';portal.querySelector('.kwVipEventTitle').textContent=title;portal.querySelector('.kwVipEventSubtitle').textContent=summary;const f=portal.querySelector('.kwVipEventFace').getBoundingClientRect(),c=portal.querySelector('.kwVipEventCaption').getBoundingClientRect();return [f.width,f.height,c.height,getComputedStyle(portal.querySelector('.kwVipEventTitle')).fontSize]};
+  const a=measure('Plan B','Schutz'),b=measure('Der Marker · Konvergenz','Проклятие · эхо · стазис — '+ 'Test '.repeat(30));portal.remove();return {a,b};
+ });assert.deepEqual(cardAudit.a,cardAudit.b);assert.equal(cardAudit.a[2],64);console.log('OK fixed VIP card artwork and title sizing');
+
  const facingAudit=await page.evaluate(()=>{
   const assets=[...new Set([...enemyImages,...Object.values(bossIdentityArt),...PROFILE_AVATARS,portrait])];
   const missing=assets.filter(src=>!Object.hasOwn(KW_COMBAT_PORTRAIT_FACING,kwCombatPortraitKey(src)));

@@ -464,10 +464,15 @@ html #app .raidLine span{white-space:normal;overflow-wrap:anywhere}
 .kwVipCardPortal[data-kind="rage"],.kwVipCardPortal[data-kind="overdrive"]{--kw-accent:#ff4939;--kw-core:#ffe0ce;--kw-shadow:#a51b15}
 .kwVipCardPortal[data-kind="swap"]{--kw-accent:#c3a3ff;--kw-core:#eee4ff;--kw-shadow:#5d3394}
 .kwVipCardPortal[data-play="1"]{visibility:visible}
-.kwVipCardPortal .kwVipEventBanner{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;box-sizing:border-box;overflow:hidden;border:2px solid var(--kw-accent);border-radius:var(--kw-combat-radius);background:linear-gradient(155deg,#342734,#17121b 65%);box-shadow:0 4px 14px #000b,0 0 10px var(--kw-shadow);transform-origin:center;opacity:0}
-.kwVipCardPortal .kwVipEventArt{display:block;width:100%;height:100%;min-height:0;object-fit:contain;flex:1 1 0;border-radius:8px;filter:none}
-.kwVipCardPortal .kwVipEventSubtitle{font:800 clamp(10px,2.7vw,12px)/1.1 system-ui,sans-serif;text-align:center;color:var(--kw-core);text-shadow:0 1px 3px #000,0 0 6px #000;flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
-.kwVipCardPortal .kwVipEventGenericCard{width:100%;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-radius:8px;background:repeating-linear-gradient(135deg,#372551 0 2px,#130d24 2px 8px);box-shadow:inset 0 0 18px #8b5bd56b,0 0 8px #28164d;color:var(--kw-core);text-align:center;padding:4px}
+.kwVipCardPortal .kwVipEventBanner{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);display:grid;grid-template-rows:minmax(0,1fr) 64px;align-items:stretch;justify-items:stretch;gap:4px;padding:4px;box-sizing:border-box;overflow:hidden;border:2px solid var(--kw-accent);border-radius:var(--kw-combat-radius);background:linear-gradient(155deg,#342734,#17121b 65%);box-shadow:0 4px 14px #000b,0 0 10px var(--kw-shadow);transform-origin:center;opacity:0}
+.kwVipCardPortal .kwVipEventFace{display:flex;align-items:stretch;justify-content:center;width:100%;min-width:0;min-height:0;overflow:hidden}
+.kwVipCardPortal .kwVipEventArt{display:block;width:100%;height:100%;min-height:0;object-fit:contain;border-radius:8px;filter:none}
+.kwVipCardPortal .kwVipEventCaption{display:grid;grid-template-rows:26px 22px 12px;gap:2px;align-items:center;width:100%;min-width:0;overflow:hidden;text-align:center;color:var(--kw-core);text-shadow:0 1px 3px #000}
+.kwVipCardPortal .kwVipEventTitle,.kwVipCardPortal .kwVipEventSubtitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;max-width:100%;min-width:0}
+.kwVipCardPortal .kwVipEventTitle{font:800 11px/13px system-ui,sans-serif}
+.kwVipCardPortal .kwVipEventSubtitle{font:600 10px/11px system-ui,sans-serif}
+.kwVipCardPortal .kwVipEventDuration{font:600 10px/12px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e2cfaa}
+ .kwVipCardPortal .kwVipEventGenericCard{width:100%;height:100%;box-sizing:border-box;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-radius:8px;background:repeating-linear-gradient(135deg,#372551 0 2px,#130d24 2px 8px);box-shadow:inset 0 0 18px #8b5bd56b,0 0 8px #28164d;color:var(--kw-core);text-align:center;padding:4px}
 .kwVipEventGenericCard span{font:900 clamp(18px,9vw,44px)/1 system-ui;color:var(--kw-accent);text-shadow:0 0 12px var(--kw-accent)}
 .kwVipEventGenericCard b{font:900 clamp(8px,2.4vw,13px)/1.08 system-ui;text-transform:uppercase;overflow-wrap:anywhere}
 .kwVipCardPortal .kwVipPortalFlash,.kwVipCardPortal .kwVipPortalTrail{position:absolute;left:var(--kw-center);top:50%;width:var(--kw-card-width);height:var(--kw-card-height);transform:translate(-50%,-50%);opacity:0;pointer-events:none}
@@ -555,5 +560,5 @@ html #app .arena .fighter.kwStatus-epicFreeze .fightart:not(.struck):not(.fallen
 .kwVipCardPortal .kwVipEventGenericCard.kwVipGuestCard{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;overflow:hidden;padding:0;border:9px solid transparent;border-image:var(--kwGuestFrame) 22 stretch;background:linear-gradient(150deg,#211a1b,#0b0a0f);box-shadow:inset 0 0 18px #000b,0 0 8px #ad7a3544}
 .kwVipGuestCard .kwVipGuestCardPortrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.92);z-index:0}
 .kwVipGuestCard .kwVipGuestCardTitle{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:27%;padding:8px 4px;background:linear-gradient(0deg,#09070a 55%,transparent);color:#ffe6b0;text-shadow:0 2px 4px #000}
-.kwVipGuestCard .kwVipGuestCardTitle b{font:700 clamp(10px,3vw,16px)/1.1 Georgia,serif;text-transform:none;overflow-wrap:anywhere}
+.kwVipGuestCard .kwVipGuestCardTitle b{font:700 11px/13px Georgia,serif;text-transform:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .kwVipGuestCard .kwVipGuestCardTitle span{font-size:clamp(16px,5vw,26px);color:#ffdc8f;text-shadow:0 0 8px #c58b33}

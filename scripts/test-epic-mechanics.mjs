@@ -82,3 +82,5 @@ for(const scenario of ['duration','early','cap']){
  else{for(let t=11;t<=14;t++){b.turn=t;c.kwVipDynamicAfter(b,fx,notify)}assert.equal(b.e,scenario==='cap'?1000:920);assert.equal(b.vipDynamic.active,null);assert.equal(events.filter(x=>x[0]==='retreatHeal').length,scenario==='cap'?1:3)}
 }
 console.log('OK withdrawn VIP recovery, full rounds, early guest defeat, cap and duplicate protection');
+
+assert(vipVisualCore.includes('kwVipEventFace'));assert(vipVisualCore.includes('kwVipEventCaption'));assert(vipVisualCore.includes('kwVipEventDuration'));assert(vipVisualCore.includes('KW_VIP_CARD_SUMMARY'));assert(shell.includes('grid-template-rows:minmax(0,1fr) 64px'));console.log('OK uniform VIP card face and fixed caption geometry');

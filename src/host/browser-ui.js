@@ -299,9 +299,11 @@ function kwVipCardGeometry(arena){
  const top=Math.max(a.top,p.top,q.top),bottom=Math.min(a.bottom,p.bottom,q.bottom);
  const height=bottom-top,center=(p.left+p.right+q.left+q.right)/4;
  if(height<32||a.width<100)return null;
- const cardWidth=Math.min(125,Math.max(96,height*.74),a.width*.42);
- const cardHeight=Math.min(cardWidth*1.6,height+18);
- const centerY=Math.min(top+height/2,bottom-cardHeight/2-2);
+ const viewport=window.innerHeight,captionHeight=64,chrome=16;
+ const available=Math.min(viewport-12,Math.max(164,height+104));
+ const cardWidth=Math.min(145,a.width*.46,12+Math.max(32,available-captionHeight-chrome)*338/550);
+ const cardHeight=(cardWidth-12)*550/338+captionHeight+chrome;
+ const centerY=Math.max(cardHeight/2+6,Math.min(top+height/2,viewport-cardHeight/2-6));
  return {left:a.left,top:centerY-height/2,width:a.width,height,center:center-a.left,cardWidth,cardHeight,originX:q.left+q.width/2-center,originY:q.top+q.height/2-centerY};
 }
 function kwVipPlaceCard(c,arena){
@@ -345,12 +347,23 @@ function kwSyncVipCinematic(){
 function kwVipRepositionCard(){const c=kwVipVisualClock;if(c&&!c.done&&c.arena?.isConnected)kwVipPlaceCard(c,c.arena)}
 window.addEventListener('resize',kwVipRepositionCard);document.addEventListener('scroll',kwVipRepositionCard,true);
 
+// Align only the shared speech bubble's tail to the actual speaker portrait.
+function kwSyncFightSpeechTails(root=mount){
+ for(const bubble of root.querySelectorAll('.arena .fighter.foe .fightSpeech[data-speaker]')){
+  const fighter=bubble.closest('.fighter'),speaker=bubble.dataset.speaker;
+  const target=speaker==='dembe'?fighter.querySelector('.kwDembeArt'):speaker==='red'?fighter.querySelector('.fightart'):null;
+  if(!target){bubble.style.removeProperty('--kw-speech-tail-x');continue}
+  const box=bubble.getBoundingClientRect(),portrait=target.getBoundingClientRect();if(!box.width||!portrait.width)continue;
+  const x=Math.min(box.width-8,Math.max(8,portrait.left+portrait.width/2-box.left));bubble.style.setProperty('--kw-speech-tail-x',x+'px');
+ }
+}
+window.addEventListener('resize',()=>kwSyncFightSpeechTails());
 // Presentation effects attach to the one live DOM. No API, snapshot, ETag or HTML clone.
 window.kwPresentGame=function(x){
  if(kwDrag55)return;
  const nav=mount.querySelector('#app>nav'),dock=mount.querySelector('#kwChatDock');
  if(nav&&dock){const base=mount.querySelector('#app').getBoundingClientRect(),r=nav.getBoundingClientRect();dock.style.setProperty('--kw-chat-bottom',Math.max(0,base.bottom-r.top)+'px')}
- kwSyncPortraitBreathing();window.kwWorldFxSync?.();kwSyncLootReveal();kwSyncForgeTravel();kwSyncVipCinematic();window.kwCombatFX?.sync();
+ kwSyncFightSpeechTails();kwSyncPortraitBreathing();window.kwWorldFxSync?.();kwSyncLootReveal();kwSyncForgeTravel();kwSyncVipCinematic();window.kwCombatFX?.sync();
  try{AudioGame.scene(x.scene,mount.querySelector('.arena')?.dataset.kwFxEncounter);for(const [k,v] of x.events||[])if(k==='fx')AudioGame.fx(v);for(const celebration of kwCollectCelebrations(x.events))kwShowVictory(celebration.discovery,celebration.mode)}catch(e){console.error('Game event error',e)}
  kwEditorDraw55(x.editor55||null);kwTourDraw55(x.tour55||null);
 };

@@ -94,7 +94,7 @@
  line-height:1.15;
 }
 #app .arena .fightSpeech::after {
- left:calc(50% - 4px);
+ left:calc(var(--kw-speech-tail-x,50%) - 4px);
  bottom:-4px;
  width:7px;
  height:7px;
@@ -156,3 +156,7 @@
  #app .arena {--portrait-size:clamp(62px,24dvh,124px);--speech-height:2.15rem}
  #app .arena.kwVictoryArena {--portrait-size:min(clamp(62px,24dvh,124px),max(40px,calc(100cqh - 57px)))}
 }
+
+/* The shared bubble stays still; only its speaker pointer changes. */
+#app .arena .fighter.foe:has(.fightPortraitRow) .fightSpeech[data-speaker="red"]{--kw-speech-tail-x:27%}
+#app .arena .fighter.foe:has(.fightPortraitRow) .fightSpeech[data-speaker="dembe"]{--kw-speech-tail-x:77%}
