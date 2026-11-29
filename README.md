@@ -131,3 +131,7 @@ John's Continental Ground and Talent Overdrive use original dedicated WebP banne
 Action cards are separate portrait-format transparent WebP sprites, emerge from the measured enemy portrait position, and fade out completely. Overdrive and its subsequent Rage scene do not replay a second card. Persistent phase state is signaled by the arena artwork and portrait glow, never a floating text badge. The swap event uses the guest's existing portrait artwork.
 
 VIP action cards now use one independent, pointer-transparent body-level compositor, restricted to the portrait band above the name and HP rows. The engine emits a hidden descriptor, never a second visible card. The Tag-Team card uses a dedicated typographic swap design rather than duplicating the guest portrait. Backdrop timing is tracked separately across host snapshots. Existing artwork and gameplay rules are unchanged.
+
+### Audio: recorded-asset playback
+
+Browser SFX no longer use procedural oscillators, synthesized percussion or generated noise. UI and HQ actions use the bundled material recordings, combat/magic uses the production sound bank, and decoded recorded loops are used for supported vehicle and magic environments. Unmapped or unavailable sounds are silent instead of using synthetic fallbacks. Music and voice routing remain unchanged. Optional external forge/extended manifests are not required; built-in recordings and the production manifest provide the available assets.
