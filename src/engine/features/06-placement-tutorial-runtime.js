@@ -181,13 +181,13 @@ const kwDirectRender=render;
 render=function(){
  const screen=$('screen'),before=page,nav=$('nav'),navLeft=nav.querySelector('.kwNavStrip')?.scrollLeft||0;
  const oldHeading=screen.querySelector('h2')?.textContent,world=screen.querySelector('.worldViewport'),worldLeft=world?.scrollLeft||0;
- const scrolls=[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);
+ const scrolls=[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid,.gemChoices')].map(e=>e.scrollTop);
  const scrollTop=screen.scrollTop,log=screen.querySelector('.raidRecent'),logTop=log?.scrollTop||0,follow=!log||log.scrollHeight-log.clientHeight-logTop<=24;
  const encounter=screen.querySelector('.arena')?.dataset.kwFxEncounter;
  kwDirectRender();
  const strip=nav.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;
  const newWorld=screen.querySelector('.worldViewport');if(newWorld&&world)newWorld.scrollLeft=worldLeft;
- if(before===page&&screen.querySelector('h2')?.textContent===oldHeading){screen.scrollTop=scrollTop;[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=scrolls[i]||0)}
+ if(before===page&&screen.querySelector('h2')?.textContent===oldHeading){screen.scrollTop=scrollTop;[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid,.gemChoices')].forEach((e,i)=>e.scrollTop=scrolls[i]||0)}
  const nextLog=screen.querySelector('.raidRecent');if(nextLog)nextLog.scrollTop=follow||encounter!==screen.querySelector('.arena')?.dataset.kwFxEncounter?nextLog.scrollHeight:logTop;
  window.kwRequestPresentation();
 };

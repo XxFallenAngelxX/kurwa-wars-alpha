@@ -269,11 +269,11 @@ function kwSimShrine(p,now,manage=false){
 }
 function kwSimFusion(p,now){
  let q=p.state,a=kwSimModel(p);if(q.level<20||typeof fusionRecipe!=='function')return false;
- let lab=q.gemLab??={job:null};
- if(lab.job){if(lab.job.end>now||kwSimMat(p,lab.job.out,1)!==1)return false;lab.job=null;kwSimCount(p,'fusions')}
+ const lab=gemLab(q);for(let i=0;i<lab.jobs.length;i++){const j=lab.jobs[i];if(j&&j.end<=now&&kwSimMat(p,j.out,1)===1){lab.jobs[i]=null;kwSimCount(p,'fusions')}}
+ const index=lab.jobs.findIndex(j=>!j);if(index<0)return false;
  let keys=Object.keys(a.material).filter(k=>a.material[k]>=3&&gemData(k)).sort((x,y)=>gemData(y).tier-gemData(x).tier);
  for(const k of keys){let r=fusionRecipe(k,q,true);if(!r||q.gold<r.cash*2||!kwSimConsume(p,r.req))continue;
-  q.gold-=r.cash;kwSimCount(p,'cashSpent',r.cash);lab.job={out:r.out,start:now,end:now+r.duration};kwSimCount(p,'fusionStarts');kwSimCount(p,'fusionCash',r.cash);return true}
+  q.gold-=r.cash;kwSimCount(p,'cashSpent',r.cash);lab.jobs[index]={out:r.out,start:now,end:now+r.duration};kwSimCount(p,'fusionStarts');kwSimCount(p,'fusionCash',r.cash);return true}
  return false;
 }
 function kwSimEnchant(p){
