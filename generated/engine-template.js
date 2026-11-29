@@ -4504,3 +4504,4 @@ const css=document.createElement('style');css.textContent='.kwAchievementSummary
 render();
 })();
 
+window.kwEngineBootComplete=true;
