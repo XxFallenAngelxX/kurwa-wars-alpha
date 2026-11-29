@@ -34,3 +34,5 @@ Two once-per-encounter signature events per non-John VIP. First from round 4, se
 | 128 | Mutation Surge | Extra damage increases 15% per round, capped at 60%. | 4 |
 
 Validation: run `npm run build && npm run check && npm run test:vip-signatures` before merging. GitHub Actions now runs the signature test as well. Generated engine and release version must be rebuilt locally/CI.
+
+Game Guide: dedicated VIP action-card section with 29 expandable entries, boss grouping, shared localized mechanics, duration, and full card art. The 29-tile 6×5 WebP atlas is built by `python scripts/build-vip-icons.py` from the actual 26 signature cards and three unchanged John cards; the same tile registry is used for combat and guide. This atlas uses cropped motifs, not separately generated icon illustrations. CI builds and verifies the atlas before the release build.
