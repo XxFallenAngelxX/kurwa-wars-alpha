@@ -40,6 +40,7 @@ const gemCode=read('src/engine/core/09-gems.js'),specialCode=read('src/engine/fe
 const line=(c,k)=>c.split('\n').find(x=>x.startsWith(k));
 const part=(c,a,b)=>c.slice(c.indexOf(a),c.indexOf(b,c.indexOf(a)+1));
 const extras=[
+ read('src/engine/core/05-materials-enemies.js').split('\n').find(x=>x.startsWith('function kwMaterialDropAccepted(')),
  'function materialPool(){return [{id:"scrap"},{id:"bolts"}]}function rarity(){return 0}function rarity47(i){return i.r}function regularBase(){return 0}',
  line(combatCode,'function materialShopPrice('),
  part(combatCode,'const SHRINE_SLOTS=','function shrineDuration('),
