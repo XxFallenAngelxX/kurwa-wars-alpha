@@ -106,7 +106,7 @@ const AudioGame = (()=>{
   const path=pool[Math.floor(Math.random()*pool.length)],buffer=forgeDecoded.get(path),src=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();forgeLast.set(key,path);
   src.buffer=buffer;src.playbackRate.value=(options.rate||1)*(.96+Math.random()*.08);filter.type='lowpass';filter.frequency.value=options.cutoff||4200;filter.Q.value=.55;const duration=Math.min(buffer.duration/src.playbackRate.value,options.duration||(volume<=.13?.55:1.65));g.gain.setValueAtTime(volume,now);g.gain.setValueAtTime(volume,now+Math.max(0,duration-.055));g.gain.linearRampToValueAtTime(0,now+duration);src.connect(filter);let shelf=null;if(options.dark){shelf=ctx.createBiquadFilter();shelf.type='highshelf';shelf.frequency.value=1000;shelf.gain.value=-9;filter.connect(shelf);shelf.connect(g)}else filter.connect(g);g.connect(fxGain);forgeActive++;src.onended=()=>{forgeActive--;src.disconnect();filter.disconnect();shelf?.disconnect();g.disconnect()};src.start(now);src.stop(now+duration+.005);return true;
  }
- // Quiet, procedural location ambience; one loop and two low-level tones, crossfaded on location changes.
+ // Scene identifiers; only decoded asset loops play, with crossfades.
  const ambientProfiles={
  garage:[240,.12,50,.018,.21,.018],workshop:[420,.12,80,.022,.62,.025],factory:[300,.13,62,.022,.85,.025],
  warehouse:[180,.065,49,.009,.16,.012],mine:[480,.105,46,.018,.13,.026],scrap:[720,.095,57,.008,.38,.018],
@@ -124,7 +124,7 @@ const AudioGame = (()=>{
  function syncVehicleAmbient(){
   if(ambientVoice?.id===desired)return;stopAmbient();
   const i=['travelScooter','travelMoped','travelLada','travelBenz','travelHeli'].indexOf(desired),key=vehicleKeys[i],paths=window.kwForgeAssets?.audioFiles(key)||[],path=paths.find(p=>forgeDecoded.has(p));
-  if(!path){if(paths[0])forgeDecode(paths[0]);return}
+  if(!path){if(paths[0]&&ambientPending!==paths[0]){ambientPending=paths[0];forgeDecode(paths[0]).finally(()=>{ambientPending=null;if(forgeDecoded.has(paths[0]))syncAmbient()})}return}
   const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),mix=ctx.createGain(),t=ctx.currentTime,[rate,cutoff]=vehicleTuning[i];
   src.buffer=forgeDecoded.get(path);src.loop=true;src.loopStart=Math.min(.18,src.buffer.duration*.12);src.loopEnd=src.buffer.duration-Math.min(.18,src.buffer.duration*.12);src.playbackRate.value=rate;
   filter.type='lowpass';filter.frequency.value=cutoff;filter.Q.value=.55;src.connect(filter);filter.connect(mix);mix.connect(fxGain);mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(.13,t+.45);

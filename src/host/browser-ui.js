@@ -359,7 +359,7 @@ function kwVipCardGeometry(arena){
  const center=(p.right+q.left)/2,gap=Math.max(0,q.left-p.right),available=gap+.42*(p.width+q.width)-10,height=bottom-top;
  if(height<32||a.width<100)return null;
  const width=Math.max(25,Math.min(available,height*.62,150)),cardHeight=Math.min(height-4,width*1.59);
- return {left:a.left,top,width:a.width,height,center:center-a.left,cardWidth:width,cardHeight,originX:q.left+q.width/2-center,originY:q.top+q.height/2-(top+height/2)};
+ const shrink=Math.max(.58,Math.min(1,1-Math.max(0,width+14-gap)/(p.width+q.width)));return {left:a.left,top,width:a.width,height,center:center-a.left,cardWidth:width,cardHeight,shrink,originX:q.left+q.width/2-center,originY:q.top+q.height/2-(top+height/2)};
 }
 function kwVipPlaceCard(c,arena){
  if(!c.portal?.isConnected)return false;
@@ -369,7 +369,7 @@ function kwVipPlaceCard(c,arena){
  const g=kwVipCardGeometry(arena);if(!g)return false;
  const el=c.portal;Object.assign(el.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
  for(const [k,n] of Object.entries({'--kw-center':g.center,'--kw-card-width':g.cardWidth,'--kw-card-height':g.cardHeight,'--kw-origin-x':g.originX,'--kw-origin-y':g.originY}))el.style.setProperty(k,n+'px');
- if(c.at!==null)arena.classList.add('kwVipCardSpace');
+ if(c.at!==null){arena.style.setProperty('--kw-vip-portrait-scale',String(g.shrink));arena.classList.add('kwVipCardSpace');}
  return true;
 }
 function kwSyncVipCinematic(){
@@ -379,7 +379,7 @@ function kwSyncVipCinematic(){
  const layer=arena.querySelector('.kwVipEventLayer');if(!layer){kwVipDisposeCard();return}
  const key=layer.dataset.kwVipCinematic,duration=Number(layer.dataset.kwVipDuration)||3400,kind=layer.dataset.kwVipKind||'swap';
  if(kwVipVisualClock?.key===key){
-  const c=kwVipVisualClock;if(c.done)return;
+  const c=kwVipVisualClock;if(c.done){const back=arena.querySelector('.kwVipSceneBackdrop');if(back)back.dataset.kwVipSceneSettled='1';return;}
   if(c.arena!==arena){kwVipPlaceCard(c,arena);if(c.at!==null){const back=arena.querySelector('.kwVipSceneBackdrop');if(back){back.style.setProperty('--kw-scene-delay',-Math.max(0,performance.now()-c.at)+'ms');back.dataset.kwVipScenePlay='1'}}}return;
  }
  kwVipDisposeCard();
@@ -390,7 +390,7 @@ function kwSyncVipCinematic(){
  portal.style.setProperty('--kw-duration',duration+'ms');document.body.append(portal);
  const c={key,at:null,arena,portal,done:false};kwVipVisualClock=c;kwVipPlaceCard(c,arena);
  const images=[...portal.querySelectorAll('img'),...arena.querySelectorAll('.kwVipSceneBackdrop img')];
- const finish=()=>{if(kwVipVisualClock!==c)return;c.done=true;c.portal.remove();c.arena?.classList.remove('kwVipCardSpace');document.documentElement.classList.remove('kwVipCardPlaying');};
+ const finish=()=>{if(kwVipVisualClock!==c)return;c.done=true;c.portal.remove();c.arena?.classList.remove('kwVipCardSpace');const back=c.arena?.querySelector('.kwVipSceneBackdrop');if(back)back.dataset.kwVipSceneSettled='1';document.documentElement.classList.remove('kwVipCardPlaying');};
  Promise.race([Promise.all(images.map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>{c.loadTimer=setTimeout(resolve,1800)})]).then(()=>{clearTimeout(c.loadTimer);requestAnimationFrame(()=>{
   if(kwVipVisualClock!==c||document.hidden)return;
   const current=mount.querySelector('.arena[data-kw-vip]:not([data-kw-vip=""])');if(!current||current.querySelector('.kwVipEventLayer')?.dataset.kwVipCinematic!==key)return;

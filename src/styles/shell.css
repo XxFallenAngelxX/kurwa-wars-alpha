@@ -563,8 +563,8 @@ html #app .arena:not(:has(.fighter:not(.foe) .fightSpeech)) .fighter.foe .fightS
 @keyframes kwVipCardFlash{0%,3%{opacity:0}8%{opacity:.8}20%,100%{opacity:0}}
 @keyframes kwVipCardTrail{0%,4%{opacity:0;transform:translate(-50%,-50%) scale(.2)}10%{opacity:.9}27%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
 /* Only the image buttons contract, keeping names, health, effects and combat log immobile. */
-html #app .arena.kwVipCardSpace .fighter:not(.foe) .fightart{scale:.58!important;transform-origin:left center!important;animation:none!important}
-html #app .arena.kwVipCardSpace .fighter.foe .fightart{scale:.58!important;transform-origin:right center!important;animation:none!important}
+html #app .arena.kwVipCardSpace .fighter:not(.foe) .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:left center!important;animation:none!important}
+html #app .arena.kwVipCardSpace .fighter.foe .fightart{scale:var(--kw-vip-portrait-scale,.70)!important;transform-origin:right center!important;animation:none!important}
 html #app .arena.kwVipCardSpace .fightart>img{animation:none!important}
 html.kwVipCardPlaying #kwCombatFxCanvas{visibility:hidden!important}
 html #app .arena.kwVipCardSpace .hit,html #app .arena.kwVipCardSpace .healPop{visibility:hidden!important}

@@ -241,5 +241,6 @@ html #app .arena .kwVipSceneBackdrop::after{content:'';position:absolute;inset:0
 html #app .arena[data-kw-vip-scene="continental"] .foe .fightart,html #app .arena[data-kw-vip-scene="rage"] .foe .fightart,html #app .arena[data-kw-vip-scene="overdrive"] .foe .fightart{border-color:var(--kw-event-accent)!important;box-shadow:0 0 22px var(--kw-event-accent)}
 html #app .arena .kwVipEventLayer{display:none!important;position:absolute!important;inset:0!important;pointer-events:none!important}
 html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:kwVipSceneDissolve 1100ms ease-out var(--kw-scene-delay,0ms) both}
+html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scene-play]):not([data-kw-vip-scene-settled]){opacity:0}
 @keyframes kwVipSceneDissolve{0%,15%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){html #app .arena .kwVipSceneBackdrop{animation:none!important}}
