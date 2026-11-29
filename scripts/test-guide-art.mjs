@@ -22,7 +22,7 @@ assert.equal(effects.toString('ascii',0,4),'RIFF');assert.equal(effects.toString
 assert.equal(effects.readUInt16LE(26)&0x3fff,192);assert.equal(effects.readUInt16LE(28)&0x3fff,144);assert.equal(effects.length,8096);
 for(let lang=0;lang<3;lang++){
  const out=new Function('hubLabel',effectCode+guideCode+'return {html:kwGuideEffects55(),icons:KW_EXTRA_EFFECT_TILES,render:kwEffectIcon,status:KW_BATTLE_EFFECTS};')((...v)=>v[lang]);
- assert.equal(Object.keys(out.status).length,20);assert.equal(Object.keys(out.icons).length,11);
+ assert.equal(Object.keys(out.status).length,23);assert.equal(Object.keys(out.icons).length,11);
  assert.equal((out.html.match(/class="kwGuideEffect"/g)||[]).length,25);
  assert.equal((out.html.match(/class="kwBattleEffectIcon"/g)||[]).length,25);
  assert(!/kwGuideGlyph|kwControlGlyph|data:image|base64,/.test(out.html));

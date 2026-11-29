@@ -36,7 +36,7 @@
 #app .arena .battleControls { position:absolute; top:5px; right:5px; z-index:5; display:flex; align-items:center; gap:3px; }
 #app .arena .battleControls button { min-width:0; min-height:25px; padding:3px 5px; font-size:10px; line-height:1.15; background:#211923eF; }
 #app .arena .fightEffects { max-height:none; overflow:visible; }
-#app .fightEffects .effectTag { display:inline-flex; align-items:center; gap:2px; min-width:0; min-height:0; padding:2px; line-height:1; }
+#app .fightEffects .effectTag { display:inline-flex; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:0; flex:0 0 auto; padding:2px; line-height:1; }
 .kwBattleEffectIcon { display:inline-block; width:25px; height:25px; flex:none; border-radius:4px; background-size:400% 300%; background-repeat:no-repeat; background-color:#131018; }
 #app .fightEffects .effectTag>span:not(.kwBattleEffectIcon) { min-width:11px; font-size:10px; text-align:center; font-weight:800; }
 .kwBattleEffectDetail { display:flex; align-items:center; gap:12px; }
@@ -399,3 +399,5 @@
 #app main:has(>.hero) .stat .statUpgrade span{font-size:11px;color:#ffe2ae}
 #app main:has(>.hero) .stat .statUpgrade small{font-size:9px;line-height:1.05}
 #app main:has(>.hero) .statDerived .statValue+button{border-left:1px solid #594451;border-radius:0}
+
+#app .fightEffects .kwEffectCount{min-width:12px;color:#ffe9b8;font-variant-numeric:tabular-nums}#app .fightEffects .kwEffectCount.cooling{color:#c9b8ac}#app .arena .fightEffects{width:100%;max-height:64px;overflow:auto;align-content:flex-start;justify-content:center;scrollbar-width:thin}

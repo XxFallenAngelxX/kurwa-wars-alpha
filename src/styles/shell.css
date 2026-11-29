@@ -522,7 +522,7 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #
  --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 84px)));
 }
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .arena .fightEffects {
- max-height:32px;overflow:hidden;
+ max-height:64px;overflow:auto;
 }
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.raidLog {
  grid-row:2;min-height:0;
