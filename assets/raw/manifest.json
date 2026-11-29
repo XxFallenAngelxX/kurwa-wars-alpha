@@ -648,36 +648,6 @@
     "path": "assets/raw/images/7f9218e42db9bb1204b1.webp"
   },
   {
-    "key": "1b92653078a6f1ece6aa.mp3",
-    "pack": "assets/packs/assets-2.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/1b92653078a6f1ece6aa.mp3"
-  },
-  {
-    "key": "9c8bd6fc3d1fa83f58d4.mp3",
-    "pack": "assets/packs/assets-2.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/9c8bd6fc3d1fa83f58d4.mp3"
-  },
-  {
-    "key": "421099fce5ae0b139162.mp3",
-    "pack": "assets/packs/assets-2.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/421099fce5ae0b139162.mp3"
-  },
-  {
-    "key": "b1dabb9efdfa76354012.mp3",
-    "pack": "assets/packs/assets-2.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/b1dabb9efdfa76354012.mp3"
-  },
-  {
-    "key": "51d64442935f2a32ffb9.mp3",
-    "pack": "assets/packs/assets-2.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/51d64442935f2a32ffb9.mp3"
-  },
-  {
     "key": "3e144eed76808753de10.webp",
     "pack": "assets/packs/assets-2.js",
     "mime": "image/webp",
@@ -3400,36 +3370,6 @@
     "pack": "assets/packs/assets-5.js",
     "mime": "image/webp",
     "path": "assets/raw/images/kw_gem_workbench.webp"
-  },
-  {
-    "key": "tracks/garage",
-    "pack": "assets/audio/host-audio.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/host-tracks-garage.mp3"
-  },
-  {
-    "key": "tracks/travel",
-    "pack": "assets/audio/host-audio.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/host-tracks-travel.mp3"
-  },
-  {
-    "key": "tracks/fight",
-    "pack": "assets/audio/host-audio.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/host-tracks-fight.mp3"
-  },
-  {
-    "key": "tracks/night",
-    "pack": "assets/audio/host-audio.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/host-tracks-night.mp3"
-  },
-  {
-    "key": "voices/level",
-    "pack": "assets/audio/host-audio.js",
-    "mime": "audio/mpeg",
-    "path": "assets/raw/audio/host-voices-level.mp3"
   },
   {
     "key": "kw_meme26_enemy_00.webp",
