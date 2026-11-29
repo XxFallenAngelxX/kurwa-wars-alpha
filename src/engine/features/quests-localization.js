@@ -290,7 +290,7 @@ const SPECIAL_LORE={
 
   const KW_RIDE_ART=["@@LOCAL:b66ec05c5c63422f59cd.webp@@","@@LOCAL:782b8c069f56f070a42c.webp@@","@@LOCAL:87123c063abe85a8a3b7.webp@@","@@LOCAL:03a802649bc64640b32b.webp@@","@@LOCAL:34c7e3c04e3fc5f7a205.webp@@"];
   const KW_SLOT_DE=slots.slice(), KW_ATTR_DE=attrs.slice(), KW_RAR_DE=rar.slice(), KW_COMBAT_DE=combatMods.map(m=>m[1]), KW_AFFIX_NAME_DE=affixDefs.map(a=>a[0]), KW_AFFIX_STAT_DE=affixDefs.map(a=>a[3]);
-  const KW_SLOT_EN=['Weapon','Head','Shoes','Talisman','Jacket','Hands'], KW_SLOT_RU=['Оружие','Голова','Обувь','Талисман','Куртка','Руки'];
+  const KW_SLOT_EN=['Weapon','Head','Shoes','Talisman','Jacket','Hands','Jewelry','Gadget'], KW_SLOT_RU=['Оружие','Голова','Обувь','Талисман','Куртка','Руки','Украшения','Гаджет'];
   const KW_ATTR_EN=['Strength','Dexterity','Intelligence','Stamina','Luck'], KW_ATTR_RU=['Сила','Ловкость','Интеллект','Выносливость','Удача'];
   const KW_RAR_EN=['Common','Uncommon','Rare','Epic','Legendary','Relic','Unique'], KW_RAR_RU=['Обычный','Необычный','Редкий','Эпический','Легендарный','Реликвия','Уникальный'];
   const KW_COMBAT_EN=['Life leech','Regen / round','Damage recovery','Counter chance','Bleed chance','Weaken chance','Crit buff chance'];

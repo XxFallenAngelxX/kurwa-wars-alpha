@@ -115,6 +115,7 @@ runInNewContext([
  enemyLine(enemySpecial,'function set47('),
  enemyLine(enemySpecial,'function myth47('),
  enemyLine(enemySpecial,'function enchant47('),
+ enemyLine(enemySpecial,'function kwEnchantSlotMatches('),
  enemyLine(enemySpecial,'function counts47('),
  enemyLine(enemySpecial,'function apply47Bonus('),
  enemyLine(enemySpecial,'function enchantBonuses47('),
@@ -129,8 +130,8 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
   const o={type,l,...mode},a=enemyCtx.enemyStats(o),b=enemyCtx.enemyStats(o);
   assert.equal(JSON.stringify(a),JSON.stringify(b));
   assert(a.hp>0&&a.atk>0&&a.enemyTraits.length>0);
-  const eq=a.equipment.eq;assert.equal(eq.length,6);assert.equal(new Set(eq.map(i=>i.id)).size,6);
-  for(let i=0;i<6;i++){assert.equal(eq[i].slot,i);assert.equal(enemyCtx.data.catalog[eq[i].a][1],i);assert(eq[i].mods.length>0);assert(eq[i].v.every(Number.isFinite));}
+  const eq=a.equipment.eq;assert.equal(eq.length,8);assert.equal(new Set(eq.map(i=>i.id)).size,8);
+  for(let i=0;i<8;i++){assert.equal(eq[i].slot,i);assert.equal(enemyCtx.data.catalog[eq[i].a][1],i);assert(eq[i].mods.length>0);assert(eq[i].v.every(Number.isFinite));}
   const computed=enemyCtx.totals(eq,a.equipment);
   for(const key of Object.keys(computed))assert.equal(JSON.stringify(a[key]),JSON.stringify(computed[key]),'stat from actual equipment: '+key);
   if(a.enemySet){assert.equal(eq.filter(i=>i.set47===a.enemySet.index).length,a.enemySet.pieces);for(const it of eq.filter(i=>i.set47===a.enemySet.index)){const base=enemyCtx.data.SET47_BASES[a.enemySet.index][it.slot];if(base>=0)assert.equal(it.a,base)}}
@@ -139,7 +140,7 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
   assert(Number.isFinite(a.dodge)&&a.dodge>=0&&a.dodge<=.30&&a.crit<=.50);
   for(const k of ['pctPoison','pctFire','pctFrost','pctLightning','pctHoly','pctShadow','pctArcane'])assert((a[k]||0)<=.25);
   if(mode.difficulty===1){assert.equal(a.enemySet,undefined);assert.equal(a.enemyEnchant,undefined)}
-  else if(l>=30){assert.equal(a.enemySet.pieces,mode.d===0?(l>=60?4:3):2);seenSets.add(a.enemySet.index)}
+  else if(l>=30){assert.equal(a.enemySet.pieces,mode.d===0?(l>=150?8:l>=100?6:l>=60?4:2):2);seenSets.add(a.enemySet.index)}
   if(a.enemyEnchant!==undefined){const e=enemyCtx.data.ENCHANT47[a.enemyEnchant];assert(e);assert.notEqual(e.trait,'shrineTravel');if(e.trait&&e.trait!=='shrineSurvival')assert.equal(a[e.trait],true);seenEnchants.add(a.enemyEnchant)}
  }
 }
@@ -149,7 +150,7 @@ assert(enemyCtx.enemyStats({type:103,l:5}).pctLeech>0);
 assert(enemyCtx.enemyStats({type:103,l:50}).pctLeech>0);
 assert.equal(seenSets.size,6);
 assert(seenEnchants.size>20);
-const example=enemyCtx.enemyStats({type:107,l:50,d:0,bossIndex:10}),empty=Array(6).fill(null),without=enemyCtx.totals(empty,example.equipment);
+const example=enemyCtx.enemyStats({type:107,l:50,d:0,bossIndex:10}),empty=Array(8).fill(null),without=enemyCtx.totals(empty,example.equipment);
 assert(example.atk>without.atk&&example.hp>without.hp&&example.def>without.def);
 assert(example.pctPoison>0&&without.pctPoison===0);
 assert.equal(without.shrineRevive,undefined);
@@ -157,7 +158,7 @@ assert(fightSource.includes('b.foe.equipment?.eq[0]'));
 assert(fightSource.includes('b.o.rival?.inspection||p.equipment'));
 console.log('OK deterministic real PvE equipment, shared totals, set counts, enchant slots, proc and weapon identity');
 
-for(const l of [12,30,60,150]){const base=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10});for(const rank of [1,5,10]){const elite=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10,eliteRank:rank});assert(elite.hp>base.hp&&elite.atk>base.atk);assert.equal(elite.equipment.eq.length,6);assert(elite.enemyTraits.length>=2);const recomputed=enemyCtx.totals(elite.equipment.eq,elite.equipment);assert.equal(elite.atk,recomputed.atk);assert.equal(elite.hp,recomputed.hp)}}console.log('OK: stronger elite encounters derive combat power from actual equipment');
+for(const l of [12,30,60,150]){const base=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10});for(const rank of [1,5,10]){const elite=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10,eliteRank:rank});assert(elite.hp>base.hp&&elite.atk>base.atk);assert.equal(elite.equipment.eq.length,8);assert(elite.enemyTraits.length>=2);const recomputed=enemyCtx.totals(elite.equipment.eq,elite.equipment);assert.equal(elite.atk,recomputed.atk);assert.equal(elite.hp,recomputed.hp)}}console.log('OK: stronger elite encounters derive combat power from actual equipment');
 
 const buyer={level:25,stats:[34,34,34,34,34],training:[0,0,0,0,0],gold:100000,rooms:Array(13).fill(0)};assert.equal(price(0,buyer),83);assert.equal(training.kwTrainAttribute(0,buyer),1);assert.equal(buyer.stats[0],35);assert.equal(buyer.training[0],1);assert.equal(buyer.trainingPurchases[0],1);assert.equal(price(0,buyer),Math.ceil(.7*(90+12*2**1.45+16*2**1.65)));for(const level of [1,25,50,100,1000])assert.equal(training.kwTrainGain(level),1);
 for(const tier of [.76,1,1.34]){const a=enemyCtx.enemyStats({type:1,l:20,difficulty:tier}),b=enemyCtx.enemyStats({type:1,l:20,difficulty:tier,cost:10});assert(Math.abs(b.hp/a.hp-1.15)<.03);assert(Math.abs(b.atk/a.atk-1.13)<.03)}

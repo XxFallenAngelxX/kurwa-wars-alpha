@@ -81,7 +81,7 @@ function kwSimLoadPool(key){
 function kwSimRead(){
  if(serverBoot)return null;
  let w;try{w=kwSimLoadPool(kwSimKey())}catch(e){kwSimLastError='Simulation storage unreadable: '+String(e.message||e);return null}
- if(w?.version===1&&Array.isArray(w.players)&&w.players.length>0&&w.players.length<=1000&&Number.isFinite(w.wall)&&Number.isFinite(w.clock)&&w.players.every(p=>p.simulated===true&&Array.isArray(p.state?.stats)&&Array.isArray(p.state?.eq)&&p.state?.arena)){if(w.paceRevision!==3){w.paceRevision=3;w.modelStartStep=w.steps||0;w.recoverySteps=0;for(const p of w.players){p.state.last=w.clock;delete p.sim;}kwSimWrite(w);}return w;}
+ if(w?.version===1&&Array.isArray(w.players)&&w.players.length>0&&w.players.length<=1000&&Number.isFinite(w.wall)&&Number.isFinite(w.clock)&&w.players.every(p=>p.simulated===true&&Array.isArray(p.state?.stats)&&Array.isArray(p.state?.eq)&&p.state?.arena)){let gearChanged=false;for(const p of w.players){if(p.state.gearRevision!==2||p.state.eq.length!==GEAR_SLOTS){kwMigrateEquipment(p.state);kwReclassifyStoredItems(p.sim);gearChanged=true}}if(gearChanged)kwSimWrite(w);if(w.paceRevision!==3){w.paceRevision=3;w.modelStartStep=w.steps||0;w.recoverySteps=0;for(const p of w.players){p.state.last=w.clock;delete p.sim;}kwSimWrite(w);}return w;}
  w=kwSimCreate();return kwSimWrite(w)?w:null;
 }
 function kwSimWrite(w){let key=kwSimKey();try{let packed=kwSimCompress(kwSimPackWorld(w)),ok=profileWrite(key,packed);if(ok)kwSimSaveCache.set(key,{data:packed.data,length:packed.length,world:w});else kwSimSaveCache.delete(key);kwSimLastError=ok?'':'Simulation storage full/unavailable';return ok}catch(e){kwSimSaveCache.delete(key);kwSimLastError='Simulation storage failed: '+String(e.message||e);return false}}
@@ -189,7 +189,7 @@ function kwSimMat(p,key,n){
 }
 function kwSimConsume(p,req){let m=kwSimModel(p).material;if(!Object.entries(req).every(([k,n])=>(m[k]||0)>=n)){kwSimCount(p,'materialBlocked');for(const [k,n] of Object.entries(req))if((m[k]||0)<n)kwSimCount(p,'materialShort:'+k);return false}for(const [k,n] of Object.entries(req)){m[k]-=n;kwSimCount(p,'materialOut:'+k,n);kwSimCount(p,'stackUnitsOut',n);if(!m[k])delete m[k]}return true}
 function kwSimInventorySlots(p){let a=kwSimModel(p);return Object.values(a.material).reduce((n,v)=>n+Math.ceil(v/999),0)+a.reserve.length+a.recycle.length}
-function kwSimInventoryCap(p){let q=p.state;return 18+(q.level>=12?48+12*(q.hq?.lv?.[4]||0):0)}
+function kwSimInventoryCap(p){let q=p.state;return BAG_CAP+(q.level>=12?48+12*(q.hq?.lv?.[4]||0):0)}
 function kwSimDispose(p,it){
  if(!it)return;let q=p.state,a=kwSimModel(p);
  if(q.level>=10&&typeof shrineRecipe==='function'&&a.recycle.length<5&&kwSimInventorySlots(p)<kwSimInventoryCap(p)&&Math.random()<(p.style===5?.85:p.style===4?.65:.45)){a.recycle.push(it);return}
@@ -281,7 +281,7 @@ function kwSimEnchant(p){
  let cp=kwSimCP(p),best=null;
  for(const it of q.eq.filter(Boolean)){
   if(it.locked||Number.isInteger(it.enchant47)||it.l<q.level*.70)continue;
-  for(let k=0;k<ENCHANT47.length;k++){let e=ENCHANT47[k];if(e.slot!==it.slot)continue;let c=enchantCost47(it,e),m=kwSimModel(p).material;
+  for(let k=0;k<ENCHANT47.length;k++){let e=ENCHANT47[k];if(!kwEnchantSlotMatches(e,it.slot))continue;let c=enchantCost47(it,e),m=kwSimModel(p).material;
    if(q.gold<c.cash*3||!Object.entries(c.mats).every(([key,n])=>(m[key]||0)>=n))continue;
    let next=q.eq.slice();next[it.slot]={...it,enchant47:k};let score=combatPower(totals(next,q),q.level)-cp;
    if(e.trait)score+=cp*(e.trait==='shrineTravel'?.025:.015);

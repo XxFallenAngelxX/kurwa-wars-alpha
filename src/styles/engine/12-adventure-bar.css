@@ -326,3 +326,30 @@
 #app .kwGuideVipBody{display:grid;grid-template-columns:minmax(70px,110px) minmax(0,1fr);gap:9px;align-items:start;padding:8px;border-top:1px solid #74513f66}
 #app .kwGuideVipBody img{display:block;width:100%;height:auto;aspect-ratio:338/550;object-fit:contain;border-radius:5px}
 #app .kwGuideVipBody p{padding:0;border:0;overflow-wrap:anywhere}
+
+/* Eight equipment positions; two rows of six inventory positions. */
+#app main:has(>.hero)>.hero { height:clamp(145px,30dvh,260px); grid-template-columns:clamp(44px,16vw,68px) minmax(0,1fr) clamp(44px,16vw,68px); }
+#app .hero .gearcol { grid-template-rows:repeat(4,minmax(0,1fr)); gap:3px; }
+#app .hero .gearpair { min-height:0; }
+#app .hero .heroart>.portrait51 { background:#17131c; }
+#app .hero .heroart>.portrait51>img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; animation:none; transform:none; }
+#app .profileIcon,#app .profileEntry img,#app .avatarPicker img,#app .kwRankAvatar { object-fit:contain; object-position:center; background:#17131c; }
+#app main:has(>.hero)>.baggrid { grid-template-columns:repeat(6,minmax(0,min(76px,calc((100dvh - 450px)/2)))); grid-template-rows:repeat(2,max-content); flex:1; align-content:start; }
+#app main:has(>.hero) .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#app main:has(>.hero) .stat { grid-template-columns:minmax(0,1fr) minmax(0,6.7ch) minmax(0,6.4ch); gap:2px; font-variant-numeric:tabular-nums; }
+#app main:has(>.hero) .stat>b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app main:has(>.hero) .stat>button { width:100%; min-width:0; max-width:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app main:has(>.hero) .stat .num { display:inline-block; max-width:100%; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#app main:has(>.hero) .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:3px; align-items:center; }
+#app main:has(>.hero) .summary>span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-variant-numeric:tabular-nums; }
+#app main:has(>.hero) .heroPower { grid-template-columns:repeat(3,minmax(0,1fr)); font-variant-numeric:tabular-nums; }
+#app main:has(>.hero) .heroPower>div { min-width:0; }
+#app .kwCombatValueGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+#app .kwCombatValueCard { padding:6px; min-width:0; display:grid; gap:4px; background:#201923; border:1px solid #604956; border-radius:7px; }
+#app .kwCombatValueCard.isActive { border-color:#86a76a; background:#29352b; }
+#app .kwCombatValueCard .row { align-items:baseline; gap:4px; font-size:11px; }
+#app .kwCombatValueCard .row>span { min-width:0; overflow-wrap:anywhere; }
+#app .kwCombatValueCard .row>b { flex:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#app .kwCombatValueCard small { font-size:10px; }
+#app .kwUniqueEffect { border-color:#b6c9dc; background:#273140; }
+@media(max-height:650px){#app main:has(>.hero)>.hero { height:clamp(112px,27dvh,174px); }#app main:has(>.hero)>.baggrid { grid-template-columns:repeat(6,minmax(0,min(58px,calc((100dvh - 402px)/2)))); }}

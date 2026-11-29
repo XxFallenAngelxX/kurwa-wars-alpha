@@ -1,14 +1,16 @@
 
 /* Read-only character inspection and live local ranking. Never switch active profiles. */
 function kwRankValidState(q){
- return !!q&&Number.isFinite(q.level)&&q.level>=1&&Array.isArray(q.stats)&&q.stats.length===5&&q.stats.every(Number.isFinite)&&Array.isArray(q.eq)&&q.eq.length===6&&q.eq.every(i=>!i||(Array.isArray(i.v)&&i.v.length===5&&i.v.every(Number.isFinite)&&Number.isInteger(i.a)&&!!catalog[i.a]));
+ return !!q&&Number.isFinite(q.level)&&q.level>=1&&Array.isArray(q.stats)&&q.stats.length===5&&q.stats.every(Number.isFinite)&&Array.isArray(q.eq)&&[6,GEAR_SLOTS].includes(q.eq.length)&&q.eq.every(i=>!i||(Array.isArray(i.v)&&i.v.length===5&&i.v.every(Number.isFinite)&&Number.isInteger(i.a)&&!!catalog[i.a]));
 }
 function kwRankInspectionState(q){
  if(!kwRankValidState(q))return null;
+ if(q.eq.length!==GEAR_SLOTS||q.gearRevision!==2)q=kwMigrateEquipment(JSON.parse(JSON.stringify(q)));
  return {level:q.level,xp:Math.max(0,Number(q.xp)||0),stats:q.stats.slice(),eq:JSON.parse(JSON.stringify(q.eq)),rooms:Array.from({length:13},(_,i)=>Math.max(0,Number(q.rooms?.[i])||0)),wins:Number(q.wins)||0,tower:Number(q.tower)||0,fairyTower:Number(q.fairyTower)||0,d:Array.isArray(q.d)?q.d.slice():[],arena:{wins:Number(q.arena?.wins)||0,losses:Number(q.arena?.losses)||0,rating:Number(q.arena?.rating)||0}};
 }
 function kwRankRecord(q){
  if(!kwRankValidState(q))return null;
+ if(q.eq.length!==GEAR_SLOTS||q.gearRevision!==2)q=kwMigrateEquipment(JSON.parse(JSON.stringify(q)));
  try{
   const state=Array.isArray(q.rooms)&&q.rooms.length>=13?q:{...q,rooms:Array.from({length:13},(_,i)=>Number(q.rooms?.[i])||0)};
   const cp=combatPower(totals(state.eq,state),state.level);

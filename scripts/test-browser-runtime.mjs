@@ -44,6 +44,22 @@ try{
  assert(Date.now()-began<15000,'Warm offline startup exceeded 15 seconds in CI');
  assert.deepEqual(await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)})),advanced);
  console.log('OK advanced mythic/set character offline reload');
+ assert.equal(await page.locator('.hero .gearpair').count(),8);
+ assert.equal(await page.locator('#screen>.baggrid>.slot').count(),12);
+ const catalogAudit=await page.evaluate(()=>({counts:Array.from({length:GEAR_SLOTS},(_,slot)=>catalog.filter(c=>c[1]===slot).length),valid:catalog.every(c=>Number.isInteger(c[1])&&c[1]>=0&&c[1]<GEAR_SLOTS),sets:SET47_BASES.every(row=>row.length===GEAR_SLOTS&&row.every((a,k)=>catalog[a]?.[1]===k)),bonuses:SET47.every(set=>set.b.length===4)}));
+ assert(catalogAudit.valid&&catalogAudit.sets&&catalogAudit.bonuses&&catalogAudit.counts.every(n=>n>0));console.log('OK 8-slot catalog and sets',JSON.stringify(catalogAudit.counts));
+ const migration=await page.evaluate(()=>{const a=REGULAR_POOL.find(a=>catalog[a][1]===6),j=make(a,65,4);j.slot=3;const g=JSON.stringify(j.v),q={eq:[null,null,null,j,null,null],bag:[{...j,id:'stored-jewel'}]};kwMigrateEquipment(q);return q.eq.length===8&&q.eq[6]===j&&q.eq[3]===null&&q.bag[0].slot===6&&JSON.stringify(j.v)===g});
+ assert(migration);
+ const setsOK=await page.evaluate(()=>{const eq=SET47_BASES[5].map(a=>special47(make(a,65,4),'set',5));const state={...s,level:70};const stages=[1,2,3,4,5,6,7,8].map(n=>totals(eq.slice(0,n),state));return !stages[0].shrineRevive&&stages[1].shrineRevive&&!stages[2].shrineReviveHeal&&stages[3].shrineReviveHeal&&!stages[4].shrineReviveArmor&&stages[5].shrineReviveArmor&&stages[7].hp>stages[6].hp});
+ assert(setsOK);
+ await page.evaluate(()=>{window.__statFixture=s.stats.slice();s.stats=[157200,157200,157200,157200,157200];render()});
+ const statWidths=await page.locator('.stat').evaluateAll(nodes=>nodes.map(n=>[...n.children].map(x=>Math.round(x.getBoundingClientRect().width))));
+ assert.equal(statWidths.length,6);assert(statWidths.every(a=>a[1]===statWidths[0][1]));
+ assert.equal(await page.locator('.hero .portrait51 img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+ await page.locator('button[onclick="showCritBasis()"]').click();assert(await page.locator('.statBasisSheet').isVisible());
+ await page.evaluate(()=>{closeItem();s.stats=window.__statFixture;delete window.__statFixture;render();});
+ console.log('OK character 8 slots, 12 backpack slots, item migration, set thresholds, large stat alignment and full portrait');
+
  await page.locator('nav button[onclick="go(\'Garage\')"]').click();await page.waitForSelector('.worldViewport');
  await page.locator('nav button[onclick="go(\'Held\')"]').click();
  assert.equal(await page.locator('.hero').count(),1);

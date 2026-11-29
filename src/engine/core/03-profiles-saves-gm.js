@@ -64,17 +64,35 @@ function kwRecordDungeonVictory(state,o,roster=zones){
  if(k===current)state.d[o.d]=k+1;
  kwRestoreDungeonProgress(state,roster);
 }
-function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],eq:[a,null,b,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
+function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],gearRevision:2,eq:[a,null,b,null,null,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
 // Only the current save format is accepted. A present but invalid save is never treated as a new game.
 let s,loaded='',kwSavedRaw=null,kwSaveWritable=false;
+function kwReclassifyStoredItems(root){
+ const pending=[root],seen=new WeakSet();
+ while(pending.length){const value=pending.pop();if(!value||typeof value!=='object'||seen.has(value))continue;seen.add(value);
+  if(!Array.isArray(value)&&!value.material&&Number.isInteger(value.a)&&catalog[value.a]&&Number.isInteger(value.slot)&&Array.isArray(value.v))value.slot=catalog[value.a][1];
+  for(const child of Object.values(value))if(child&&typeof child==='object')pending.push(child);
+ }
+}
+function kwMigrateEquipment(state){
+ if(!state||!Array.isArray(state.eq))return state;
+ if(state.gearRevision===2&&state.eq.length===GEAR_SLOTS)return state;
+ kwReclassifyStoredItems(state);
+ const next=Array(GEAR_SLOTS).fill(null);state.bag??=[];
+ for(let old=0;old<state.eq.length;old++){const it=state.eq[old];if(!it)continue;const k=Number.isInteger(it.slot)&&it.slot>=0&&it.slot<GEAR_SLOTS?it.slot:old;
+  if(k<GEAR_SLOTS&&!next[k])next[k]=it;else state.bag.push(it);
+ }
+ state.eq=next;state.gearRevision=2;
+ return state;
+}
 function kwValidateCurrentState(state){
  if(!state||typeof state!=='object'||Array.isArray(state)||state.version!==9||state.balanceVersion!==13||state.contentVersion!==14||
   !Number.isSafeInteger(state.level)||state.level<1||!['xp','gold','energy'].every(k=>Number.isFinite(state[k]))||
   !Array.isArray(state.stats)||state.stats.length!==5||!state.stats.every(Number.isFinite)||
-  !Array.isArray(state.eq)||state.eq.length!==6||!Array.isArray(state.bag)||
+  !Array.isArray(state.eq)||![6,GEAR_SLOTS].includes(state.eq.length)||!Array.isArray(state.bag)||
   !Array.isArray(state.d)||!Array.isArray(state.keys)||!Array.isArray(state.rooms)||state.rooms.length!==13)
   throw Error('Spielstand beschädigt oder nicht unterstützte Version. Gespeicherte Daten bleiben unverändert.');
- return state;
+ return kwMigrateEquipment(state);
 }
 function kwLoadCurrentState(raw){
  if(raw===null)return fresh();
