@@ -212,3 +212,20 @@ for(let lang=0;lang<3;lang++)for(let i=0;i<5;i++){
  if(!html.includes('statBasisSheet')||!html.includes('<strong>42</strong>')||!html.includes('<b>10</b>')||!html.includes('<b>+22</b>')||(html.match(/class="statBasisRow"/g)||[]).length!==4||!html.includes('statBasisEffect')||!html.includes('onclick="closeItem()"')||html.includes('Alle Attribute')||(html.includes('data-fate="1"')!==(i===4)))throw Error('Attribute tooltip '+i+' locale '+lang);
 }
 console.log('OK: five separate attribute tooltips in DE/EN/RU, correct breakdown and luck panel');
+
+ // Scrapyard production: the actual player and simulated NPC formulas must agree.
+ const hqProductionSource=read('src/engine/core/10-headquarters.js');
+ const simProductionSource=read('src/engine/core/13-virtual-players.js');
+ const hqProduction=runInNewContext(
+  'const s={level:70,hq:{lv:[20,20,20,20,0,0],last:0,stock:{},warehouse:[],job:null}};const hqState=()=>s.hq;const gmTimeFactor=()=>1;'+
+  hqProductionSource.slice(hqProductionSource.indexOf('function hqRates('),hqProductionSource.indexOf('function settleHQ('))+
+  simProductionSource.slice(simProductionSource.indexOf('function kwSimHQAccrue('),simProductionSource.indexOf('function kwSimJobs('))+
+  ';const rate=hqRates(0),npc={state:JSON.parse(JSON.stringify(s))};hqAccrue(3600000);kwSimHQAccrue(npc,3600000);const first=s.hq.stock.scrap;hqAccrue(24*3600000);kwSimHQAccrue(npc,24*3600000);({rate,first,stock:s.hq.stock,npc:npc.state.hq.stock,zero:hqRates(0,s,[0]).scrap,low:hqRates(0,s,[1]).scrap,high:hqRates(0,s,[40]).scrap})'
+ );
+ assert(Math.abs(hqProduction.rate.scrap-10)<.01);
+ assert(Math.abs(hqProduction.rate.bolts-.12*1.30*1.30*Math.sqrt(20))<1e-9);
+ assert.equal(hqProduction.first,hqProduction.rate.scrap);
+ assert.equal(hqProduction.stock.scrap,hqProduction.rate.scrap*12);
+ assert.equal(hqProduction.stock.scrap,hqProduction.npc.scrap);
+ assert.equal(hqProduction.zero,0);assert(hqProduction.low<hqProduction.rate.scrap&&hqProduction.high>hqProduction.rate.scrap);
+ console.log('OK scrapyard Lv20: '+hqProduction.rate.scrap.toFixed(2)+' scrap/h, same NPC rate, unchanged bolts and 12-hour storage cap');
