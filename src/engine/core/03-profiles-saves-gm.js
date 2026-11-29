@@ -27,7 +27,7 @@ function reloadProfile(){parent.kwSwitchProfile()}
 function gmAllowed(){return KW_DEV_BUILD&&activeProfile.role==='gm'}
 function gmState(){if(!gmAllowed())return null;return s.gm??={enabled:false,xp:10,cash:5,drop:3,travel:.1}}
 // Duration multipliers: 0 = instant, 1 = ordinary duration. No effect on player profiles.
-const GM_TIME_KEYS=['travel','garage','hq','fleet','salvage','fusion','shift','arena','energy','shop','production','combat','memory'];
+const GM_TIME_KEYS=['travel','garage','hq','fleet','salvage','fusion','shift','arena','vip','energy','shop','production','combat','memory'];
 function gmTimeFactor(k){let g=gmState();if(!g?.enabled||!GM_TIME_KEYS.includes(k))return 1;let n=Number(g[k]??1);return Number.isFinite(n)?clamp(n,0,1):1}
 function gmTime(k,ms){return Math.round(ms*gmTimeFactor(k))}
 function gmShopInterval(){return gmTimeFactor('shop')===0?Infinity:gmTime('shop',21600000)}
