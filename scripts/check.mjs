@@ -48,6 +48,7 @@ const runtimeIndex=JSON.parse(loaderSource.match(/const kwAssetPackIndex=(\{[^\n
 const runtimeVersions=JSON.parse(loaderSource.match(/const kwPackVersions=(\[[^\n]+\]);/)[1]);
 assert.deepEqual(runtimeIndex,actualAssetIndex,'Runtime asset index differs from packed assets');
 assert.deepEqual(runtimeVersions,actualPackVersions,'Runtime asset pack versions are stale');
+const directVersions=JSON.parse(loaderSource.match(/const kwDirectAssetVersions=(\{[^\n]+\});/)[1]);for(const [key,version] of Object.entries(directVersions)){assert(!assetKeys.has(key),'Direct-only asset duplicated in legacy pack: '+key);const bytes=readFileSync(resolve(root,'assets/raw/images/'+key));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,16),version,'Stale direct image: '+key);assetKeys.add(key)}
 for(const key of assetKeys)if(/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))assert(existsSync(resolve(root,'assets/raw/images/'+key)),'Missing direct image: '+key);
 const assetSandbox={window:{},document:{baseURI:'https://example.test/game/'},URL,KW_ASSETS:{},performance:{now:()=>0},setTimeout(){throw Error('Unexpected pack loading for direct image')}};
 runInNewContext(loaderSource+';this.direct=kwDirectAsset;this.resolveAsset=kwResolveAssets;this.placeholder=kwAssetPlaceholder;',assetSandbox);
