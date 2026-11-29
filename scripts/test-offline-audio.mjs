@@ -13,7 +13,7 @@ const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,S
 });
 new Script(await readFile(new URL('sw.js',root),'utf8')).runInContext(context);
 let install;handlers.install[0]({waitUntil(p){install=p}});await install;
-assert.equal(entries.size,50,'All audio files must be cached during installation');
+assert.equal(entries.size,78,'All audio files must be cached during installation');
 online=false;
 async function request(path,range){let result;const req=new Request(new URL(path,base),range?{headers:{Range:range}}:undefined);for(const handler of handlers.fetch)handler({request:req,respondWith(p){assert(!result,'Multiple fetch handlers responded');result=p},waitUntil(){}});return await result}
 const track='assets/audio/music/Kurwa Wars - Rise of the Underground.mp3';
@@ -21,6 +21,6 @@ const full=await request(track);assert.equal(full.status,200);const bytes=new Ui
 const partial=await request(track,'bytes=10-29');assert.equal(partial.status,206);assert.equal(partial.headers.get('content-range'),`bytes 10-29/${bytes.length}`);assert.deepEqual(new Uint8Array(await partial.arrayBuffer()),bytes.slice(10,30));
 const suffix=await request(track,'bytes=-8');assert.deepEqual(new Uint8Array(await suffix.arrayBuffer()),bytes.slice(-8));
 assert.equal((await request(track,`bytes=${bytes.length}-`)).status,416);
-assert.equal((await request('assets/audio/voice/shouts-v3/00.mp3')).status,200);
+assert.equal((await request('assets/audio/production/magic/magic-shield.ogg')).status,200);
 assert.equal((await request('assets/audio/sfx/click1.ogg')).status,200);
-console.log('OK: 50 offline audio files, full and partial requests, suffix and invalid range');
+console.log('OK: 78 offline audio files, full and partial requests, suffix and invalid range');

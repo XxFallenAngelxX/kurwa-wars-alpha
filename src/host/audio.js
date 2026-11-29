@@ -1,13 +1,13 @@
 const AudioGame = (()=>{
- const defaults={music:35,sfx:65,voice:55,muted:false,voiceMode:"cartoon"};let cfg={...defaults};
+ const defaults={music:0,sfx:65,voice:0,muted:false,voiceMode:"text"};let cfg={...defaults};
  try{let x=JSON.parse(localStorage.getItem('kwars_audio_v1')||'{}');for(let k of ['music','sfx','voice'])if(Number.isFinite(x[k]))cfg[k]=Math.max(0,Math.min(100,x[k]));cfg.muted=x.muted===true;cfg.voiceMode=x.voiceMode==="text"?"text":"cartoon"}catch(e){}
  let ctx=null,master=null,musicGain=null,fxGain=null,voiceGain=null,current=null,desired='garage',serial=0,voiceSerial=0,voiceSource=null,status='Tippe auf einen Button, um Audio zu aktivieren.';
  const cache=new Map();let talking=false,voiceTimer=null,subtitleTimer=null,activeKey=null;const lastLine={};
  function persist(){try{localStorage.setItem('kwars_audio_v1',JSON.stringify(cfg))}catch(e){}}
  function statusUI(){let el=document.getElementById('audioStatus');if(el)el.textContent=status;let b=document.getElementById('audioMute');if(b)b.textContent=cfg.muted?'Ton einschalten':'Alles stumm';}
  function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio nicht unterstützt');ctx=new AC();master=ctx.createGain();musicGain=ctx.createGain();fxGain=ctx.createGain();voiceGain=ctx.createGain();let lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=10;lim.ratio.value=6;for(let g of [musicGain,fxGain,voiceGain])g.connect(master);master.connect(lim);lim.connect(ctx.destination);apply();return true}catch(e){console.error('WebAudio init',e);ctx=null;status='Effekt-Engine: '+e.message;statusUI();return false}}
- function apply(){if(levelClip)levelClip.volume=cfg.muted?0:cfg.voice/100;if(media)media.volume=cfg.muted?0:cfg.music/100*.525*(talking?.52:1);if(!ctx)return;let t=ctx.currentTime;for(let [g,v] of [[master,cfg.muted?0:.9],[musicGain,cfg.music/100*.525*(talking?.52:1)],[fxGain,cfg.sfx/100*.7*(talking?.75:1)],[voiceGain,cfg.voice/100*.95]])g.gain.setTargetAtTime(v,t,.025);syncAmbient();}
- function unlock(){window.kwForgeAssets?.load().then(()=>forgeWarm());loadShoutManifest();try{speech?.getVoices?.()}catch(e){}sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.then(()=>{syncAmbient();warmMechanical();window.kwForgeAssets?.load().then(()=>forgeWarm())}).catch(e=>{console.warn('SFX resume',e)});}
+ function apply(){if(media)media.volume=cfg.muted?0:cfg.music/100*(desired==='fight'?.12:.23);if(!ctx)return;let t=ctx.currentTime;for(let [g,v] of [[master,cfg.muted?0:.9],[musicGain,cfg.music/100*(desired==='fight'?.12:.23)],[fxGain,cfg.sfx/100*.85],[voiceGain,cfg.voice/100*.95]])g.gain.setTargetAtTime(v,t,.025);syncAmbient();}
+ function unlock(){sync(true);if(!init())return;const r=ctx.state==='running'?Promise.resolve():ctx.resume();r.then(()=>{syncAmbient();warmMechanical();forgeWarm()}).catch(e=>{console.warn('SFX resume',e)});}
  function buffer(id){if(!cache.has(id)){let p=Promise.resolve().then(async()=>{await window.kwLoadHostAudio();let src=id.startsWith('m:')?(AUDIO_ASSETS.tracks[id.slice(2)]||AUDIO_ASSETS.tracks.garage):AUDIO_ASSETS.voices[id.slice(2)];let raw=atob(src.split(',')[1]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return ctx.decodeAudioData(bytes.buffer)}).catch(e=>{cache.delete(id);throw e});cache.set(id,p)}return cache.get(id)}
  const playlist=["Kurwa Wars - Rise of the Underground.mp3","Kurwa Wars - Unnamed song.mp3"];
  let media=null,mediaNode=null,trackIndex=0,pending=null;
@@ -16,12 +16,12 @@ const AudioGame = (()=>{
   if(document.hidden||cfg.muted||!cfg.music){stopMusic();return}
   if(!media){
    media=new Audio();media.preload='none';
-   media.volume=cfg.music/100*.525;
+   media.volume=cfg.music/100*(desired==='fight'?.12:.23);
    media.addEventListener('ended',()=>{trackIndex=(trackIndex+1)%playlist.length;media.src='./assets/audio/music/'+encodeURIComponent(playlist[trackIndex]);sync()});
    media.addEventListener('error',()=>{status='Musikfehler '+(media.error?.code||'unbekannt');statusUI()});
    media.src='./assets/audio/music/'+encodeURIComponent(playlist[trackIndex]);
   }
-  media.volume=cfg.music/100*.525*(talking?.52:1);if(!media.paused||pending)return;
+  media.volume=cfg.music/100*(desired==='fight'?.12:.23);if(!media.paused||pending)return;
   const attempt=media.play();pending=attempt;
   Promise.resolve(attempt).then(()=>{status='Musik: '+playlist[trackIndex].replace('.mp3','');statusUI()},()=>{status='Musik wartet auf Aktivierung.';statusUI()}).finally(()=>{if(pending===attempt)pending=null});
  }
@@ -43,22 +43,11 @@ const AudioGame = (()=>{
   phase:[.18,1700,.82,.90,1.15],revive:[.23,2000,.85,1.75,2.0]
  };
  // Curated physical recordings replace bright optional laser, bell and sparkle cues.
- const combatRecordings={
-  blunt:['impactPunch_medium_001','impactPunch_medium_003','impactSoft_heavy_001'],
-  heavyImpact:['impactPunch_heavy_001','impactPunch_heavy_003','impactPunch_heavy_004'],
-  metal:['impactMetal_heavy_001','impactMetal_heavy_003','impactPlate_heavy_002'],
-  projectile:['impactWood_heavy_001','impactWood_heavy_003','impactSoft_heavy_003'],
-  rubber:['impactSoft_medium_001','impactSoft_medium_003'],
-  swing:['impactSoft_medium_002'],arcane:['impactSoft_heavy_001','impactSoft_heavy_003'],
-  energy:['impactPunch_medium_001','impactSoft_heavy_003'],
-  counter:['impactPlate_heavy_002','impactPunch_heavy_002'],
-  double:['impactPunch_heavy_002','impactPunch_medium_003'],
-  glass:['impactWood_medium_001','impactWood_medium_003'],
-  stun:['impactSoft_heavy_001','impactPunch_heavy_003'],
-  lightning:['impactPunch_heavy_002','impactWood_heavy_003'],
-  cleanse:['impactSoft_medium_001'],bleed:['impactSoft_medium_002']
- };
- const combatPaths=k=>(combatRecordings[k]||[]).map(f=>'assets/audio/sfx/'+f+'.ogg');
+ const combatRecordings={"blunt":["impactPunch_medium_000","impactPunch_medium_001","impactPunch_medium_003","impactSoft_heavy_001"],"heavyImpact":["impactPunch_heavy_000","impactPunch_heavy_001","impactPunch_heavy_003","impactPunch_heavy_004"],"metal":["impactMetal_heavy_001","impactMetal_heavy_003","impactPlate_heavy_002"],"projectile":["impactTin_medium_001","impactTin_medium_003"],"rubber":["impactSoft_medium_001","impactSoft_medium_003"],"swing":["impactSoft_medium_002","impactSoft_medium_004"],"arcane":["production/magic/magic-spell-cast"],"energy":["production/sci/laserSmall_002"],"heal":["production/magic/healing-spell"],"regen":["production/magic/healing-spell"],"recoup":["production/magic/magic-shimmer-swell"],"leech":["production/magic/magic-vortex-swirl"],"holy":["production/magic/holy-light-spell"],"ward":["production/magic/magic-shield"],"ice":["production/magic/ice-spell-freeze"],"lightning":["production/sci/laserLarge_002"],"fire":["production/sci/explosionCrunch_000","production/sci/explosionCrunch_002"],"poison":["production/sci/slime_000","production/sci/slime_001"],"bleed":["impactSoft_medium_002"],"counter":["impactPlate_heavy_002","impactPunch_heavy_002"],"double":["impactPunch_heavy_002","impactPunch_medium_003"],"flush":["production/sci/slime_000"],"glass":["impactGlass_medium_001","impactGlass_medium_003"],"stun":["impactSoft_heavy_001","impactPunch_heavy_003"],"time":["production/magic/magic-vortex-swirl"],"silence":["production/magic/magic-vanish-disappear"],"cleanse":["production/magic/holy-light-spell"],"reactor":["production/sci/lowFrequency_explosion_000","production/sci/lowFrequency_explosion_001"],"curse":["production/magic/dark-magic-curse"],"phase":["production/sci/lowFrequency_explosion_001"],"revive":["production/magic/summoning-spell"]};
+ const eventRecordings={"fight":["impactMetal_heavy_000","impactMetal_heavy_002"],"shrineOpen":["impactMetal_medium_001"],"shrineReturn":["impactMetal_medium_003"],"shrineLocked":["impactTin_medium_001"],"shrineOffer":["production/sci/slime_001"],"shrineFlush":["production/sci/slime_000"],"shrineCollect":["drop_002"],"shrineMagic":["production/magic/magic-spell-cast"],"shrineEnchant":["production/magic/magic-shield"],"shrineEpic":["production/magic/summoning-spell"],"refill":["production/sci/slime_001"],"fusionStart":["production/magic/magic-vortex-swirl"],"fusionCollect":["production/magic/magic-shield"],"portalOpen":["production/magic/magic-portal-open"],"walk":["footstep_concrete_001","footstep_concrete_003","footstep_grass_002"],"engineScooter":["production/sci/engineCircular_000"],"engineMoped":["production/sci/engineCircular_002"],"engineLada":["production/sci/spaceEngineLow_000"],"engineBenz":["production/sci/spaceEngineLow_003"],"engineHeli":["production/sci/engineCircular_004"],"magicHum":["production/magic/magic-portal-hum"]};
+ const recordingPath=f=>'assets/audio/'+(f.startsWith('production/')?f:'sfx/'+f)+'.ogg';
+ const combatPaths=k=>(combatRecordings[k]||[]).map(recordingPath);
+ const recordedPaths=k=>(eventRecordings[k]||[]).map(recordingPath);
  const lastCue=new Map();let cueWindow=-10,cueCount=0,passiveAt=-10,magicAt=-10;
  function combatSample(key,delay,fast,scale=1){
   const p=combatMix[key];if(!p)return false;
@@ -75,14 +64,12 @@ const AudioGame = (()=>{
    return
   }
   const impact=sound==='metal'?'metal':sound==='projectile'?'projectile':sound==='rubber'?'rubber':crit||finisher?'heavyImpact':'blunt';
-  const played=combatSample(impact,delay,fast,crit||finisher?1.10:1);
-  // Use existing physical material samples while optional high-quality samples load.
-  if(!played)mechanicalSample(sound==='metal'?'metal':sound==='rubber'?'soft':'stone',delay,(crit||finisher)?.22:.13,fast?.98:.86);
+  combatSample(impact,delay,fast,crit||finisher?1.10:1);
  }
  // Original recordings only, with separate repeat control for passive and rare effects.
  function magicProfile(kind,element){
-  if(kind==='epic')return ({epicEcho:'time',epicReactor:'reactor',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse'})[element]||'arcane';
-  if(kind==='proc'||kind==='dot')return ({fire:'fire',poison:'poison',frost:'ice',lightning:'lightning',holy:'holy',shadow:'curse',arcane:'arcane',bleed:'bleed'})[element]||'arcane';
+  if(kind==='epic')return ({epicEcho:'time',epicReactor:'reactor',epicFate:'arcane',epicMirror:'glass',epicPhase:'phase',epicRewind:'time',epicSoul:'leech',epicDebt:'curse',epicEntropy:'cleanse',epicChain:'lightning',epicFreeze:'ice',epicStun:'stun',epicSlow:'time',epicSilence:'silence',epicCurse:'curse',epicPrayer:'holy',epicSanctuary:'heal',epicCleanse:'cleanse',wickRage:'heavyImpact',wickOverdrive:'heavyImpact',redArrival:'metal',dembeRescue:'ward',dembeLast:'ward',isaacStasis:'ice',headHunter:'heavyImpact',vipSignatureReflect:'counter',vipSignaturePredict:'ward',vipSignatureHeal:'heal',vipSignatureEcho:'reactor',vipSignatureStrike:'heavyImpact'})[element]||null;
+  if(kind==='proc'||kind==='dot')return ({fire:'fire',poison:'poison',frost:'ice',lightning:'lightning',holy:'holy',shadow:'curse',arcane:'arcane',bleed:'bleed',weaken:'curse',wound:'curse',fury:'heavyImpact'})[element]||null;
   return kind;
  }
  function combatCue({kind,element='',delay=0,fast=false}){
@@ -102,25 +89,25 @@ const AudioGame = (()=>{
  }
 
  // Recorded sample pools.
- const samplePools={"click":["click_002.ogg","click_004.ogg"],"nav":["impactWood_light_001.ogg","impactWood_light_003.ogg"],"toggle":["click_003.ogg","click_005.ogg"],"confirm":["impactWood_light_002.ogg","impactSoft_medium_001.ogg"],"cancel":["impactSoft_medium_002.ogg"],"open":["impactWood_medium_001.ogg","impactWood_medium_003.ogg"],"close":["impactWood_light_002.ogg","impactWood_light_004.ogg"],"drop":["drop_001.ogg","drop_003.ogg"],"hit":["impactPunch_medium_001.ogg","impactPunch_medium_003.ogg"],"enemyHit":["impactSoft_heavy_001.ogg","impactSoft_heavy_003.ogg"],"crit":["impactPunch_heavy_001.ogg","impactPunch_heavy_003.ogg"],"equip":["impactMetal_heavy_001.ogg","impactMetal_heavy_003.ogg"],"build":["impactWood_heavy_001.ogg","impactWood_heavy_003.ogg"],"key":["impactWood_medium_002.ogg"],"counter":["impactGeneric_light_001.ogg","impactGeneric_light_003.ogg"],"cash":["impactWood_light_003.ogg"],"lose":["impactSoft_heavy_002.ogg","impactSoft_heavy_004.ogg"],"win":["impactWood_heavy_002.ogg"],"loot3":["impactWood_medium_002.ogg"],"loot4":["impactWood_heavy_001.ogg"],"loot5":["impactWood_heavy_003.ogg"],"gem":["impactWood_light_004.ogg"]};
+ const samplePools={"click":["impactWood_light_000.ogg","impactWood_light_004.ogg"],"nav":["impactWood_light_001.ogg","impactWood_light_003.ogg"],"toggle":["impactSoft_medium_000.ogg","impactSoft_medium_004.ogg"],"confirm":["impactWood_light_002.ogg","impactSoft_medium_001.ogg"],"cancel":["impactSoft_medium_002.ogg"],"open":["impactWood_medium_001.ogg","impactWood_medium_003.ogg"],"close":["impactWood_light_002.ogg","impactWood_light_004.ogg"],"drop":["drop_001.ogg","drop_003.ogg"],"hit":["impactPunch_medium_001.ogg","impactPunch_medium_003.ogg"],"enemyHit":["impactSoft_heavy_001.ogg","impactSoft_heavy_003.ogg"],"crit":["impactPunch_heavy_001.ogg","impactPunch_heavy_003.ogg"],"equip":["impactMetal_heavy_001.ogg","impactMetal_heavy_003.ogg"],"build":["impactWood_heavy_001.ogg","impactWood_heavy_003.ogg"],"key":["impactWood_medium_002.ogg"],"counter":["impactGeneric_light_001.ogg","impactGeneric_light_003.ogg"],"cash":["impactWood_light_003.ogg"],"lose":["impactSoft_heavy_002.ogg","impactSoft_heavy_004.ogg"],"win":["impactWood_heavy_002.ogg"],"loot3":["impactWood_medium_002.ogg"],"loot4":["impactWood_heavy_001.ogg"],"loot5":["impactWood_heavy_003.ogg"],"gem":["impactWood_light_004.ogg"]};
  const sampleCache=new Map(),lastSample=new Map(),lastFx=new Map();let activeSamples=0;
  function sampleBuffer(file){if(!sampleCache.has(file)){const p=fetch('./assets/audio/sfx/'+encodeURIComponent(file)).then(r=>{if(!r.ok)throw Error('SFX '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(e=>{sampleCache.delete(file);throw e});sampleCache.set(file,p)}return sampleCache.get(file)}
- function sampleFx(k){if(['heal','counter','hit','enemyHit','crit'].includes(k))return true;const pool=samplePools[k];if(!pool?.length)return false;const now=performance.now();if(now-(lastFx.get(k)||-1000)<(k==='lose'||k==='win'?700:100)||activeSamples>=6)return true;lastFx.set(k,now);const options=pool.filter(f=>f!==lastSample.get(k));const file=(options.length?options:pool)[Math.floor(Math.random()*(options.length||pool.length))];lastSample.set(k,file);activeSamples++;sampleBuffer(file).then(buf=>{if(!enabled('sfx')||performance.now()-now>400){activeSamples--;return}const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buf;src.playbackRate.value=.96+Math.random()*.08;g.gain.value=['click','nav','toggle','confirm','cancel','cash','key','open','close'].includes(k)?.10:k==='lose'?.15:k==='win'?.18:.20;const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=['click','nav','toggle','confirm','cancel'].includes(k)?3200:8000;src.connect(filter);filter.connect(g);g.connect(fxGain);src.onended=()=>{activeSamples--;src.disconnect();filter.disconnect();g.disconnect()};src.start()}).catch(()=>{activeSamples--;/* A missing sample is silent, never synthesized. */});return true}
+ function sampleFx(k){if(['heal','counter','hit','enemyHit','crit'].includes(k))return true;const pool=samplePools[k];if(!pool?.length)return false;const now=performance.now();if(now-(lastFx.get(k)||-1000)<(k==='lose'||k==='win'?700:100)||activeSamples>=6)return true;lastFx.set(k,now);const options=pool.filter(f=>f!==lastSample.get(k));const file=(options.length?options:pool)[Math.floor(Math.random()*(options.length||pool.length))];lastSample.set(k,file);activeSamples++;sampleBuffer(file).then(buf=>{if(!enabled('sfx')||performance.now()-now>400){activeSamples--;return}const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buf;src.playbackRate.value=.78+Math.random()*.10;g.gain.value=['click','nav','toggle','confirm','cancel','cash','key','open','close'].includes(k)?.065:k==='lose'?.12:k==='win'?.15:.16;const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=['click','nav','toggle','confirm','cancel','open','close'].includes(k)?1100:1800;src.connect(filter);filter.connect(g);g.connect(fxGain);src.onended=()=>{activeSamples--;src.disconnect();filter.disconnect();g.disconnect()};src.start()}).catch(()=>{activeSamples--;/* A missing sample is silent, never synthesized. */});return true}
  function shrineSound(k){
   const key={shrineOpen:'open',shrineReturn:'close',shrineLocked:'cancel',shrineOffer:'drop',shrineFlush:'flush',shrineCollect:'drop',shrineMagic:'shrineMagic',shrineEnchant:'shrineEnchant',shrineEpic:'shrineEpic'}[k];if(!key)return false;
-  if(!forgePlay(k,0,.25,{duration:1.4,cutoff:2800,rate:.93})&&!forgePlay(key,0,.20,{duration:1.2,cutoff:2800,rate:.93}))sampleFx(key);
+  forgePlay(k,0,.18,{duration:.85,cutoff:1550,rate:.82,dark:true});
   return true;
  }
  const forgeDecoded=new Map(),forgePending=new Map(),forgeLast=new Map(),forgeFailed=new Map(),forgeTimes=new Map();let forgeActive=0,forgeWarmJob=null;
  function forgeDecode(path){
   if(forgePending.has(path))return forgePending.get(path);if(!ctx||forgeDecoded.has(path)||forgePending.size>=8||Date.now()-(forgeFailed.get(path)||0)<30000)return Promise.resolve();
-  const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=96)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>forgeFailed.set(path,Date.now())).finally(()=>forgePending.delete(path));forgePending.set(path,job);return job;
+  const job=fetch('./'+path).then(r=>{if(!r.ok)throw Error('Optional sound '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(forgeDecoded.size>=128)forgeDecoded.delete(forgeDecoded.keys().next().value);forgeDecoded.set(path,b)}).catch(()=>forgeFailed.set(path,Date.now())).finally(()=>forgePending.delete(path));forgePending.set(path,job);return job;
  }
- function forgeWarm(){if(!ctx||forgeWarmJob)return forgeWarmJob;const keys=['blunt','heavyImpact','metal','rubber','projectile','counter','stun','glass','double','bleed','arcane','heal','regen','ice','lightning','fire','ward','revive','curse','leech','holy','phase','time','cleanse','silence','recoup','poison','reactor','energy','flush','shrineMagic','shrineEnchant','shrineEpic','fusionStart','fusionCollect','portalOpen','portalClose','engineScooter','engineMoped','engineLada','engineBenz','engineHeli','walk','scooterRattle','magicHum','loot3','loot4','loot5','gem','refill','shrineFlush','shrineBubbles','win','lose','fight','cash','key','badge','level','expeditionStart'];const paths=[...new Set(keys.flatMap(k=>(combatPaths(k).length?combatPaths(k):(window.kwForgeAssets?.audioFiles(k)||[])).slice(0,3)))];let index=0;forgeWarmJob=Promise.all(Array.from({length:2},async()=>{while(index<paths.length){await forgeDecode(paths[index++]);await new Promise(resolve=>setTimeout(resolve,0))}})).finally(()=>{forgeWarmJob=null;syncAmbient()});return forgeWarmJob}
+ function forgeWarm(){if(!ctx||forgeWarmJob)return forgeWarmJob;const paths=[...new Set([...Object.keys(combatRecordings).flatMap(combatPaths),...Object.keys(eventRecordings).flatMap(recordedPaths)])];let index=0;forgeWarmJob=Promise.all(Array.from({length:2},async()=>{while(index<paths.length){await forgeDecode(paths[index++]);await new Promise(resolve=>setTimeout(resolve,0))}})).finally(()=>{forgeWarmJob=null;syncAmbient()});return forgeWarmJob}
  function forgePlay(key,delay=0,volume=.22,options={}){
   if(!enabled('sfx')||forgeActive>=8)return false;
-  const paths=options.paths?.length?options.paths:(window.kwForgeAssets?.audioFiles(key)||[]);if(!paths.length)return false;
-  const allReady=paths.filter(p=>forgeDecoded.has(p)),preferred=allReady.filter(p=>p.startsWith('assets/audio/production/')),extended=allReady.filter(p=>p.startsWith('assets/audio/extended/')),ready=preferred.length?preferred:extended.length?extended:allReady,choices=ready.filter(p=>p!==forgeLast.get(key));
+  const paths=options.paths??recordedPaths(key);if(!paths.length)return false;
+  const ready=paths.filter(p=>forgeDecoded.has(p)),choices=ready.filter(p=>p!==forgeLast.get(key));
   const pool=choices.length?choices:ready;const next=paths.find(p=>!forgeDecoded.has(p)&&!forgePending.has(p));if(next&&forgePending.size<8)forgeDecode(next);
   if(!pool.length)return false;
   const now=ctx.currentTime+Math.max(0,delay),last=forgeTimes.get(key)??-10;if(Math.abs(now-last)<.045)return true;forgeTimes.set(key,now);
@@ -138,7 +125,7 @@ const AudioGame = (()=>{
  function syncVehicleAmbient(){syncRecordedAmbient(ambientProfiles[desired]);}
  function syncRecordedAmbient(key){
   if(ambientVoice?.id===desired)return;stopAmbient();if(!key)return;
-  const paths=window.kwForgeAssets?.audioFiles(key)||[],path=paths.find(p=>forgeDecoded.has(p));
+  const paths=recordedPaths(key),path=paths.find(p=>forgeDecoded.has(p));
   if(!path){if(paths[0]){const scene=desired;forgeDecode(paths[0]).then(()=>{if(scene===desired&&forgeDecoded.has(paths[0]))syncAmbient()})}return}
   const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),mix=ctx.createGain(),t=ctx.currentTime;
   const i=vehicleKeys.indexOf(key),[rate,cutoff]=i>=0?vehicleTuning[i]:[.94,1600];
@@ -165,12 +152,7 @@ const AudioGame = (()=>{
   const d=Math.min(.44,src.buffer.duration/src.playbackRate.value);g.gain.setValueAtTime(volume,t);g.gain.setValueAtTime(volume,t+Math.max(0,d-.065));g.gain.linearRampToValueAtTime(0,t+d);
   src.connect(filter);filter.connect(g);g.connect(fxGain);mechanicalActive++;src.onended=()=>{mechanicalActive--;src.disconnect();filter.disconnect();g.disconnect()};src.start(t);src.stop(t+d+.005);return true;
  }
- function hammer(kind,at=0,strength=1){
-  if(!mechanicalSample(kind,at,.37*strength)){
-   const key={metal:'metal',wood:'build',stone:'mining',latch:'equip',soft:'blunt'}[kind];
-   forgePlay(key||'blunt',at,.23*strength,{duration:.40,cutoff:1800,rate:.87});
-  }
- }
+ function hammer(kind,at=0,strength=1){mechanicalSample(kind,at,.30*strength)}
  function mechanicalSound(k){
   if(!['upgrade','training','build','constructionDone','productionStart','productionCollect','buildingOpen','refill','snackRefill','mining','scrapSearch'].includes(k))return false;
   if(!enabled('sfx'))return true;
@@ -184,13 +166,13 @@ const AudioGame = (()=>{
    case'buildingOpen':hammer('latch',0,.64);hammer('metal',.20,.46);break;
    case'mining':hammer('stone',0,.9);hammer('stone',.19,.65);break;
    case'scrapSearch':hammer('latch',0,.64);hammer('metal',.17,.58);break;
-   case'refill':case'snackRefill':if(!forgePlay('refill',0,.23,{duration:.8,cutoff:2600,rate:.95}))hammer('latch',0,.45);break;
+   case'refill':case'snackRefill':forgePlay('refill',0,.16,{duration:.55,cutoff:1450,rate:.82,dark:true});break;
   }return true;
  }
  function interactionSound(k){
   if(mechanicalSound(k))return true;
   const key={fusionStart:'fusionStart',fusionCollect:'fusionCollect',expeditionStart:'portalOpen'}[k];if(!key)return false;
-  forgePlay(key,0,.24,{duration:1.6,cutoff:3000,rate:.94});return true;
+  forgePlay(key,0,.17,{duration:.85,cutoff:1500,rate:.82,dark:true});return true;
  }
 
  // Everyday UI feedback is deliberately dry and low-pitched, separate from magical rewards.
@@ -235,48 +217,30 @@ const AudioGame = (()=>{
   if(k==='fleetEnter'){hammer('latch',0,.44);return true}
   const i=Number(m[2]),phase=m[1],[rate,cutoff]=vehicleTuning[i];
   if(phase==='rideUpgrade'||phase==='rideDone'){hammer(i===0?'latch':'metal',0,.74);hammer(i===4?'latch':'metal',.19,.81);if(phase==='rideDone')hammer('latch',.37,.45);return true}
-  const played=forgePlay(vehicleKeys[i],0,phase==='travelRide'?.23:.25,{duration:phase==='ridePreview'?.65:1.35,cutoff,rate});
-  if(!played&&i===0)forgePlay('scooterRattle',0,.20,{duration:.3,cutoff:1100,rate:.8});return true;
+  forgePlay(vehicleKeys[i],0,phase==='travelRide'?.18:.20,{duration:phase==='ridePreview'?.65:1.05,cutoff,rate});return true;
  }
  function fx(k){
   if(!enabled('sfx'))return;
+  if(k==='fight'){forgePlay('fight',0,.24,{duration:.32,cutoff:1150,rate:.76,dark:true});return;}
   if(k==='win'){victorySound();return;}if(['lose','loot3','loot4','loot5','gem','level'].includes(k)){sampleFx(k==='level'?'confirm':k);return;}
-  if(hqSound(k))return;if(mechanicalSound(k))return;if(tactileSound(k))return;if(vehicleSound(k))return;
+  if(hqSound(k)||mechanicalSound(k)||tactileSound(k)||vehicleSound(k))return;
   if(k==='heal'||k==='counter'){combatCue({kind:k});return}
   if(['hit','enemyHit','crit'].includes(k)){combatSample(k==='crit'?'heavyImpact':'blunt',0,false);return}
-  if(interactionSound(k))return;
-  if(shrineSound(k))return;
-  if(forgePlay(k,0,.24,{duration:1.65,cutoff:3200,rate:.96}))return;
-  const key={fight:'open',lose:'cancel',level:'confirm',travel:'nav',shrine:'open',loot3:'key',loot4:'key',loot5:'key',gem:'key'}[k]||k;
-  sampleFx(key);
+  if(interactionSound(k)||shrineSound(k))return;
+  // Unknown events deliberately remain silent; no generic sample or alias fallback.
  }
  function victorySound(){sampleFx('win')}
 
  function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;}}
- function stopVoice(){voiceSerial++;if(levelClip){levelClip.onended=null;levelClip.onerror=null;levelClip.pause();levelClip=null;}if(levelSpeech){levelSpeech.onend=null;levelSpeech.onerror=null;levelSpeech=null;try{speech?.cancel()}catch(e){}}clearTimeout(voiceTimer);clearTimeout(subtitleTimer);if(voiceSource){let old=voiceSource;voiceSource=null;try{old.onended=null;old.stop()}catch(e){}}activeKey=null;talking=false;subtitle(null);apply()}
+ function stopVoice(){voiceSerial++;clearTimeout(voiceTimer);clearTimeout(subtitleTimer);activeKey=null;talking=false;subtitle(null);apply()}
  function voiceMode(mode){cfg.voiceMode=mode==='text'?'text':'cartoon';persist();stopVoice();}
  let textTimer=null;
  function npcText(k){if(activeKey==='level')return;let count=NPC_GROUPS[k];if(!count||document.hidden)return;let i=Math.floor(Math.random()*count);if(i===lastLine[k])i=(i+1)%count;lastLine[k]=i;let line=NPC_LINES[k+i];clearTimeout(textTimer);subtitle(line);textTimer=setTimeout(()=>subtitle(null),Math.min(6500,Math.max(2500,1000+line.text.length*45)));}
- const levelLines=[["Опа! Новый уровень! Даже Лада завелась с первого раза.","Opa! Neues Level! Sogar der Lada ist beim ersten Versuch angesprungen."],["Опа! Плюс уровень! Бабушка, прячь компот!","Opa! Ein Level mehr! Babuschka, versteck das Kompott!"],["Опа, брат! Теперь ты официально профессор гаражных наук.","Opa, Bruder! Jetzt bist du offiziell Professor der Garagenwissenschaften."],["Опа! Уровень вырос, а зарплата опять заблудилась.","Opa! Das Level steigt, das Gehalt hat sich wieder verlaufen."],["Опа! Новый уровень! Борщ сам себя не сварит.","Opa! Neues Level! Der Borschtsch kocht sich nicht von allein."],["Опа, красавчик! Даже кот требует автограф.","Opa, du Legende! Sogar die Katze will ein Autogramm."],["Опа! Плюс уровень! Чайник в шоке, холодильник аплодирует.","Opa! Ein Level mehr! Der Wasserkocher ist geschockt, der Kühlschrank applaudiert."],["Опа! Новый уровень! Ковёр на стене тобой гордится.","Opa! Neues Level! Der Teppich an der Wand ist stolz auf dich."],["Опа, братан! Космос подождёт, сначала починим табуретку.","Opa, Bruder! Der Weltraum kann warten, erst reparieren wir den Hocker."],["Опа! Новый уровень! Голуби во дворе уже в курсе.","Opa! Neues Level! Die Tauben im Hinterhof wissen schon Bescheid."],["Опа! Прокачался! Теперь даже домофон говорит с уважением.","Opa! Aufgestiegen! Jetzt spricht sogar die Gegensprechanlage respektvoll mit dir."],["Опа! Новый уровень! Дед достал праздничные тапочки.","Opa! Neues Level! Opa hat die Festtagslatschen ausgepackt."],["Опа, брат! Ещё чуть-чуть, и тебя пустят к главному самовару.","Opa, Bruder! Noch ein bisschen und du darfst an den großen Samowar."],["Опа! Плюс уровень! Три банки огурцов в твою честь.","Opa! Ein Level mehr! Drei Gläser Gurken zu deinen Ehren."],["Опа! Новый уровень! Даже лифт сегодня работает.","Opa! Neues Level! Heute funktioniert sogar der Aufzug."],["Опа! Вот это поворот! Уровень новый, носки старые.","Opa! Was für eine Wendung! Neues Level, alte Socken."],["Опа! Новый уровень! Гаражный совет одобряет.","Opa! Neues Level! Der Garagenrat hat zugestimmt."],["Опа, брат! Теперь ты начальник по чрезвычайным пельменям.","Opa, Bruder! Jetzt bist du Chef für Pelmeni-Notfälle."],["Опа! Новый уровень! Магнит на холодильнике повысили в звании.","Opa! Neues Level! Der Kühlschrankmagnet wurde befördert."],["Опа! Плюс уровень! Вселенная держится на изоленте.","Opa! Ein Level mehr! Das Universum hält mit Isolierband zusammen."]];
- const levelShouts=["Опа!","О-па!","Чики-брики!","Опа! Чики-брики!","Чики-брики, брат!","Хопа!","Красавчик!","Заебись!","Чётко!","Охуенно!","Кайф!","Ништяк!","Во, братан!","От души!"];
- let levelBag=[],lastLevel=-1,levelSpeech=null,levelClip=null,voiceManifest=null,lastShout=-1;
- function loadShoutManifest(){if(!voiceManifest)voiceManifest=fetch('./assets/audio/voice/shouts-v3/manifest.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('manifest');return r.json()}).catch(()=>{voiceManifest=null;return null});return voiceManifest;}
- const speech=window.speechSynthesis;
- function russianVoice(){const voices=speech?.getVoices?.()||[];return voices.filter(v=>/^ru(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a))[0]}
- function voiceScore(v){return (v.localService?5:0)+(/dmitry|dmitri|pavel|male|максим|дмитрий|павел|maxim/i.test(v.name)&&!/female/i.test(v.name)?10:0)+(/natural|neural|enhanced/i.test(v.name)?4:0)}
- function nextLevelLine(){if(!levelBag.length){levelBag=levelLines.map((_,i)=>i);for(let i=levelBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[levelBag[i],levelBag[j]]=[levelBag[j],levelBag[i]]}if(levelBag[levelBag.length-1]===lastLevel){[levelBag[0],levelBag[levelBag.length-1]]=[levelBag[levelBag.length-1],levelBag[0]]}}lastLevel=levelBag.pop();return levelLines[lastLevel]}
- async function levelVoice(){if(document.hidden)return;stopVoice();clearTimeout(textTimer);const [ru,de]=nextLevelLine();const seq=voiceSerial;activeKey='level';subtitle({speaker:'Гараж FM',text:document.documentElement.lang==='de'?de:ru});const duration=Math.max(4000,ru.length*75);const finish=()=>{if(seq!==voiceSerial)return;talking=false;levelSpeech=null;levelClip=null;apply();clearTimeout(voiceTimer)};subtitleTimer=setTimeout(()=>{if(seq===voiceSerial){subtitle(null);if(!levelSpeech)activeKey=null}},duration+1500);
- if(cfg.voiceMode==='text'||cfg.muted||!cfg.voice)return;
- const choices=levelShouts.map((_,i)=>i).filter(i=>i!==lastShout);const index=choices[Math.floor(Math.random()*choices.length)];lastShout=index;const shout=levelShouts[index];
- try{const manifest=await loadShoutManifest();if(seq!==voiceSerial)return;if(manifest?.lines?.[index]===shout){const clip=new Audio('./assets/audio/voice/shouts-v3/'+String(index).padStart(2,'0')+'.mp3');levelClip=clip;clip.volume=cfg.voice/100;clip.onended=finish;await clip.play();if(seq!==voiceSerial){clip.pause();return}talking=true;apply();clip.onerror=finish;voiceTimer=setTimeout(()=>{clip.pause();finish()},3500);return}}catch(e){if(seq!==voiceSerial)return;if(levelClip){levelClip.pause();levelClip=null;}}
- const v=russianVoice();if(!speech||!window.SpeechSynthesisUtterance||!v){console.warn('Level-up: no Russian speech voice available');return}
- try{const u=new SpeechSynthesisUtterance(shout);levelSpeech=u;u.voice=v;u.lang=v.lang;u.rate=/чики-брики/i.test(shout)?1.3:1.12;u.pitch=.94;u.volume=cfg.voice/100;u.onstart=()=>{if(seq===voiceSerial){talking=true;apply()}};u.onend=finish;u.onerror=finish;voiceTimer=setTimeout(()=>{if(seq===voiceSerial){speech.cancel();finish()}},3500);speech.speak(u)}catch(e){finish();console.warn('Level-up speech',e)}
- }
- function voice(k){if(k==='level'){levelVoice();return}if(NPC_GROUPS[k])npcText(k);}
+ function voice(k){if(NPC_GROUPS[k])npcText(k);}
 
  function set(k,v){if(!['music','sfx','voice'].includes(k))return;cfg[k]=Math.max(0,Math.min(100,Number(v)||0));persist();if(k==='voice'&&cfg.voice===0)stopVoice();apply();if(k==='music'){if(cfg.music===0){stopMusic();pending=null}else sync()}let out=document.getElementById('audioVal_'+k);if(out)out.textContent=cfg[k]+' %';}
  function toggle(){cfg.muted=!cfg.muted;persist();apply();if(cfg.muted){stopMusic();pending=null;stopVoice()}else unlock();statusUI()}
- document.addEventListener('click',e=>{let b=e.target.closest?.('button');if(!b||b.disabled)return;unlock();if(!b.closest('.audioPage')&&!b.closest('#nav')&&!b.closest('[data-control]'))fx(b.matches('.slot,.kwLootCard')?'select':b.matches('[aria-pressed],[role=switch]')?'toggle':b.matches('[type=submit]')?'confirm':'click');},true);
+ document.addEventListener('click',e=>{let b=e.target.closest?.('button');if(!b||b.disabled)return;unlock();if(!b.closest('.audioPage')&&!b.closest('#nav')&&!b.closest('[data-control]')){if(b.matches('.slot,.kwLootCard'))fx('select');else if(b.matches('[aria-pressed],[role=switch]'))fx('toggle');else if(b.matches('[type=submit]'))fx('confirm');}},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();pending=null;stopVoice();stopAmbient()}else{sync();syncAmbient()}});
  return {cfg,unlock,scene,fx,combatAttack,combatCue,magicProfile,voice,voiceMode,set,toggle,clearNpc:()=>{if(activeKey==='level')return;clearTimeout(textTimer);const el=document.getElementById("npcSubtitle");if(el)el.hidden=true;},status:()=>status,debug:()=>({state:ctx?.state,track:media?playlist[trackIndex]:null,desired,ambient:ambientVoice?.id||null,decoded:cache.size,sampleOnly:true,decodedSfx:forgeDecoded.size+mechanicalBuffers.size})};
 })();
