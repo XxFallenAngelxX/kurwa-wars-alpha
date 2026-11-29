@@ -203,3 +203,6 @@ main.gmScreen>*{flex:0 0 auto;min-height:auto}
  #app #screen:has(>.fleetCard)>.fleetSelect,
  #app #screen:has(>.fleetCard)>.fleetButtons>button { height:30px; min-height:30px; font-size:11px; }
 }
+
+/* Dembe companion: compact second portrait, independent from Red's main hit animation. */
+.kwRedCompanion{position:absolute;z-index:5;right:2px;top:10%;width:clamp(38px,34%,94px);border:1px solid #e1bf72;border-radius:7px;background:#191921;box-shadow:0 0 10px #cbb37180;pointer-events:none;overflow:visible}.kwRedCompanion img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px 6px 0 0}.kwRedCompanion>span{display:block;padding:2px;font-size:clamp(8px,1.6vw,11px);color:#f9df9e;white-space:nowrap;background:#171520}.kwRedCompanionSpeech{position:absolute;right:0;bottom:100%;max-width:135px;width:max-content;padding:4px 6px;border-radius:5px;border:1px solid #b6a26b;background:#181722ef;color:#f9e9bd;font-size:10px;line-height:1.2;overflow-wrap:anywhere;white-space:normal}.kwRedCompanionPulse{box-shadow:0 0 16px #ffe095,0 0 3px 2px #f4d17a;animation:kwRedGuardPulse .45s ease-out}@keyframes kwRedGuardPulse{from{transform:scale(1.08);filter:brightness(1.4)}to{transform:scale(1);filter:brightness(1)}}@media(prefers-reduced-motion:reduce){.kwRedCompanionPulse{animation:none}}

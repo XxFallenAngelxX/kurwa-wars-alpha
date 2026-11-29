@@ -352,13 +352,14 @@ function kwSimPveTurn(b,random=Math.random){
    let crit=random()<(actor.crit||0),rage=1+Math.min(4,Math.floor((b.turn-1)/2)*.045),armor=f.def*(b.phase===1?1.35:1);
    let attack=player?p.atk*(e.fury?1.12:1):f.atk*(b.phase===2?1.25:1)*(e.weaken?.85:1);
    let damage=Math.min(b[otherKey],kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(attack,fx)*kwPveFoeAttackFactor(b,player),kwReviveArmor(player?armor:p.def,target,b.turn),b.o.l,.85+random()*.3,crit,rage,actor.shrineCritical?.35:0),target,player?f:p));
-   damage=kwPveFoeSurvival(b,player,epic('guard',damage,crit),target);if(!player&&p.shrineSurvival&&!p.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.h){damage=Math.max(0,b.h-1);target.shrineSurvivalUsed=true}
+   damage=kwPveFoeSurvival(b,player,kwRedGuard(b,player,epic('guard',damage,crit)),target);if(!player&&p.shrineSurvival&&!p.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.h){damage=Math.max(0,b.h-1);target.shrineSurvivalUsed=true}
    b[otherKey]-=damage;epic('hit',damage,crit);revive(!player);dec(player?'fury':'weaken');kwPveFoeDecay(b,player);
    if(player&&damage>0){heal(damage*(p.pctLeech||0));if(b.e>0){if(random()<(p.pctBleed||0)){effect('bleed',2);b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))effect('weaken',2)}if(crit&&random()<(p.pctFury||0))effect('fury',2)}
    else if(!player&&b.h>0&&damage>0){heal(damage*(p.pctRecoup||0));if(b.e>0&&random()<(p.pctCounter||0)){let n=Math.min(b.e,Math.max(1,Math.round(p.atk*.5*(1-reduction(armor,b.o.l)))));b.e-=n;heal(n*(p.pctLeech||0))}}
    kwPveFoePassives(b,player,damage,crit,b.fx[1],random);
    if(b.h>0&&b.e>0){let a=p.myth47||[];if(player&&b.turn%6===5&&a[0])b.e-=Math.min(b.e,Math.round(damage*.18*a[0]));if(!player&&b.turn%6===0){if(a[1])heal(p.hp*.02*a[1]);if(a[2]&&b.e>0)b.e-=Math.min(b.e,Math.round(p.atk*.25*a[2]*(1-reduction(armor,b.o.l))))}}
    if(b[hpKey]>0&&damage>0&&!fx.epicSilence?.turns){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],proc.extra);if(player)heal(proc.heal);else kwPveFoeHeal(b,proc.heal,fx);if(actor.shrineDouble&&random()<.20)b[otherKey]-=Math.min(b[otherKey],Math.max(1,Math.round(damage*.70)));b[otherKey]-=Math.min(b[otherKey],kwShrineStrike(actor,damage,fx))}
+   if(player)kwRedCounter(b);
   }
  }
  revive(true);revive(false);kwControlEnd(fx);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);
@@ -366,7 +367,7 @@ function kwSimPveTurn(b,random=Math.random){
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
- let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
+ let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.redGuard||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
  while(b.turn<400&&!kwSimPveTurn(b)){}
  return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a};
 }
