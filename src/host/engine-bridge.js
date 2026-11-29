@@ -25,8 +25,16 @@ async function kwStartEngine(){
  window.kwBoot?.stage('Spielkern initialisieren …',92);
  await new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src='./generated/engine-template.js';
-  script.onload=()=>{if(typeof window.__save48==='function'&&document.querySelector('#mount #screen')?.children.length)resolve();else reject(Error('Startsequenz unvollständig'))};
-  script.onerror=()=>reject(Error('Spielkern konnte nicht geladen werden'));document.head.append(script);
+  let firstError='';
+  function capture(e){if(e.message&&!firstError)firstError=e.message}
+  window.addEventListener('error',capture);
+  function finish(error){window.removeEventListener('error',capture);error?reject(Error(error)):resolve()}
+  script.onload=()=>{
+   if(firstError)return finish(firstError);
+   if(window.kwEngineBootComplete===true&&typeof window.__save48==='function'&&document.querySelector('#mount #screen')?.children.length)return finish();
+   finish('Spielkern-Datei ist nicht zur aktuellen Oberfläche kompatibel. Bitte erneut versuchen.');
+  };
+  script.onerror=()=>finish('Spielkern konnte nicht geladen werden');document.head.append(script);
  });
  kwTrace('engine.ready',{durationMs:Math.round(performance.now()-started)});
 }

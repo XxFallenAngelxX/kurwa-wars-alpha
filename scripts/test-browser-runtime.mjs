@@ -35,6 +35,20 @@ try{
  assert.equal(await page.locator('.hero').count(),1);
  assert.deepEqual(errors,[]);
  await context.setOffline(false);
+ // Simulate an installed release contaminated by the previous iframe-era engine.
+ await page.evaluate(async()=>{
+  const name=(await caches.keys()).find(k=>k.startsWith('kwars-offline-shell-v2-'));
+  const cache=await caches.open(name);
+  await cache.put(new URL('./generated/engine-template.js',location.href).href,new Response('const KW_TEMPLATE="old iframe engine";',{headers:{'Content-Type':'text/javascript'}}));
+ });
+ await page.reload({waitUntil:'domcontentloaded'});await ready();
+ assert.equal(await page.evaluate(()=>activeProfile.id),saved.id);
+ assert.equal(await page.evaluate(()=>s.level),saved.level);
+ assert.equal(await page.evaluate(()=>window.kwEngineBootComplete),true);
+ await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await ready();
+ assert.equal(await page.evaluate(()=>activeProfile.id),saved.id);
+ console.log('OK real browser: stale engine cache repaired, existing profile retained, subsequent offline start');
+ await context.setOffline(false);
  await page.goto('http://127.0.0.1:8080/gm.html');await ready();
  await page.evaluate(()=>go('Garage'));
  await page.locator('.kw55EditToggle').click();

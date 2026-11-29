@@ -33,7 +33,7 @@ export function generated(){
  const source="// GENERATED: npm run build; direct browser engine.\n'use strict';\n"+
   "document.getElementById('gameStyles').textContent="+JSON.stringify(styles)+";\n"+
   "document.getElementById('mount').innerHTML="+JSON.stringify(markup)+";\n"+
-  code.replace(/\bAudioGame\b/g,'kwEngineAudioGame').replace(/\bparent\./g,'window.')+"\n";
+  code.replace(/\bAudioGame\b/g,'kwEngineAudioGame').replace(/\bparent\./g,'window.')+"\nwindow.kwEngineBootComplete=true;\n";
  new Script(source,{filename:'generated direct engine'});
  return source;
 }

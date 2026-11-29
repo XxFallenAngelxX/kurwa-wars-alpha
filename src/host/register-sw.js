@@ -6,7 +6,11 @@ function kwWaitForCache(sw,registration){
   const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);port?.close();sw.removeEventListener('controllerchange',check);sw.removeEventListener('message',progress);error?reject(error):resolve(result)};
   const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>finish(Error('Offline-Cache konnte nicht vollständig vorbereitet werden.')),120000)};
   const progress=e=>{if(e.data?.type==='KW_CACHE_PROGRESS'){kwCacheStage(e.data.done,e.data.total);arm()}};
-  function check(){const next=sw.controller;if(!next||next===controller)return;controller=next;port?.close();const channel=new MessageChannel();port=channel.port1;port.onmessage=e=>{if(next!==controller||settled)return;const m=e.data;if(m?.type==='ready'&&m.total>0&&m.done===m.total){kwCacheStage(m.done,m.total);finish(null,m)}else if(m?.type==='error')finish(Error('Offline-Cache: '+m.message))};next.postMessage({type:'KW_CACHE_READY'},[channel.port2]);}
+  function check(){const next=sw.controller;if(!next||next===controller)return;controller=next;port?.close();const channel=new MessageChannel();port=channel.port1;port.onmessage=e=>{if(next!==controller||settled)return;const m=e.data;if(m?.type==='ready'&&m.total>0&&m.done===m.total){
+   if(m.protocol!==2){kwCacheStage(m.done,m.total);registration.then(r=>r.update()).catch(()=>{});return}
+   if(m.repairedShell?.some(p=>p!=='generated/engine-template.js')){location.reload();return}
+   kwCacheStage(m.done,m.total);finish(null,m)
+  }else if(m?.type==='error')finish(Error('Offline-Cache: '+m.message))};next.postMessage({type:'KW_CACHE_READY'},[channel.port2]);}
   sw.addEventListener('controllerchange',check);sw.addEventListener('message',progress);arm();check();registration.catch(error=>{if(!sw.controller)finish(error)});
  });
 }
@@ -15,7 +19,7 @@ if(window.isSecureContext && 'serviceWorker' in navigator){
  let controlled=!!navigator.serviceWorker.controller,pending=false,reloading=false;
  function applyUpdate(){
   if(!pending||reloading||document.hidden)return;
-  if(!window.kwBoot?.finished&&typeof window.__save48!=='function'){reloading=true;location.reload();return}
+  if(!window.kwBoot?.finished&&(!window.kwEngineBootComplete||window.kwBoot?.failed)){reloading=true;location.reload();return}
   const active=document.activeElement;
   if(active?.matches('input,textarea,select,[contenteditable="true"]'))return;
   try{
@@ -33,6 +37,7 @@ if(window.isSecureContext && 'serviceWorker' in navigator){
  });
  const registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
  window.kwOfflineReady=kwWaitForCache(navigator.serviceWorker,registration);
+ window.kwRetryStart=async()=>{const reg=await registration;try{if(navigator.onLine)await reg.update()}catch{}};
  window.kwOfflineReady.catch(()=>{});
  registration.then(reg=>{
   const check=()=>{if(window.kwBoot?.finished&&!document.hidden&&navigator.onLine)reg.update().catch(()=>{});applyUpdate()};

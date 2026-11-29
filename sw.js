@@ -10,10 +10,22 @@ const files=new Map(self.KW_OFFLINE_FILES||[]);
 const artwork=path=>path.startsWith('assets/')&&path!=='assets/registry.js';
 const urlFor=(path,version)=>{const u=new URL(path,root);if(version)u.searchParams.set('v',version);return u.href};
 const keyFor=(path,version)=>urlFor(path,artwork(path)?version:null);
-async function precache(cache,key,url){
- if(await cache.match(key))return;
- const response=await fetch(url,{cache:'reload'});
+// Verify content, not merely the existence of a cached path. Git blob IDs are
+// version identifiers; a stale CDN response must never enter a newer release.
+async function matchesBlob(response,version){
+ if(!response||!response.ok||response.status!==200)return false;
+ const bytes=new Uint8Array(await response.arrayBuffer());
+ const header=new TextEncoder().encode('blob '+bytes.length+'\0');
+ const data=new Uint8Array(header.length+bytes.length);data.set(header);data.set(bytes,header.length);
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-1',data));
+ return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')===version;
+}
+async function precache(cache,key,url,version){
+ const existing=await cache.match(key);
+ if(existing&&(!version||await matchesBlob(existing,version)))return;
+ const response=await fetch(url,{cache:'no-store'});
  if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
+ if(version&&!await matchesBlob(response.clone(),version))throw Error('Dateiversion stimmt nicht: '+new URL(url).pathname);
  await cache.put(key,response);
 }
 // One inventory for installation, startup verification and repair.
@@ -21,14 +33,20 @@ let releaseCheck;
 async function ensureRelease(progress){
  if(!files.has('index.html')||!files.has('generated/engine-template.js'))throw Error('Offline release manifest missing');
  const shell=await caches.open(CACHE),art=await caches.open(ASSETS),audio=await caches.open(AUDIO);
- const groups=[[shell,Array.from(files).filter(([p])=>!artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v)])],
-  [art,Array.from(files).filter(([p])=>artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v)])],
-  [audio,audioFiles.map(p=>[urlFor(p),urlFor(p)])]];
- const total=files.size+audioFiles.length,jobs=[];
+ const groups=[[shell,Array.from(files).filter(([p])=>!artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v),v,p])],
+  [art,Array.from(files).filter(([p])=>artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v),v,p])],
+  [audio,audioFiles.map(p=>[urlFor(p),urlFor(p),null,p])]];
+ const total=files.size+audioFiles.length,jobs=[],repairedShell=[];
  let done=0;
  for(const [cache,entries] of groups){
   const existing=new Set((await cache.keys()).map(r=>r.url));
-  for(const [key,url] of entries){if(existing.has(key))done++;else jobs.push(()=>precache(cache,key,url))}
+  for(const [key,url,version,path] of entries){
+   // Existing content-addressed artwork does not need to be read or decoded again.
+   const present=existing.has(key);
+   if(present&&(cache!==shell||await matchesBlob(await cache.match(key),version))){done++;continue}
+   if(cache===shell)repairedShell.push(path);
+   jobs.push(()=>precache(cache,key,url,version));
+  }
  }
  progress(done,total);
  for(let i=0;i<jobs.length;i+=8){
@@ -36,7 +54,7 @@ async function ensureRelease(progress){
   const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
   done+=results.length;progress(done,total);
  }
- return {done,total,release:self.KW_RELEASE};
+ return {done,total,release:self.KW_RELEASE,protocol:2,repairedShell};
 }
 function installProgress(done,total){
  if(self.clients.matchAll)self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage({type:'KW_CACHE_PROGRESS',done,total})}).catch(()=>{});
@@ -107,7 +125,7 @@ self.addEventListener('fetch',e=>{
   if(cached)return cached;
   try{
    const response=await fetch(urlFor(path,version),{cache:'reload'});
-   if(response.ok&&response.status===200)try{await cache.put(key,response.clone())}catch{}
+   if(response.ok&&response.status===200){if(!await matchesBlob(response.clone(),version))return Response.error();try{await cache.put(key,response.clone())}catch{}}
    return response;
   }catch{return Response.error()}
  })());

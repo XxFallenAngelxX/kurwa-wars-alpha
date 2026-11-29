@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
 import {Script,createContext,runInNewContext} from 'node:vm';
 import {releaseVersion,offlineFiles} from './release-version.mjs';
 
@@ -10,16 +11,16 @@ const cacheFor=name=>{
  return {async match(key){const v=entries.get(String(key));return v?new Response(v.body,{status:v.status,headers:v.headers}):undefined},async put(key,response){entries.set(String(key),{body:new Uint8Array(await response.arrayBuffer()),status:response.status,headers:[...response.headers]})},
   async keys(){return [...entries.keys()].map(url=>new Request(url))},async delete(key){return entries.delete(key.url??String(key))}};
 };
-let online=true,failPath='generated/engine-template.js',skipped=0,claimed=0,network=0;
+let wrongPath=null,online=true,failPath='generated/engine-template.js',skipped=0,claimed=0,network=0;
 const base='https://example.test/game/';
 const bankSource=await readFile(new URL('src/host/audio-bank.js',root),'utf8');
 const bank=runInNewContext(bankSource+'\nKW_AUDIO_BANK');
 const manifest=offlineFiles(),versionSource=releaseVersion();
-const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,importScripts(path){
+const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,crypto:webcrypto,TextEncoder,importScripts(path){
  new Script(path.includes('audio-bank')?bankSource:versionSource).runInContext(context);
  },self:{registration:{scope:base},skipWaiting:async()=>{skipped++},clients:{claim:async()=>{claimed++}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
  caches:{open:async name=>cacheFor(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
- fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});
+ fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});if(path===wrongPath)return new Response('const KW_TEMPLATE="old iframe engine";');
   return new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':path.endsWith('.mp3')?'audio/mpeg':'application/octet-stream'}})}
 });
 new Script(await readFile(new URL('sw.js',root),'utf8')).runInContext(context);
@@ -28,7 +29,9 @@ const old='kwars-web-modular-old-'+base;cacheFor(old);
 await assert.rejects(lifecycle('install'),/503/);
 assert.equal(skipped,0,'A partial install must not activate');
 assert(stores.has(old),'Failed install must retain previous release');
-failPath=null;
+failPath=null;wrongPath='generated/engine-template.js';
+await assert.rejects(lifecycle('install'),/Dateiversion stimmt nicht/);assert.equal(skipped,0,'A stale HTTP 200 must not activate');
+wrongPath=null;
 await lifecycle('install');assert.equal(skipped,1);
 await lifecycle('activate');assert.equal(claimed,1);assert(!stores.has(old));
 const shell=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-shell-v2-'))[1];
@@ -63,3 +66,11 @@ const lost=[...art.keys()][0];art.delete(lost);
 const broken=await gate();assert.equal(broken.at(-1).type,'error','Missing asset while offline must block startup');
 online=true;const repaired=await gate();assert.equal(repaired.at(-1).type,'ready');assert(art.has(lost));assert.equal(network,before+2,'One failed repair and one successful repair');
 console.log('OK startup gate verifies complete offline cache, blocks missing data and repairs only missing files');
+
+const engineKey=base+'generated/engine-template.js',engineEntry=shell.get(engineKey);
+shell.set(engineKey,{...engineEntry,body:new TextEncoder().encode('const KW_TEMPLATE="old iframe engine";')});
+const beforeRepair=network;
+const recovered=await gate();assert.equal(recovered.at(-1).type,'ready');assert.equal(recovered.at(-1).protocol,2);assert.deepEqual(Array.from(recovered.at(-1).repairedShell),['generated/engine-template.js']);
+assert.equal(network,beforeRepair+1,'Repair exactly one stale engine file');
+assert.deepEqual(shell.get(engineKey).body,engineEntry.body);
+console.log('OK stale engine response rejected; mixed cached release repaired without downloading artwork');

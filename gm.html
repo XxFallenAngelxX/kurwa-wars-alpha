@@ -4,13 +4,13 @@
  const total=15;
  function arm(){clearTimeout(timer);timer=setTimeout(()=>fail('Zeitlimit erreicht. Bitte Verbindung prüfen und erneut versuchen.'),150000)}
  function stage(label,p){if(finished||failed)return;percent=Math.max(percent,Math.min(99,Math.round(p)));$('kwLoadPhase').textContent=label;$('kwLoadBar').value=percent;$('kwLoadCount').textContent=percent+' %';arm()}
- function fail(reason){if(finished)return;clearTimeout(timer);failed=true;$('kwLoadPhase').textContent='Start unterbrochen';$('kwLoadError').textContent=String(reason||'Unbekannter Startfehler').slice(0,500);$('kwLoadRecovery').hidden=false;$('kwLoading').setAttribute('role','alert')}
+ function fail(reason){if(finished||failed)return;clearTimeout(timer);failed=true;$('kwLoadPhase').textContent='Start unterbrochen';$('kwLoadError').textContent=String(reason||'Unbekannter Startfehler').slice(0,500);$('kwLoadRecovery').hidden=false;$('kwLoading').setAttribute('role','alert')}
  function ready(){if(finished||failed)return;finished=true;clearTimeout(timer);const screen=$('kwLoading');if(screen){screen.hidden=true;screen.remove()}}
- window.kwBoot={stage,fail,ready,get finished(){return finished}};
+ window.kwBoot={stage,fail,ready,get finished(){return finished},get failed(){return failed}};
  document.addEventListener('load',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.src){done++;if(percent<35)stage('Programmdateien '+done+'/'+total+' geladen',Math.min(34,done/total*34))}},true);
  window.addEventListener('error',e=>{if(finished)return;if(e.target?.tagName==='SCRIPT'&&!e.target.dataset.kwOptional)fail('Datei konnte nicht geladen werden: '+e.target.getAttribute('src'));else if(e.message)fail(e.message)});
  window.addEventListener('unhandledrejection',e=>{if(!finished)fail(e.reason?.message||e.reason)});
- $('kwLoadRetry').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('_reload',String(Date.now()));location.replace(u.href)});
+ $('kwLoadRetry').addEventListener('click',async()=>{$('kwLoadRetry').disabled=true;try{await window.kwRetryStart?.()}catch{}const u=new URL(location.href);u.searchParams.set('_reload',String(Date.now()));location.replace(u.href)});
  stage('Spieldateien werden geladen …',0);
 })();
 </script><div id="connection" hidden role="status"></div>

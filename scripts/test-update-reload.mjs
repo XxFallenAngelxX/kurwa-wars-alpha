@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 async function scenario(initialController){
  const listeners={},intervals=[],calls={reload:0,save:0,update:0},state={safe:true,editor:false,saveOK:true};
  const reg={update:async()=>{calls.update++}};
- const sw={controller:initialController?{postMessage(msg,ports){ports[0].onmessage?.({data:{type:'ready',done:1,total:1}})}}:null,addEventListener:(n,fn)=>{if(n==='controllerchange'&&listeners[n]){const prev=listeners[n];listeners[n]=()=>{prev();fn()}}else listeners[n]=fn},removeEventListener(){},register:async()=>reg};
+ const sw={controller:initialController?{postMessage(msg,ports){ports[0].onmessage?.({data:{type:'ready',done:1,total:1,protocol:2,repairedShell:[]}})}}:null,addEventListener:(n,fn)=>{if(n==='controllerchange'&&listeners[n]){const prev=listeners[n];listeners[n]=()=>{prev();fn()}}else listeners[n]=fn},removeEventListener(){},register:async()=>reg};
  const context={navigator:{serviceWorker:sw,onLine:true},document:{hidden:false,activeElement:null,getElementById:()=>state.editor?{querySelector:()=>({})}:null,addEventListener(){}},
   location:{reload:()=>calls.reload++},
   window:{isSecureContext:true,kwBoot:{finished:true},__canReloadForUpdate:()=>state.safe,__save48:()=>{calls.save++;return state.saveOK},addEventListener(){}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout(){},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}},console};
