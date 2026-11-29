@@ -373,11 +373,11 @@ function kwVipDynamicEmit(b,key,d){
 const KW_VIP_EVENT_ART=Object.freeze({continental:'./assets/vip/continental-card.webp?v=53d7116c',overdrive:'./assets/vip/overdrive-card.webp?v=9723997a',rage:'./assets/vip/rage-card.webp?v=4638db0f'});
 const KW_VIP_SCENE_ART=Object.freeze({continental:'./assets/vip/continental-scene.webp?v=90328138',rage:'./assets/vip/rage-scene.webp?v=936ddeb8',overdrive:'./assets/vip/rage-scene.webp?v=936ddeb8'});
 function kwVipScene(b){
- if(!b.running||b.o?.vipId!==5||!b.o.vip||skippingBattle)return '';
+ if(!b.running||!b.o?.vip||skippingBattle)return '';
  if(b.vipDynamic?.active==='continental')return 'continental';
  if(b.vipDynamic?.active==='swap')return 'swap';
  if(b.vipDynamic?.selected==='overdrive'&&kwBattleWeaponFx(b)[1].wickOverdrive)return 'overdrive';
- return b.phase===2?'rage':'';
+ return b.o.vipId===5&&b.phase===2?'rage':'';
 }
 function kwVipVisualState(b,now=performance.now()){
  const kind=kwVipScene(b);if(!kind){b.vipSceneVisual=null;return null}
@@ -399,8 +399,8 @@ function kwVipDynamicMarkup(b){
  if(performance.now()>=v.deadline)return backdrop;
  const left=Math.ceil(Math.max(0,(d.end||0)-b.turn)/2),title=kind==='rage'?hubLabel('Baba Yaga · Rage Mode','Baba Yaga · Rage Mode','Баба-яга · Ярость'):hubLabel(...KW_VIP_DYNAMIC_LABELS[kind]);
  const hint=kind==='continental'?hubLabel('Immunität','Immunity','Иммунитет')+' · '+left+' '+hubLabel('Runden','rounds','раундов'):kind==='swap'?hubLabel('Temporäre Unterstützung','Temporary support','Временная поддержка')+' · '+left+' '+hubLabel('Runden','rounds','раундов'):kind==='overdrive'?hubLabel('Nächster Rage-Proc: 6 Treffer','Next rage proc: 6 hits','Следующая ярость: 6 ударов'):hubLabel('Die letzte Rechnung','The last debt','Последний долг');
- const banner='<img class="kwVipEventArt" src="'+(image||kwVipDynamicPortrait(b))+'" alt="'+logEscape(title)+'" decoding="async">';
- return backdrop+'<div class="kwVipEventLayer" data-kw-vip-cinematic="'+v.token+'" data-kw-vip-duration="'+v.duration+'" style="position:absolute;inset:0;pointer-events:none" aria-live="polite"><div class="kwVipEventVeil" aria-hidden="true"></div><div class="kwVipEventFlash" aria-hidden="true"></div><div class="kwVipEventRing" aria-hidden="true"></div><div class="kwVipEventBanner" role="status" aria-label="'+logEscape(title)+'">'+banner+'<div class="kwVipEventSubtitle">'+logEscape(hint)+'</div></div></div>';
+ const banner=image?'<img class="kwVipEventArt" src="'+image+'" alt="'+logEscape(title)+'" decoding="async">':'<div class="kwVipEventGenericCard"><span aria-hidden="true">⇄</span><b>'+logEscape(title)+'</b></div>';
+ return backdrop+'<div class="kwVipEventLayer" data-kw-vip-cinematic="'+v.token+'" data-kw-vip-duration="'+v.duration+'" data-kw-vip-kind="'+kind+'" style="position:absolute;inset:0;pointer-events:none" aria-live="polite"><div class="kwVipEventVeil" aria-hidden="true"></div><div class="kwVipEventFlash" aria-hidden="true"></div><div class="kwVipEventRing" aria-hidden="true"></div><div class="kwVipEventBanner" role="status" aria-label="'+logEscape(title)+'">'+banner+'<div class="kwVipEventSubtitle">'+logEscape(hint)+'</div></div></div>';
 }
 
 function fightDecay(b,k){b.effects[k]=Math.max(0,(b.effects[k]||0)-1);}
