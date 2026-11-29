@@ -373,17 +373,17 @@
 #app .slot.filled>img:not(.kw47Frame){object-fit:contain;object-position:center;transform:none}
 #app .slot .kw47Frame{object-fit:fill!important;max-width:none!important;transform:none!important;animation:none!important;display:block}
 
-/* Hero inventory focus: collapse the bottom navigation and its shortcut row. */
+
+/* Global navigation toggle: only a small transparent chevron, no menu label. */
 #app>#nav>#kwHeroNavToggle[hidden]{display:none!important}
 #app>#nav:has(>#kwHeroNavToggle:not([hidden])){display:flex;align-items:stretch;gap:3px}
-#app>#nav>#kwHeroNavToggle{flex:0 0 29px;min-width:29px;min-height:0;padding:2px;font-size:12px;line-height:1;white-space:nowrap}
-#app.kwHeroNavCollapsed{grid-template-rows:58px minmax(0,1fr) calc(25px + env(safe-area-inset-bottom,0px))}
-#app.kwHeroNavCollapsed>#nav{padding:1px 4px env(safe-area-inset-bottom,0px);border-top-width:1px}
+#app>#nav>#kwHeroNavToggle{flex:0 0 23px;width:23px;min-width:23px;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#d5b999;font-size:12px;line-height:1;white-space:nowrap;align-self:center;height:24px}
+#app>#nav>#kwHeroNavToggle:focus-visible{outline:1px solid #e6bf85;outline-offset:-1px}
+#app.kwHeroNavCollapsed{grid-template-rows:58px minmax(0,1fr) calc(19px + env(safe-area-inset-bottom,0px))}
+#app.kwHeroNavCollapsed>#nav{padding:0 4px env(safe-area-inset-bottom,0px);border:0;background:transparent;justify-content:center}
 #app.kwHeroNavCollapsed>#nav>.kwNavStrip{display:none}
-#app.kwHeroNavCollapsed>#nav>#kwHeroNavToggle{flex:1;min-height:0;font-size:11px;background:#302631}
+#app.kwHeroNavCollapsed>#nav>#kwHeroNavToggle{flex:0 0 28px;height:19px;min-height:0;font-size:11px}
 #app.kwHeroNavCollapsed>#screen>.badgeStrip{display:none}
-@media(max-height:570px){#app.kwHeroNavCollapsed{grid-template-rows:48px minmax(0,1fr) calc(25px + env(safe-area-inset-bottom,0px))}}
-/* Fit all inventory rows to the actual available space, not a fixed viewport offset. */
-#app #screen:has(>.hero){overflow-y:auto;overscroll-behavior:contain}
-#app #screen:has(>.hero)>.baggrid{order:5;container-type:size;flex:1 0 84px;min-height:84px;max-height:none;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;justify-items:center;align-items:start;overflow:visible;gap:3px}
-#app #screen:has(>.hero)>.baggrid>.slot{width:min(100%,76px,calc((100cqh - 3px)/2));height:auto;aspect-ratio:1;min-width:0;min-height:0}
+@media(max-height:570px){#app.kwHeroNavCollapsed{grid-template-rows:48px minmax(0,1fr) calc(19px + env(safe-area-inset-bottom,0px))}}
+/* Preserve the original six-by-two inventory and do not scroll the character screen. */
+#app #screen:has(>.hero),#app #screen:has(>.hero)>.baggrid{overflow:hidden}

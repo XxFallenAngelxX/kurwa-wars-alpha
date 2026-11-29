@@ -65,11 +65,16 @@ try{
  assert.equal(await page.locator('#screen>.badgeStrip').isVisible(),false);
  assert(await bagHeight()>=expandedHeight,'Inventory must not shrink when menu collapses');
  await page.evaluate(()=>render());assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
- const fullGrid=await page.locator('#screen>.baggrid').evaluate(e=>{const r=e.getBoundingClientRect();return [...e.children].every(x=>{const q=x.getBoundingClientRect();return q.width>=30&&q.bottom<=r.bottom+1&&q.right<=r.right+1})});
+ const fullGrid=await page.locator('#screen>.baggrid').evaluate(e=>{const r=e.getBoundingClientRect(),screen=document.querySelector('#screen');return getComputedStyle(screen).overflowY==='hidden'&&getComputedStyle(e).overflowY==='hidden'&&[...e.children].every(x=>{const q=x.getBoundingClientRect();return q.width>=30&&q.bottom<=r.bottom+1&&q.right<=r.right+1})});
  assert(fullGrid,'All twelve inventory slots must fit their grid');
  await navToggle.click();assert.equal(await navToggle.getAttribute('aria-expanded'),'true');assert(await page.locator('#nav>.kwNavStrip').isVisible());
+ assert.equal(await navToggle.textContent(),'▼');
+ await page.locator('nav button[onclick="go(\'Garage\')"]').click();await page.waitForSelector('.worldViewport');
+ await navToggle.click();assert.equal(await navToggle.textContent(),'▲');assert.equal(await page.locator('#nav>.kwNavStrip').isVisible(),false);
+ await page.evaluate(()=>render());assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+ await navToggle.click();await page.locator('nav button[onclick="go(\'Held\')"]').click();
  await page.setViewportSize({width:390,height:844});
- console.log('OK collapsible bottom navigation and complete inventory grid');
+ console.log('OK global transparent navigation toggle and non-scrolling inventory grid');
 
  const catalogAudit=await page.evaluate(()=>({counts:Array.from({length:GEAR_SLOTS},(_,slot)=>catalog.filter(c=>c[1]===slot).length),valid:catalog.every(c=>Number.isInteger(c[1])&&c[1]>=0&&c[1]<GEAR_SLOTS),sets:SET47_BASES.every(row=>row.length===GEAR_SLOTS&&row.every((a,k)=>catalog[a]?.[1]===k)),bonuses:SET47.every(set=>set.b.length===4)}));
  assert(catalogAudit.valid&&catalogAudit.sets&&catalogAudit.bonuses&&catalogAudit.counts.every(n=>n>0));console.log('OK 8-slot catalog and sets',JSON.stringify(catalogAudit.counts));

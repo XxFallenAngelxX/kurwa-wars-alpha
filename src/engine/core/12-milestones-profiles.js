@@ -50,11 +50,11 @@ function dungeonBossSteps(i,state=s){return zones[i][2].map((_,j)=>{let status=d
 
 let kwHeroNavCollapsed=false;
 function kwSyncHeroNav(){
- const app=$('app'),nav=$('nav'),toggle=$('kwHeroNavToggle'),strip=nav?.querySelector('.kwNavStrip'),active=page==='Held'&&!onboard52&&!battle?.running;
+ const app=$('app'),nav=$('nav'),toggle=$('kwHeroNavToggle'),strip=nav?.querySelector('.kwNavStrip');
  if(!app||!nav||!strip)return;
- const collapsed=!!(active&&kwHeroNavCollapsed);
+ const collapsed=!!kwHeroNavCollapsed;
  app.classList.toggle('kwHeroNavCollapsed',collapsed);
- if(toggle){toggle.hidden=!active;toggle.setAttribute('aria-expanded',String(!collapsed));toggle.textContent=collapsed?'▲ '+hubLabel('Menü öffnen','Open menu','Открыть меню'):'▼';toggle.title=hubLabel('Navigation ein-/ausklappen','Toggle navigation','Свернуть/развернуть меню');toggle.setAttribute('aria-label',toggle.title);}
+ if(toggle){toggle.hidden=false;toggle.setAttribute('aria-expanded',String(!collapsed));toggle.textContent=collapsed?'▲':'▼';toggle.title=hubLabel('Navigation ein-/ausklappen','Toggle navigation','Свернуть/развернуть меню');toggle.setAttribute('aria-label',toggle.title);}
  strip.inert=collapsed;
 }
 function kwToggleHeroNav(){kwHeroNavCollapsed=!kwHeroNavCollapsed;kwSyncHeroNav();}
