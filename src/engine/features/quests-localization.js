@@ -83,7 +83,7 @@
   contentNames.forEach((a,i)=>add(catalog[i][0],...a));
   UNIQUES.forEach(u=>add(u[0],u[6],u[7]));REGULAR_EXTRA.forEach(r=>add(r[1],r[2],r[3]));ITEM_TITLE_VARIANTS.forEach(r=>add(r[0],r[1],r[2]));
   foeTranslations.forEach((a,i)=>add(foeTypes[i][0],...a));
-  MEME_FOES.forEach(m=>add(m[0],m[1],m[2]));NEW_FOE_NAMES.forEach(n=>add(...n));KW47_FOES.forEach(n=>add(...n.slice(0,3)));KW_ANIMAL26_FOES.forEach(n=>add(...n.slice(0,3)));RETRO_MEMES.forEach(r=>{add(...r[0]);r[3].forEach(n=>add(...n))});
+  MEME_FOES.forEach(m=>add(m[0],m[1],m[2]));NEW_FOE_NAMES.forEach(n=>add(...n));KW47_FOES.forEach(n=>add(...n.slice(0,3)));KW_ANIMAL26_FOES.forEach(n=>add(...n.slice(0,3)));KW_HORROR26_FOES.forEach(n=>add(...n.slice(0,3)));RETRO_MEMES.forEach(r=>{add(...r[0]);r[3].forEach(n=>add(...n))});
   DUNGEON_ORIGINAL_BOSSES.flat().forEach((b,i)=>add(b[1],...(bossTranslations[i]||[])));
   ENDGAME_ZONES.forEach(z=>{add(z[0],z[1],z[2]);z[4].forEach(b=>add(b[0],b[1],b[2]));});
   Object.values(NPC_LINES).forEach((n,i)=>add(n.text,...npcTranslations[i]));
@@ -244,7 +244,7 @@ const SPECIAL_LORE={
     const tx=LEGACY_QUEST_TRANSLATIONS[i];
     KW_QUESTS.push({id:'legacy_'+i,bg:LEGACY_BACKDROPS[i],type:j[2]??LEGACY_FOE_IDS[i],de:{name:j[0],desc:j[1]},en:{name:tx[0],desc:tx[1]},ru:{name:tx[2],desc:tx[3]}});
   });
-  function foeBase(t,lang){let animal=KW_ANIMAL26_FOES[t-KW_ANIMAL26_START];if(animal)return animal[lang==='en'?1:lang==='ru'?2:0];let z=KW47_FOES[t-KW47_FOE_START];if(z)return z[lang==='en'?1:lang==='ru'?2:0];let cross=CROSS_FOES[t-CROSS_FOE_START];if(cross)return cross[0];const retro=RETRO_MEMES[t-RETRO_FOE_START];if(retro)return retro[0][lang==='en'?1:lang==='ru'?2:0];const fresh=NEW_FOE_NAMES[t-NEW_FOE_START];if(fresh)return fresh[lang==='en'?1:lang==='ru'?2:0];const m=MEME_FOES[t-MEME_START];return m?m[lang==='en'?1:lang==='ru'?2:0]:lang==='de'?foeTypes[t][0]:foeTranslations[t]?.[lang==='en'?0:1]||foeTypes[t][0];}
+  function foeBase(t,lang){let horror=kwHorrorFoe(t);if(horror)return horror[lang==='en'?1:lang==='ru'?2:0];let animal=KW_ANIMAL26_FOES[t-KW_ANIMAL26_START];if(animal)return animal[lang==='en'?1:lang==='ru'?2:0];let z=KW47_FOES[t-KW47_FOE_START];if(z)return z[lang==='en'?1:lang==='ru'?2:0];let cross=CROSS_FOES[t-CROSS_FOE_START];if(cross)return cross[0];const retro=RETRO_MEMES[t-RETRO_FOE_START];if(retro)return retro[0][lang==='en'?1:lang==='ru'?2:0];const fresh=NEW_FOE_NAMES[t-NEW_FOE_START];if(fresh)return fresh[lang==='en'?1:lang==='ru'?2:0];const m=MEME_FOES[t-MEME_START];return m?m[lang==='en'?1:lang==='ru'?2:0]:lang==='de'?foeTypes[t][0]:foeTranslations[t]?.[lang==='en'?0:1]||foeTypes[t][0];}
   const ruGender={2:1,7:1,8:0,9:1,12:1,18:1,19:0,23:1,25:2,32:1,33:1,34:0,36:1,38:1,39:0,40:1,41:1,45:1,52:1,53:1,56:1,57:0};
   function questEnemy(t,lang,ai){if(t>=KW47_FOE_START)return foeBase(t,lang);if(CROSS_FOES[t-CROSS_FOE_START])return foeBase(t,lang);if(MEME_FOES[t-MEME_START]||RETRO_MEMES[t-RETRO_FOE_START])return foeBase(t,lang);const a=KW_ADJ[lang]||KW_ADJ.de,g=lang==='ru'?(ruGender[t]??genders[t]??0):genders[t]??0;return a[ai%a.length][g]+' '+foeBase(t,lang);}
   // Any enemy without an authored quest gets a dedicated dispatch, not a random mismatch.
@@ -258,6 +258,7 @@ const SPECIAL_LORE={
     const lang=k=>({name:title[k]+' · '+location[k],desc:desc[k]});
     KW_QUESTS.push({id:'poland_'+i,type:KW47_FOE_START+KW_POLAND_START+i,bg:KW47_BG+9+i,de:lang(0),en:lang(1),ru:lang(2)});
   });
+  KW_HORROR26_FOES.forEach((r,i)=>KW_QUESTS.push({id:'horror26_'+i,type:KW_HORROR26_START+i,bg:[5,7,4,2,3][i%5],de:{name:r[0],desc:r[3]},en:{name:r[1],desc:r[4]},ru:{name:r[2],desc:r[5]}}));
   const missingFoe=foeTypes.map((_,i)=>i).filter(i=>!KW_QUESTS.some(q=>q.type===i));
   const dispatch=[
     ['Die Hausverwaltung hat eine Beschwerde über diesen Fall erhalten. Der Brief ist 17 Seiten lang und enthält keine Adresse.','Building management received a complaint about this case. Seventeen pages, not a single address.','Управляющая компания получила жалобу. Семнадцать страниц и ни одного адреса.'],
@@ -273,7 +274,7 @@ const SPECIAL_LORE={
   // Stable IDs, language-independent adjective index, and actual garage effects.
   function localizeOffer(o,lang,previous=s.lang){if(!o)return;const q=questById.get(o.qid);if(q){const tx=q[lang]||q.de;o.name=tx.name;o.desc=tx.desc;}
     if(!Number.isInteger(o.ai)){const old=KW_ADJ[previous]||KW_ADJ.de;const n=old.findIndex(row=>row.some(a=>o.enemy?.startsWith(a+' ')));o.ai=Math.max(0,n);}o.enemy=questEnemy(o.type,lang,o.ai);}
-  roll=function(){const pool=KW_QUESTS.slice();offers=Array.from({length:3},(_,i)=>{
+  roll=function(){const pool=KW_QUESTS.filter(q=>s.level>=15||!kwHorrorFoe(q.type));offers=Array.from({length:3},(_,i)=>{
     const q=pool.splice(rand(pool.length),1)[0],tx=q[s.lang]||q.de,ai=rand(KW_ADJ.de.length);
     return {qid:q.id,bg:q.bg,type:q.type,ai,name:tx.name,desc:tx.desc,enemy:questEnemy(q.type,s.lang,ai),...kwMissionTerms(s.level,i,s.rooms)};
   });s.offers=offers;s.offerLevel=s.level;s.offerLang=s.lang;s.questPatch=QUEST_PATCH_VERSION;save();};

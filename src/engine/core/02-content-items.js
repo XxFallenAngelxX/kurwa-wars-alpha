@@ -53,7 +53,7 @@ function kwEnemyProfile(o,baseline){
  let rng=seed;const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
  const pool=['bleed','armor','dodge','poison','fire','frost','leech','counter','lightning','regen','holy','shadow','arcane','fury','weaken','recoup'];
  const gates={poison:5,fire:10,frost:15,leech:5,weaken:25,lightning:30,holy:40,shadow:50,arcane:60,regen:10,counter:10,recoup:15,fury:5,armor:1,dodge:5,bleed:1};
- const animal=typeof KW_ANIMAL26_START!=='undefined'?KW_ENEMY_ANIMAL_PROFILES[type-KW_ANIMAL26_START]:undefined,available=pool.filter(k=>l>=gates[k]),preferred=animal||pool[type%pool.length],vampire=animal==='shadow'||animal==='leech';
+ const animal=typeof KW_ANIMAL26_START!=='undefined'?KW_ENEMY_ANIMAL_PROFILES[type-KW_ANIMAL26_START]:undefined,available=pool.filter(k=>l>=gates[k]),horror=typeof kwHorrorFoe==='function'?kwHorrorFoe(type):null,preferred=horror?.[7]||animal||pool[type%pool.length],vampire=preferred==='shadow'||preferred==='leech';
  const primary=l>=gates[preferred]?preferred:vampire&&l>=gates.leech?'leech':available[type%available.length],traits=[primary];
  const elemental=new Set(KW_WEAPON_AFFIXES.map(x=>x[0]));
  if(vampire&&primary!=='leech'&&l>=gates.leech)traits.push('leech');
@@ -94,7 +94,7 @@ function kwEnemyProfile(o,baseline){
  const main=Math.max(0,Math.round((baseline.atk*.50-8)/2.2)),stamina=Math.max(0,Math.round((baseline.hp*.60-80-l*9)/9)),luck=Math.max(0,Math.round(luckRatingCap(l)*(boss?.065:.025)));
  const state={level:l,stats:[main,primary==='dodge'?Math.round((90+12*l)*.16):Math.floor(l*.15),main,stamina,luck],eq,rooms:Array(13).fill(0)};
  const p=totals(eq,state);
- return {...p,l,enemyTraits:traits,enemySet,enemyEnchant,equipment:state,redGuard:typeof kwUnderworldIndex==='function'&&kwUnderworldIndex(o)===3&&l>=15};
+ return {...p,l,enemyTraits:traits,enemySet,enemyEnchant,equipment:state,horrorBoss:typeof kwHorrorBoss==='function'&&kwHorrorBoss(type),redGuard:typeof kwUnderworldIndex==='function'&&kwUnderworldIndex(o)===3&&l>=15};
 }
 function enemyStats(o){let l=Math.max(1,o.l),z=scale(l)*(o.tower||o.expedition?1:Math.pow(Math.max(1,l/20),-.20)),v=o.variance||1,boss=o.d!==undefined||o.tower,extra=boss?(o.tower?1.20+.035*Math.sqrt(o.floor||1)+.12*Math.log1p((o.floor||1)/10):1.30+Math.max(0,o.d-4)*.06):1;let tier=boss?1:(o.difficulty??1),rank=Math.max(0,Math.min(10,Number(o.eliteRank)||0)),hpFactor=rank?1.4+rank*.11:1,atkFactor=rank?1.18+rank*.055:1;return kwEnemyProfile(o,{hp:Math.round(150*z*v*extra*tier*hpFactor),atk:Math.round(33*z*v*extra*tier*atkFactor),def:Math.round(11*z*v*extra*tier),crit:boss?.15:.10,l})}
 function reduction(armor,l){let a=Math.max(0,armor);return Math.min(.65,a/(a+45+11*Math.max(1,l)))}

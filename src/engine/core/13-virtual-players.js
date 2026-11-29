@@ -367,7 +367,7 @@ function kwSimPveTurn(b,random=Math.random){
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
- let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.redGuard||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
+ let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.horrorBoss||f.redGuard||f.headHunter||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
  while(b.turn<400&&!kwSimPveTurn(b)){}
  return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a};
 }
@@ -396,7 +396,7 @@ function kwSimOfferMission(p,ride){
  let o=options.reduce((best,x)=>x.cost/5-1<=target?x:best,options[0]);
  // An occasional harder attempt after successes; repeated failures teach the NPC to back off.
  if(p.style!==4&&a.missionStreak>=3&&Math.random()<.12)o=options[Math.min(options.length-1,options.indexOf(o)+1)];
- o.tier=o.cost/5-1;o.type=rand(foeTypes.length);o.g=Math.round(o.g*(1+ride.gold));o.x=Math.round(o.x*(1+ride.xp));o.rideDrop=ride.drop;o.rideGems=ride.gems;
+ o.tier=o.cost/5-1;o.type=rand(typeof KW_HORROR26_START==='number'&&q.level<15?KW_HORROR26_START:foeTypes.length);o.g=Math.round(o.g*(1+ride.gold));o.x=Math.round(o.x*(1+ride.xp));o.rideDrop=ride.drop;o.rideGems=ride.gems;
  o.duration=Math.max(1000,Math.round((o.duration||10000)*(1-roomBonus(6,q.rooms[6]))*(kwSimStats(p).shrineTravel?.8:1)*(1-ride.speed)/1000)*1000);return o;
 }
 function kwSimSideOffer(p,now){
