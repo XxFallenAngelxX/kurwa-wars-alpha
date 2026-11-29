@@ -501,3 +501,19 @@ html #app .arena .kwRedCompanionSpeech{position:static;inset:auto;width:auto;max
 html #app .arena .kwRedCompanionPulse{animation:kwRedGuardPulse .45s ease-out;box-shadow:0 0 12px #ffe5a0,inset 0 0 8px #f6cf73}
 @media(max-height:550px){html #app .arena .kwRedStage{height:clamp(54px,23dvh,135px)}html #app .arena .kwRedStage .fightart{width:min(100%,clamp(54px,23dvh,135px))}html #app .arena .kwRedCompanionSpeech{-webkit-line-clamp:2}}
 @media(prefers-reduced-motion:reduce){html #app .arena .kwRedCompanionPulse{animation:none}}
+
+/* Permanent companion: separate portrait, dedicated support status, never sits above Red. */
+html #app .arena .kwRedStage .kwRedCompanionVIP{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;width:min(100%,115px);height:100%;max-height:100%;padding:2px;gap:1px;align-content:stretch;transform:none}
+html #app .arena .kwDembeArt{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:4px;background:#17131b}
+html #app .arena .kwDembeArt img{height:100%;width:100%;aspect-ratio:auto;object-fit:contain;object-position:center}
+html #app .arena .kwDembeRole{position:absolute;top:2px;left:2px;padding:1px 3px;background:#17131be8;color:#e9d6ae;font-size:clamp(7px,1.2vw,9px);font-weight:800;letter-spacing:.05em;line-height:1}
+html #app .arena .kwRedCompanionVIP .kwRedCompanionName{padding:1px 0;font-size:clamp(8px,1.4vw,11px);line-height:1.12}
+html #app .arena .kwRedCompanionVIP .kwRedCompanionCharges{padding:1px 2px;gap:2px}
+html #app .arena .kwRedCompanionCharges .kwDembeRescue{flex:0 0 5px;height:5px;transform:rotate(45deg);margin:0 2px;background:#51433b}
+html #app .arena .kwRedCompanionCharges .kwDembeRescue.on{background:#e6edf9;box-shadow:0 0 5px #fff1d2}
+html #app .arena .kwRedCompanionVIP .kwRedCompanionSpeech{padding:1px 2px;font-size:clamp(8px,1.3vw,10px);-webkit-line-clamp:2}
+html #app .arena .kwRedCompanionVIP[data-support-state="standby"]{border-color:#9a896b;box-shadow:0 0 5px #bba67b44}
+html #app .arena .kwRedCompanionVIP[data-support-state="rescue"]{border-color:#fff2ca;box-shadow:0 0 16px #fff0b8,inset 0 0 7px #fff0b8}
+html #app .arena .kwRedCompanionVIP[data-support-state="last"]{border-color:#f8c565;box-shadow:0 0 12px #e7b765}
+@media(max-height:550px){html #app .arena .kwRedCompanionVIP .kwRedCompanionSpeech{-webkit-line-clamp:1}}
+@media(prefers-reduced-motion:reduce){html #app .arena .kwRedCompanionVIP{animation:none}}
