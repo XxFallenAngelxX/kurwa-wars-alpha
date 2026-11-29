@@ -72,7 +72,7 @@ function kwGuideEffects55(){
  ];
  const groups=[
   [['Schaden & Schwächung','Damage & weakening','Урон и ослабление'],['poison','fire','bleed','frost','shadow','weaken','wound']],
-  [['Buffs & Bossphasen','Buffs & boss phases','Усиления и фазы боссов'],['arcane','fury','armor','rage','continental']],
+  [['Buffs & Bossphasen','Buffs & boss phases','Усиления и фазы боссов'],['arcane','fury','armor','rage','continental','vipGuest']],
   [['Epische Kontrolleffekte','Epic control effects','Эпические эффекты контроля'],['epicFreeze','epicStun','epicSlow','epicSilence','epicCurse']]
  ];
  const group=(name,body)=>'<div class="kwGuideSectionTitle">'+L(...name)+'</div><div class="kwGuideEffects">'+body+'</div>';
