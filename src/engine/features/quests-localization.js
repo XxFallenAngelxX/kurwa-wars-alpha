@@ -384,7 +384,7 @@ const SPECIAL_LORE={
   const _render=render;
   render=function(){ injectStyle(); _render(); injectLangBar(); applyTranslations(); decorateMissionPanels(); updateJourneyNotice(); };
   if(!Array.isArray(s.offers)||s.offerLevel!==s.level||s.questPatch!==QUEST_PATCH_VERSION||s.offerLang!==s.lang||!s.offers.every(o=>o&&o.qid&&Number.isInteger(o.bg))){ roll(); }
-  s.offers=offers;save();
-  render();
+  s.offers=offers;
+  // The first render/save runs after every feature has registered its tables.
 })();
 

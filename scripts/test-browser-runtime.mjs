@@ -21,7 +21,19 @@ try{
  await page.locator('button[onclick="submitProfile()"]').click();
  await page.waitForFunction(()=>window.kwBoot?.finished===true&&typeof activeProfile!=='undefined'&&activeProfile.name==='Browser Test',{},{timeout:45000});
  await ready();
- await page.evaluate(()=>{s.tutorial55=99;closeItem();go('Held');save();});
+ // Reproduce existing advanced characters, not only empty starter profiles.
+ await page.evaluate(()=>{
+  s.tutorial55=99;s.level=70;s.gold=987654;s.stats=[250,220,200,180,160];
+  s.eq[0]=special47(make(0,65,4),'myth',0);
+  s.eq[2]=special47(make(3,65,4),'set',0);
+  s.bag.push(special47(make(0,65,4),'myth',1),special47(make(3,65,4),'set',1));
+  closeItem();go('Held');save();
+ });
+ const advanced=await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)}));
+ assert.equal(advanced.myth,0);assert.equal(advanced.set,0);assert.equal(advanced.bag.length,2);
+ await page.reload({waitUntil:'domcontentloaded'});await ready();
+ assert.deepEqual(await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)})),advanced);
+ console.log('OK advanced save reload: equipped and stored mythic/set gear preserved');
  await page.locator('nav button[onclick="go(\'Garage\')"]').click();
  await page.waitForSelector('.worldViewport');
  const saved=await page.evaluate(()=>({id:activeProfile.id,level:s.level,gold:s.gold,stored:__save48()}));
@@ -30,6 +42,8 @@ try{
  assert.equal(await page.evaluate(()=>activeProfile.id),saved.id);
  assert.equal(await page.evaluate(()=>s.level),saved.level);
  assert(Date.now()-began<15000,'Warm offline startup exceeded 15 seconds in CI');
+ assert.deepEqual(await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)})),advanced);
+ console.log('OK advanced mythic/set character offline reload');
  await page.locator('nav button[onclick="go(\'Garage\')"]').click();await page.waitForSelector('.worldViewport');
  await page.locator('nav button[onclick="go(\'Held\')"]').click();
  assert.equal(await page.locator('.hero').count(),1);

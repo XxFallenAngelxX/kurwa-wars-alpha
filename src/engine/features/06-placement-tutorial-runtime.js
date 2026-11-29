@@ -193,6 +193,7 @@ render=function(){
 };
 const kwCss55=document.createElement('style');kwCss55.textContent='.kw55Guide{max-height:88%;overflow:auto;gap:10px;text-align:left}.kw55GuideHead{display:flex;align-items:center;gap:8px;flex-shrink:0}.kw55GuideHead h3{flex:1;margin:0}.kw55GuideIntro{display:grid;gap:9px;padding:10px;background:#302431;border-radius:8px}.kw55GuideTile{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:45px;text-align:left;flex-shrink:0}.kw55GuideArticle{padding:10px;line-height:1.5}.kw55GuideArticle h4{margin:12px 0 4px}.kw55Editing [data-map-id]{touch-action:none!important;cursor:move!important;outline:1px dashed #ffd37a}.kw55Editing .kw55MapSelected{outline:3px solid #ffe397!important}.kw55MapLocked{opacity:.55}.kw55EditToggle{flex-shrink:0}';document.head.append(kwCss55);
 
-migrateMyth52();if(onboard52)page='Profile';else if(parent.KW_GM_REMOTE55&&gmAllowed())page='Admin';render();
+// Select the initial route without rendering a partially initialized engine.
+if(onboard52)page='Profile';else if(parent.KW_GM_REMOTE55&&gmAllowed())page='Admin';
 window.__save48=()=>save();window.__checkpoint=()=>({state:JSON.parse(JSON.stringify(s)),battle:battle?JSON.parse(JSON.stringify(battle)):null,fast,rank:{level:s.level,xp:s.xp,cp:combatPower(),wins:s.wins||0,bosses:s.d.reduce((a,b)=>a+b,0),tower:s.tower||0,fairy:fairyProgress()}});
 window.__restore=function(checkpoint){if(!checkpoint)return;clearInterval(timer);s=checkpoint.state;kwRestoreDungeonProgress(s);offers=s.offers||offers;fast=!!checkpoint.fast;battle=checkpoint.battle||null;if(battle){page='Kampf';if(battle.running)timer=setInterval(tick,gmBattleInterval(fast?180:650));}render();};
