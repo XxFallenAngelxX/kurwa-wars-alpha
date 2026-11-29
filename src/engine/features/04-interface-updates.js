@@ -47,19 +47,19 @@ window.__snapshot=function(drain=true){
 
  // Unchanged snapshots reuse sanitized markup. Actions always rebuild live controls.
  const subText=$('npcSubtitle'),now=Date.now(),dialogue=page==='Kampf'&&battle?['player','enemy'].map(k=>{const d=battle.dialogue45?.[k];return d&&d.until>now?d.text:''}):[subText?.hidden,subText?.textContent];
- const signature=JSON.stringify([context,s.lang,audioText,dialogue,roots.filter(e=>e.tagName==='INPUT'||e.tagName==='SELECT').map(e=>[e.value,e.tagName==='SELECT'?Array.from(e.options,o=>o.selected):null]),app.outerHTML]);
+ const signature=drain?JSON.stringify([context,s.lang,audioText,dialogue,roots.filter(e=>e.tagName==='INPUT'||e.tagName==='SELECT').map(e=>[e.value,e.tagName==='SELECT'?Array.from(e.options,o=>o.selected):null]),app.outerHTML]):null;
  if(drain&&kwSnapshotCache?.signature===signature)return {markup:kwSnapshotCache.markup,lang:s.lang,scene:audioScene(),events:window.__events.splice(0)};
  kwSnapshotCache=null;
- const clone=app.cloneNode(true),copies=[...clone.querySelectorAll('button,input,select,[onclick]')];
- const audioStatus=clone.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=audioText;
+ const clone=drain?app.cloneNode(true):null,copies=clone?[...clone.querySelectorAll('button,input,select,[onclick]')]:[];
+ const audioStatus=clone?.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=audioText;
  for(let i=0;i<roots.length;i++){
-  const e=roots[i],c=copies[i];if(!c)continue;
-  if(e.tagName==='INPUT'||e.tagName==='SELECT'){c.setAttribute('value',e.value);if(e.tagName==='SELECT')for(let j=0;j<c.options.length;j++)c.options[j].toggleAttribute('selected',e.options[j].selected);}
+  const e=roots[i],c=copies[i];if(drain&&!c)continue;
+  if(c&&(e.tagName==='INPUT'||e.tagName==='SELECT')){c.setAttribute('value',e.value);if(e.tagName==='SELECT')for(let j=0;j<c.options.length;j++)c.options[j].toggleAttribute('selected',e.options[j].selected);}
   const action=e.getAttribute('onclick')||e.getAttribute('onchange')||e.getAttribute('oninput')||(e.id==='journeyNotice'?'journeyShortcut()':e.id==='gmLevel'?'gmLevelInput':e.id==='profileInput'?'profileTextInput':'');
   if(!action||e.disabled||e.closest('[hidden]')||(isModal&&!modal.contains(e)))continue;
   const base=context+'|'+action+'|'+(e.id||'');const n=counts.get(base)||0;counts.set(base,n+1);const key=base+'|'+n;
   const token=old.get(key)||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-  next.set(key,token);controls.set(token,{element:e,action});c.dataset.control=token;
+  next.set(key,token);controls.set(token,{element:e,action});if(!c)continue;c.dataset.control=token;
   if(/^(resetGame|cancelShift|pfAbort|sacrifice|discardMaterial|socketGem|enchantApply47)\(/.test(action))c.dataset.confirm='1';
   if(action.startsWith('AudioGame.'))c.dataset.audio=action;
   if(action==='serverPortal()')c.dataset.portal='1';
@@ -69,9 +69,11 @@ window.__snapshot=function(drain=true){
  if(isModal&&kwModalCanDismiss(modal)){
   const key=context+'|backdrop|'+[...controls.values()].map(c=>c.action).join('|');
   const token=old.get(key)||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-  next.set(key,token);controls.set(token,{element:modal,action:'kwDismissBackdrop()'});clone.querySelector('#modal').dataset.backdropControl=token;
+  next.set(key,token);controls.set(token,{element:modal,action:'kwDismissBackdrop()'});if(clone)clone.querySelector('#modal').dataset.backdropControl=token;
  }
  window.__tokens=next;window.__controls=controls;
+ // Action validation refreshes live controls only; it never clones or serializes the game DOM.
+ if(!drain)return {lang:s.lang,scene:audioScene(),events:[]};
  const clean=root=>{for(const el of [root,...root.querySelectorAll('*')])for(const a of [...el.attributes]){if(/^on/i.test(a.name))el.removeAttribute(a.name);else if(a.value.includes('http://kw-engine.invalid'))el.setAttribute(a.name,a.value.split('http://kw-engine.invalid').join(''));}root.querySelectorAll('script,iframe,object,embed').forEach(e=>e.remove());};
  world45Dialogues(clone);clean(clone);const walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);let nodes=[];while(walker.nextNode())if(walker.currentNode.nodeValue.includes('◆'))nodes.push(walker.currentNode);for(let node of nodes){let f=document.createDocumentFragment(),parts=node.nodeValue.split('◆');parts.forEach((v,j)=>{if(j){let img=document.createElement('img');img.className='crystal52Icon';img.src='@@LOCAL:kw52_crystal.webp@@';img.alt=hubLabel('Kristalle','Crystals','Кристаллы');f.append(img)}f.append(document.createTextNode(v))});node.replaceWith(f)}let sub=null;
  const events=drain?window.__events.splice(0):[];

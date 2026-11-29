@@ -5,10 +5,14 @@ const PROFILE_AVATARS=["@@LOCAL:54051924223efdcca483.webp@@", "@@LOCAL:c50a791d0
 function profileRead(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 function profileWrite(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const guestProfile={id:'guest',name:'Gast',avatar:0,role:'player'};
-const storedProfile52=profileRead(PROFILE_ACTIVE), legacyGuest52=!!(profileRead('kwars5')||profileRead('kwars4')||profileRead('kwars3'));let profiles=profileRead(PROFILE_STORE);if(!Array.isArray(profiles))profiles=[];
-profiles=profiles.filter(p=>p&&/^[a-z0-9_-]+$/.test(p.id)&&typeof p.name==='string'&&['gm','player'].includes(p.role));
+function kwReadProfileMeta(k){const raw=localStorage.getItem(k);if(raw===null)return null;try{const v=JSON.parse(raw);if(v===null)throw Error('null');return v}catch{throw Error('Profildaten beschädigt: '+k+'. Keine Daten wurden ersetzt.')}}
+const storedProfile52=kwReadProfileMeta(PROFILE_ACTIVE), hasGuestSave=localStorage.getItem('kwars5')!==null;
+let profiles=kwReadProfileMeta(PROFILE_STORE);
+if(profiles===null)profiles=[];
+if(!Array.isArray(profiles)||profiles.some(p=>!p||!/^[a-z0-9_-]+$/.test(p.id)||typeof p.name!=='string'||!['gm','player'].includes(p.role))||new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Profildaten ungültig. Keine Daten wurden ersetzt.');
+if(storedProfile52!==null&&(typeof storedProfile52!=='string'||(!profiles.some(p=>p.id===storedProfile52&&(p.role==='player'||KW_DEV_BUILD))&&storedProfile52!=='guest'&&!(KW_DEV_BUILD&&parent.KW_GM_REMOTE55&&storedProfile52==='gm_dev'))))throw Error('Aktives Profil fehlt oder ist ungültig. Keine Daten wurden ersetzt.');
 if(!profiles.some(p=>p.id==='guest'))profiles.unshift(guestProfile);
-let activeProfile=profiles.find(p=>p.id===profileRead(PROFILE_ACTIVE)&&(p.role==='player'||KW_DEV_BUILD))||profiles.find(p=>p.id==='guest')||guestProfile;
+let activeProfile=profiles.find(p=>p.id===storedProfile52&&(p.role==='player'||KW_DEV_BUILD))||profiles.find(p=>p.id==='guest')||guestProfile;
 function profileKey(p){return p.id==='guest'?'kwars5':'kwars5:'+p.id}
 const serverBoot=window.KW_SERVER_BOOT||null;let onboard52=!serverBoot&&!profiles.some(p=>p.id===storedProfile52&&(p.role==='player'||KW_DEV_BUILD));
 if(serverBoot){activeProfile=serverBoot.profile;profiles=[activeProfile];}
@@ -60,6 +64,25 @@ function kwRecordDungeonVictory(state,o,roster=zones){
  if(k===current)state.d[o.d]=k+1;
  kwRestoreDungeonProgress(state,roster);
 }
-function fresh(){let a=make(0,1,0),b=make(3,1,0);return {tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],eq:[a,null,b,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
-function migrate(o){if(!o||!Array.isArray(o.bag)||!Array.isArray(o.eq)||!Array.isArray(o.stats))return fresh();let all=o.bag.map(i=>({...i,...rollStats(i.slot,i.l,i.r,i.p)}));return {...o,bag:all.filter(i=>!o.eq.includes(i.id)),eq:[...o.eq.map(id=>all.find(i=>i.id===id)||null),null,null].slice(0,6),restAt:0}}
-let s,loaded='';try{let a=localStorage.getItem(key),b=key==='kwars5'?localStorage.getItem('kwars4'):null,c=key==='kwars5'?localStorage.getItem('kwars3'):null;s=a?JSON.parse(a):b?JSON.parse(b):c?migrate(JSON.parse(c)):fresh();if(!a&&(b||c)){let d=s.d||[];s.d=[d[0]||0,d[1]||0,0,d[2]||0,0];s.keys=s.d.map(x=>x>0);loaded='Alter Spielstand übernommen.'}}catch(e){s=fresh()}if(serverBoot)s=serverBoot.state||fresh();if(!s||!Array.isArray(s.eq)||s.eq.length!==6)s=fresh();/* Dungeon counters are reconciled only after all story and elite rosters are populated. */s.keyPity??=0;s.tower??=0;s.premium??=12;s.shop??=[];s.shopAt??=0;s.last??=Date.now();s.rooms=Array.from({length:13},(_,i)=>Math.max(0,Math.floor(Number(s.rooms?.[i])||0)));msg=loaded;
+function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],eq:[a,null,b,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
+// Only the current save format is accepted. A present but invalid save is never treated as a new game.
+let s,loaded='',kwSavedRaw=null,kwSaveWritable=false;
+function kwValidateCurrentState(state){
+ if(!state||typeof state!=='object'||Array.isArray(state)||state.version!==9||state.balanceVersion!==13||state.contentVersion!==14||
+  !Number.isSafeInteger(state.level)||state.level<1||!['xp','gold','energy'].every(k=>Number.isFinite(state[k]))||
+  !Array.isArray(state.stats)||state.stats.length!==5||!state.stats.every(Number.isFinite)||
+  !Array.isArray(state.eq)||state.eq.length!==6||!Array.isArray(state.bag)||
+  !Array.isArray(state.d)||!Array.isArray(state.keys)||!Array.isArray(state.rooms)||state.rooms.length!==13)
+  throw Error('Spielstand beschädigt oder nicht unterstützte Version. Gespeicherte Daten bleiben unverändert.');
+ return state;
+}
+function kwLoadCurrentState(raw){
+ if(raw===null)return fresh();
+ let state;try{state=JSON.parse(raw)}catch{throw Error('Spielstand beschädigt. Gespeicherte Daten bleiben unverändert.')}
+ return kwValidateCurrentState(state);
+}
+kwSavedRaw=serverBoot?null:localStorage.getItem(key);
+s=serverBoot?kwValidateCurrentState(serverBoot.state):kwLoadCurrentState(kwSavedRaw);
+kwSaveWritable=true;
+// Dungeon counters are reconciled after the full roster is populated.
+msg=loaded;

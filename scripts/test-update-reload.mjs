@@ -39,3 +39,28 @@ assert.doesNotMatch(browserUiSource,/\bkwStorageOK\b/);
 assert.doesNotMatch(bridgeSource,/\bkwStorageOK\b/);
 assert(browserUiSource.includes("err(x.result?.ok===false?x.result.reason:'')"));
 console.log('OK response handling no longer references removed storage probe');
+
+// Strict current-save loading: no recovery from a different key and no fresh replacement of corrupt data.
+const profileSource=readFileSync(new URL('../src/engine/core/03-profiles-saves-gm.js',import.meta.url),'utf8');
+const loadCode=profileSource.slice(profileSource.indexOf('function kwValidateCurrentState('),profileSource.indexOf('kwSavedRaw=serverBoot?'));
+let freshCalls=0;const load=new Function('fresh',loadCode+'return {load:kwLoadCurrentState,validate:kwValidateCurrentState}')(()=>{freshCalls++;return {new:true}});
+const valid={version:9,balanceVersion:13,contentVersion:14,level:20,xp:100,gold:200,energy:75,stats:[10,20,30,40,50],eq:Array(6).fill(null),bag:[],d:[3],keys:[true],rooms:Array(13).fill(0)};
+assert.deepEqual(load.load(JSON.stringify(valid)),valid);assert.equal(freshCalls,0);
+for(const raw of ['','{bad','null','{}',JSON.stringify({...valid,version:8}),JSON.stringify({...valid,eq:[]})])assert.throws(()=>load.load(raw),/Spielstand/);
+assert.equal(freshCalls,0);assert.deepEqual(load.load(null),{new:true});assert.equal(freshCalls,1);
+assert.doesNotMatch(profileSource,/kwars[34]\\b|function migrate\\(/);
+const progression=readFileSync(new URL('../src/engine/core/04-progression.js',import.meta.url),'utf8');
+const saveCode=progression.slice(progression.indexOf('let kwSaveFailed=false;'),progression.indexOf('}function note(t)')+1);
+let raw=JSON.stringify(valid),writes=0;
+const storage2={getItem:()=>raw,setItem(k,v){writes++;raw=v}};
+const saveContext={localStorage:storage2,key:'kwars5',s:structuredClone(valid),kwSavedRaw:raw,kwSaveWritable:true,serverBoot:null,parent:{kwSaveWarning(){}},hubLabel:x=>x};
+runInNewContext(saveCode+';this.save=save;',saveContext);
+assert.equal(saveContext.save(),true);assert.equal(writes,0,'unchanged save does not rewrite storage');
+saveContext.s.gold++;assert.equal(saveContext.save(),true);assert.equal(writes,1);
+raw='newer-tab-save';assert.equal(saveContext.save(),false);assert.equal(raw,'newer-tab-save');assert.equal(writes,1);
+saveContext.kwSaveWritable=false;assert.equal(saveContext.save(),false);assert.equal(writes,1);
+console.log('OK current saves only, corruption rejection, duplicate writes and stale-tab protection');
+const snapshots=readFileSync(new URL('../src/engine/features/04-interface-updates.js',import.meta.url),'utf8');
+assert(snapshots.includes('const clone=drain?app.cloneNode(true):null'));
+assert(snapshots.includes('if(!drain)return {lang:s.lang,scene:audioScene(),events:[]}'));
+console.log('OK action validation does not clone the render tree');

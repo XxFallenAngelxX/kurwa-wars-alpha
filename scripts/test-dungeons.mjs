@@ -100,7 +100,6 @@ const boot=new Function('zones','fullRoster','saved',bootHelpers+`
  const localStorage={getItem:k=>k==='kwars5'?JSON.stringify(saved):null};
  const key='kwars5',serverBoot=null,towerNames=[];let msg='';
  function fresh(){throw Error('Unexpected fresh save')}
- function migrate(){throw Error('Unexpected legacy migration')}
  function rememberItem(){}
  `+bootLoad+`
  const before=s.d.slice();
@@ -110,7 +109,7 @@ const boot=new Function('zones','fullRoster','saved',bootHelpers+`
  return {before,state:s};
  `);
 function bootFixture(d,foes={}){
- const saved={d,keys:d.map(k=>k>0),eq:Array(6).fill(null),bag:[],stats:[10,10,10,10,10],codex:{items:{},foes}};
+ const saved={version:9,balanceVersion:13,contentVersion:14,level:1,xp:0,gold:500,energy:100,rooms:Array(13).fill(0),d,keys:d.map(k=>k>0),eq:Array(6).fill(null),bag:[],stats:[10,10,10,10,10],codex:{items:{},foes}};
  const partial=zones.map((z,i)=>[z[0],z[1],z[2].slice(0,previous[i])]);
  return boot(partial,zones,saved);
 }
