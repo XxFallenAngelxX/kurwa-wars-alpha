@@ -84,9 +84,9 @@ try{
  assert(setsOK);
  await page.evaluate(()=>{window.__statFixture=s.stats.slice();s.stats=[157200,157200,157200,157200,157200];render()});
  const statWidths=await page.locator('.stat').evaluateAll(nodes=>nodes.map(n=>[...n.children].map(x=>Math.round(x.getBoundingClientRect().width))));
- assert.equal(statWidths.length,6);assert(statWidths.every(a=>a[1]===statWidths[0][1]));
+ assert.equal(statWidths.length,6);assert(statWidths.every(a=>a.length===2&&Math.abs(a[1]-statWidths[0][1])<=1));
  assert.equal(await page.locator('.hero .portrait51 img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
- await page.locator('button[onclick="showCritBasis()"]').click();assert(await page.locator('.statBasisSheet').isVisible());
+ await page.locator('.statDerived button[onclick="showStatBasis(1)"]').click();assert(await page.locator('.statBasisSheet').isVisible());assert(await page.locator('.statBasisSheet').textContent().then(x=>x.includes('50 %')));assert(await page.evaluate(()=>kwDodgeAgainst(.5,70,80)<kwDodgeAgainst(.5,70,75)&&kwDodgeAgainst(.5,70,75)<kwDodgeAgainst(.5,70,70)&&kwDodgeAgainst(.49,70,65)===.5));await page.evaluate(()=>closeItem());await page.locator('button[onclick="showCritBasis()"]').click();assert(await page.locator('.statBasisSheet').isVisible());
  await page.evaluate(()=>{closeItem();s.stats=window.__statFixture;delete window.__statFixture;render();});
  console.log('OK character 8 slots, 12 backpack slots, item migration, set thresholds, large stat alignment and full portrait');
 

@@ -11,7 +11,8 @@ state.eq=[gear(0,7)];const melee=context.totals();
 assert.equal(melee.weaponClass,'melee');assert.equal(melee.def,7);
 state.eq=[gear(7,7)];const ranged=context.totals();assert.equal(ranged.weaponClass,'ranged');assert(melee.atk>ranged.atk);
 state.stats[2]=30;assert(context.totals().atk>ranged.atk);
-state.stats[1]=10000;const agile=context.totals();assert.equal(agile.def,7);assert(agile.dodge>ranged.dodge&&agile.dodge<.30);
+state.stats[1]=10000;const agile=context.totals();assert.equal(agile.def,7);assert(agile.dodge>ranged.dodge&&agile.dodge===.50);
+assert(context.kwDodgeRating(0,70)===0);assert(context.kwDodgeRating(500,70)>context.kwDodgeRating(100,70));assert(context.kwDodgeRating(500,70)<context.kwDodgeRating(500,10));assert.equal(context.kwDodgeRating(1e9,70),.5);
 assert(context.luckDropMultiplier([0,0,0,0,100],1)>context.luckDropMultiplier([0,0,0,0,0],1));
 assert.equal(context.luckDropMultiplier([0,0,0,0,1e9],1),1.5);
 assert(context.luckDropMultiplier([0,0,0,0,100],100)<context.luckDropMultiplier([0,0,0,0,100],1));
@@ -137,7 +138,7 @@ for(let type=0;type<200;type++)for(const l of [1,5,10,20,30,60,100]){
   if(a.enemySet){assert.equal(eq.filter(i=>i.set47===a.enemySet.index).length,a.enemySet.pieces);for(const it of eq.filter(i=>i.set47===a.enemySet.index)){const base=enemyCtx.data.SET47_BASES[a.enemySet.index][it.slot];if(base>=0)assert.equal(it.a,base)}}
   if(a.enemyEnchant!==undefined){const it=eq.find(i=>i.enchant47===a.enemyEnchant);assert(it);const enchant=enemyCtx.data.ENCHANT47[a.enemyEnchant];if(enchant.slot!==undefined)assert.equal(it.slot,enchant.slot)}
 
-  assert(Number.isFinite(a.dodge)&&a.dodge>=0&&a.dodge<=.30&&a.crit<=.50);
+  assert(Number.isFinite(a.dodge)&&a.dodge>=0&&a.dodge<=.50&&a.crit<=.50);
   for(const k of ['pctPoison','pctFire','pctFrost','pctLightning','pctHoly','pctShadow','pctArcane'])assert((a[k]||0)<=.25);
   if(mode.difficulty===1){assert.equal(a.enemySet,undefined);assert.equal(a.enemyEnchant,undefined)}
   else if(l>=30){assert.equal(a.enemySet.pieces,mode.d===0?(l>=150?8:l>=100?6:l>=60?4:2):2);seenSets.add(a.enemySet.index)}

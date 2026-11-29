@@ -387,3 +387,14 @@
 @media(max-height:570px){#app.kwHeroNavCollapsed{grid-template-rows:48px minmax(0,1fr) calc(19px + env(safe-area-inset-bottom,0px))}}
 /* Preserve the original six-by-two inventory and do not scroll the character screen. */
 #app #screen:has(>.hero),#app #screen:has(>.hero)>.baggrid{overflow:hidden}
+
+/* Compact paired attribute and training cards. */
+#app main:has(>.hero) .stats{gap:3px 5px}
+#app main:has(>.hero) .stat{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:3px;min-height:0;align-items:stretch;background:#211b25;border:1px solid #594451;border-radius:5px;padding:2px}
+#app main:has(>.hero) .stat .statValue{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;padding:1px 3px;text-decoration:none;line-height:1.05;min-height:28px}
+#app main:has(>.hero) .stat .statValue small{font-size:10px;color:#d2bcaa;font-weight:500;white-space:normal;overflow-wrap:anywhere;line-height:1.05}
+#app main:has(>.hero) .stat .statValue strong{font-size:12px;color:#fff0d1;font-weight:800;max-width:100%;overflow-wrap:anywhere}
+#app main:has(>.hero) .stat .statUpgrade{flex-direction:column;flex-wrap:nowrap;gap:1px;padding:2px 3px;min-height:28px;line-height:1.05}
+#app main:has(>.hero) .stat .statUpgrade span{font-size:11px;color:#ffe2ae}
+#app main:has(>.hero) .stat .statUpgrade small{font-size:9px;line-height:1.05}
+#app main:has(>.hero) .statDerived .statValue+button{border-left:1px solid #594451;border-radius:0}

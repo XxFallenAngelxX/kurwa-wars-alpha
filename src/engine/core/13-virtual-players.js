@@ -106,7 +106,7 @@ function kwSimTurn(d,random=Math.random){
  {const before=a.hp;kwSimHeal(a,p.hp*(p.pctRegen||0));if(a.hp>before)visualEvents.push(['regen',i,a.hp-before])}
  const controlled=kwControlBegin(a.weaponFx);if(controlled&&a.hp>0&&b.hp>0)visualEvents.push([controlled,i,0]);
  if(a.hp>0&&b.hp>0&&!controlled){
-  dodge=random()<kwWeaponDodge(q.dodge,b.weaponFx);
+  dodge=random()<kwWeaponDodge(kwDodgeAgainst(q.dodge,b.level,a.level),b.weaponFx);
   if(!dodge){crit=random()<p.crit;const rage=1+Math.min(4,Math.floor((d.turn-1)/2)*.045);
    const ward=b.weaponFx.shrineWardUsed;
    damage=Math.min(b.hp,kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(p.atk*(a.fury?1.12:1)*(a.weaken?.85:1),a.weaponFx),kwReviveArmor(q.def,b.weaponFx,d.turn),b.level,.85+random()*.3,crit,rage,p.shrineCritical?.35:0),b.weaponFx,q));
@@ -350,7 +350,7 @@ function kwSimPveTurn(b,random=Math.random){
  revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else kwPveFoeHeal(b,n,fx)}
  kwPveFoeTurnStart(b,player,fx);if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,kwRedTeamDamage(b,b.bleedDamage));dec('bleed')}
  if(b.e>0&&b.h>0&&!kwControlBegin(fx)){
-  if((player?f.dodge>0:true)&&random()<kwVipSignatureDodge(b,player,kwWeaponDodge(player?f.dodge:p.dodge,target))){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
+  if((player?f.dodge>0:true)&&random()<kwVipSignatureDodge(b,player,kwWeaponDodge(kwDodgeAgainst(player?f.dodge:p.dodge,player?b.o.l:b.playerLevel,player?b.playerLevel:b.o.l),target))){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
   else{
    let crit=random()<(actor.crit||0),rage=1+Math.min(4,Math.floor((b.turn-1)/2)*.045),armor=f.def*(b.phase===1?1.35:1);
    let attack=player?p.atk*(e.fury?1.12:1):f.atk*(b.phase===2?1.25:1)*(e.weaken?.85:1);
@@ -370,7 +370,7 @@ function kwSimPveTurn(b,random=Math.random){
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
- let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.horrorBoss||f.redGuard||f.headHunter||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
+ let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,playerLevel:q.level,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.horrorBoss||f.redGuard||f.headHunter||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
  while(b.turn<400&&!kwSimPveTurn(b)){}
  return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a};
 }
