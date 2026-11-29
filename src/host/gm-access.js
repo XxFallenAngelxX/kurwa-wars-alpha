@@ -7,6 +7,7 @@
   const test=['1','test'].includes(params.get('gm')) || (/\/gm\.html$/i.test(location.pathname)&&params.get('gm')!=='publish');
   const requested=params.get('dev')==='1'||params.get('gm')==='publish';
   const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  let finishGMAuth;window.kwGMAuthReady=requested&&!test&&!local?new Promise(resolve=>{finishGMAuth=resolve}):Promise.resolve();
   window.KW_DEV_BUILD55=test||(local&&requested);
   // Existing engine uses this flag for the separate GM profile and editor UI.
   // It is not an authorization flag: writes additionally require a verified credential.
@@ -150,7 +151,7 @@
         window.kwLocalStore.setItem('kwars_profile_active_gm_v1','"gm_dev"');
         credential=token;baseSha=file.sha;window.KW_GM_BASE55=baseSha;window.KW_WORLD_LAYOUT55=layout;
         window.KW_GM_REMOTE55=true;window.KW_DEV_BUILD55=true;
-        input.value='';overlay.remove();window.kwSwitchProfile();
+        input.value='';overlay.remove();finishGMAuth?.();
       }catch(error){message.textContent=error.message||'GM-Anmeldung fehlgeschlagen.';input.value='';submit.disabled=false;input.disabled=false;input.focus()}
     });
   };

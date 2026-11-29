@@ -99,12 +99,14 @@ function chat46Draw(){
  let a=chat46Entries(),last=a.at(-1),stamp=chat46FilterKey+'|'+s.lang+'|'+a.length+'|'+(last?.at||0)+'|'+(last?.t||'');
  if(stamp===chat46Stamp)return;chat46Stamp=stamp;
  let lang=s.lang==='ru'?'ru-RU':s.lang==='en'?'en-GB':'de-DE',history=panel.querySelector('.kwChatHistory');
+ const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||history.scrollHeight-history.clientHeight-oldTop<=24;
  history.dataset.chatFilter=chat46FilterKey;
  history.innerHTML=chat46Filtered(a,chat46FilterKey).map(r=>{
   const kind=['combat','loot','system','dialogue','private'].includes(r.kind)?r.kind:'system',who=r.who||'',line=kind==='combat'?chat46Compact(r.t):r.t;
   const important=kind==='combat'&&!chat46Routine(r);
   return '<div class="kwChatLine '+kind+(important?' important':'')+'"><time>'+new Date(r.at).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})+'</time><div class="kwChatContent">'+(who?'<b>'+logEscape(who)+':</b> ':'')+'<span>'+logEscape(line)+'</span></div></div>';
  }).join('')||'<p class="muted">'+hubLabel('Noch keine Nachrichten.','No messages yet.','Сообщений пока нет.')+'</p>';
+ history.scrollTop=follow?history.scrollHeight:oldTop;
 }
 function chat46Sync(){
  if(chat46SeenState!==s){chat46SeenState=s;chat46SeenMsg=String(msg||'');chat46Stamp='';chat46Expanded=false;chat46FilterKey='all';let h=$('kwChatPanel')?.querySelector('.kwChatHistory');if(h)h.innerHTML=''}

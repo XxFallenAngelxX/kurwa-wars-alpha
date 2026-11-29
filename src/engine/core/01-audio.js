@@ -12,7 +12,7 @@ const AudioGame = (()=>{
  function scene(id){}
  function combatAttack(hit){parent.kwPlayCombatAttack?.(hit)}
  function fx(k,delay=0){parent.kwCombatFx?.(k,Math.max(0,Number(delay)||0))}
- function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;if(typeof chat46Npc==='function')chat46Npc(line);}}
+ function subtitle(line){let el=document.getElementById('npcSubtitle');if(!el){el=document.createElement('div');el.id='npcSubtitle';el.setAttribute('aria-hidden','true');el.style.display='none';document.body.appendChild(el)}el.hidden=!line;if(line){el.textContent=line.speaker+' · '+line.text;if(typeof chat46Npc==='function')chat46Npc(line);}}
  let textTimer=null,npcTextPersistent=false;
  function npcText(k){let count=NPC_GROUPS[k];if(!count||document.hidden)return;let i=Math.floor(Math.random()*count);if(i===lastLine[k])i=(i+1)%count;lastLine[k]=i;let line=NPC_LINES[k+i];if(page==='Kiosk'&&npcTextPersistent&&['kioskSnack','kioskFull'].includes(k)){if(typeof chat46Npc==='function')chat46Npc(line);return;}clearTimeout(textTimer);npcTextPersistent=(page==='Missionen'&&(k==='quest'||k==='questStart'))||(page==='Händler'&&['merchant','merchantBuy','merchantRoll'].includes(k))||(page==='Kiosk'&&['kiosk','kioskSnack','kioskFull'].includes(k));subtitle(line);if(!npcTextPersistent)textTimer=setTimeout(()=>subtitle(null),Math.min(6500,Math.max(2500,1000+line.text.length*45)));}
  function clearNpc(){npcTextPersistent=false;clearTimeout(textTimer);const el=document.getElementById('npcSubtitle');if(el)el.hidden=true;}

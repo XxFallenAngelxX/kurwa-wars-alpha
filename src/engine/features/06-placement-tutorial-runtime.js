@@ -164,9 +164,33 @@ function kwTourMeta55(){
  return {n,total:23,title:L(r[2],r[3],r[4]),body:n===7?(inventoryModal?L('Hier stellst du ein, welche neue Beute automatisch verkauft oder ins Lager verschoben wird. Lass die Filter zunächst ausgeschaltet, bis du sie bewusst nutzen möchtest.','Choose which new loot is automatically sold or stored. Leave filters off until you want to use them.','Здесь выбирается добыча для автопродажи и склада. Пока оставь фильтры выключенными.'):L('Tippe auf das kleine Zahnrad am Rucksack. Dort findest du automatische Inventarregeln. Sortieren und Verschieben helfen dir beim manuellen Ordnen.','Tap the small backpack gear for automatic inventory rules. Sort and Move help organize manually.','Нажми шестерёнку рюкзака для автоматических правил. Сортировка и перенос помогают вручную.')):L(r[5],r[6],r[7]),target,route,closeModal:modal&&!modalStep,next:next?L(n===23?'Rundtour beenden':'Weiter',n===23?'Finish tour':'Next',n===23?'Завершить':'Далее'):null,routeLabel:L('Zum Bereich','Go to area','К разделу'),closeLabel:L('Fenster schließen','Close window','Закрыть окно'),skipStep:n!==14?L('Schritt überspringen','Skip step','Пропустить шаг'):null,skip:L('Tour verlassen','Exit tour','Выйти из тура')};
 }
 window.__tour55=function(cmd){if(onboard52||gmAllowed())return false;const m=kwTourMeta55();if(!m)return false;const n=m.n;if(cmd==='exit'){kwTourSet55(99);if(n===0)closeItem();return true}if(cmd==='close'&&m.closeModal){closeItem();return true}if(cmd==='route'&&m.route&&!battle?.running){go(m.route);return true}if(cmd==='next'&&!m.next||cmd==='skip'&&!m.skipStep)return false;if(!['next','skip'].includes(cmd))return false;if(n===0){kwTourReplay55();return true}if(n===23){kwTourSet55(99);closeItem();return true}if([4,7,18,22].includes(n))closeItem();kwTourSet55(n+1);return true};
-const kwAct55=window.__act;window.__act=function(token,value,confirmed){const action=window.__controls?.get(token)?.action||'',n=s.tutorial55,result=kwAct55(token,value,confirmed);if(!result.ok||s.tutorial55!==n)return result;const modal=!$('modal').hidden;let advance=(n===3&&action.startsWith('showItem(')&&modal)||(n===8&&page==='Garage')||(n===10&&page==='Missionen')||(n===12&&!!s.travel)||(n===13&&!!battle)||(n===15&&action==='leave()')||(n===16&&page==='Held')||(n===17&&action.startsWith('showItem(')&&modal)||(n===19&&page==='Garage')||(n===20&&page==='Ausbau')||(n===21&&action.startsWith('roomDetail(')&&modal)||(n===22&&action.startsWith('upgradeRoom(')&&!!s.roomJob);if(advance)kwTourSet55(n+1);return result};
+function kwAdvanceTourAfterAction(action,n){if(s.tutorial55!==n)return;const modal=!$('modal').hidden;let advance=(n===3&&action.startsWith('showItem(')&&modal)||(n===8&&page==='Garage')||(n===10&&page==='Missionen')||(n===12&&!!s.travel)||(n===13&&!!battle)||(n===15&&action==='leave()')||(n===16&&page==='Held')||(n===17&&action.startsWith('showItem(')&&modal)||(n===19&&page==='Garage')||(n===20&&page==='Ausbau')||(n===21&&action.startsWith('roomDetail(')&&modal)||(n===22&&action.startsWith('upgradeRoom(')&&!!s.roomJob);if(advance)kwTourSet55(n+1);}
 const kwRender55=render;render=function(){if(page==='Dungeons'){dungeonPage=clamp(dungeonPage,0,Math.max(0,Math.ceil(kwVisibleDungeons55().length/5)-1));if(!kwFeatureAllowed(dungeonMode))dungeonMode='story';}kwRender55();if(onboard52||battle?.running)return;if(page==='Mehr')$('screen').querySelector('.settings51Group h3')?.parentElement.insertAdjacentHTML('beforeend','<button onclick="kwGuide54()"><span>'+hubLabel('Spielguide & Rundtour','Game guide & tour','Гайд и экскурсия')+'</span><span>›</span></button>');if(!kwCanEdit55())kwEdit55=false};
-const kwSnapshot55=window.__snapshot;window.__snapshot=function(drain=true){const x=kwSnapshot55(drain);x.tour55=kwTourMeta55();x.editor55=kwEdit55&&kwCanEdit55()&&page==='Garage'?{selected:kwSelected55,layout:kwLayout55,items:kwMap55.map(r=>({id:r[0],name:r[4]||hubLabel(...r[5])}))}:null;return x};
+// Direct native events: validate against the live modal, not a copied token table.
+const kwApp55=$('app');
+for(const eventName of ['click','input','change'])kwApp55.addEventListener(eventName,event=>{
+ const el=event.target.closest?.('button,input,select,[onclick]');if(!el)return;
+ const modal=$('modal');if(el.disabled||el.closest('[hidden]')||(!modal.hidden&&!modal.contains(el))){event.preventDefault();event.stopImmediatePropagation();return}
+ const action=el.getAttribute('on'+eventName)||'',n=s.tutorial55;
+ if(eventName==='change'&&el.id==='warehouseSearch47'&&!action)warehouseSearch47(el.value);
+ if(eventName==='click'&&action==='serverPortal()'){event.preventDefault();event.stopImmediatePropagation();location.href='/';return}
+ queueMicrotask(()=>{kwAdvanceTourAfterAction(action,n);window.kwRequestPresentation()});
+},true);
+// One renderer; preserve view-local state when the existing renderer replaces a region.
+const kwDirectRender=render;
+render=function(){
+ const screen=$('screen'),before=page,nav=$('nav'),navLeft=nav.querySelector('.kwNavStrip')?.scrollLeft||0;
+ const oldHeading=screen.querySelector('h2')?.textContent,world=screen.querySelector('.worldViewport'),worldLeft=world?.scrollLeft||0;
+ const scrolls=[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].map(e=>e.scrollTop);
+ const scrollTop=screen.scrollTop,log=screen.querySelector('.raidRecent'),logTop=log?.scrollTop||0,follow=!log||log.scrollHeight-log.clientHeight-logTop<=24;
+ const encounter=screen.querySelector('.arena')?.dataset.kwFxEncounter;
+ kwDirectRender();
+ const strip=nav.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;
+ const newWorld=screen.querySelector('.worldViewport');if(newWorld&&world)newWorld.scrollLeft=worldLeft;
+ if(before===page&&screen.querySelector('h2')?.textContent===oldHeading){screen.scrollTop=scrollTop;[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid')].forEach((e,i)=>e.scrollTop=scrolls[i]||0)}
+ const nextLog=screen.querySelector('.raidRecent');if(nextLog)nextLog.scrollTop=follow||encounter!==screen.querySelector('.arena')?.dataset.kwFxEncounter?nextLog.scrollHeight:logTop;
+ window.kwRequestPresentation();
+};
 const kwCss55=document.createElement('style');kwCss55.textContent='.kw55Guide{max-height:88%;overflow:auto;gap:10px;text-align:left}.kw55GuideHead{display:flex;align-items:center;gap:8px;flex-shrink:0}.kw55GuideHead h3{flex:1;margin:0}.kw55GuideIntro{display:grid;gap:9px;padding:10px;background:#302431;border-radius:8px}.kw55GuideTile{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:45px;text-align:left;flex-shrink:0}.kw55GuideArticle{padding:10px;line-height:1.5}.kw55GuideArticle h4{margin:12px 0 4px}.kw55Editing [data-map-id]{touch-action:none!important;cursor:move!important;outline:1px dashed #ffd37a}.kw55Editing .kw55MapSelected{outline:3px solid #ffe397!important}.kw55MapLocked{opacity:.55}.kw55EditToggle{flex-shrink:0}';document.head.append(kwCss55);
 
 migrateMyth52();if(onboard52)page='Profile';else if(parent.KW_GM_REMOTE55&&gmAllowed())page='Admin';render();

@@ -11,12 +11,11 @@ function gmSpecial47(kind,k=0){if(!gmAllowed()||!gmState().enabled||battle?.runn
 const old47GMView=gmView;gmView=function(){return old47GMView().replace('<div class="gmActions">','<div class="gmActions">'+SET47.map((x,k)=>`<button onclick="gmSpecial47('set',${k})" ${gmState().enabled?'':'disabled'}>Set · ${hubLabel(...x.n)}</button>`).join('')+`<button onclick="gmSpecial47('myth')" ${gmState().enabled?'':'disabled'}>${hubLabel('Mythische Testitems','Mythic test gear','Мифические тестовые предметы')}</button>`)};
 
 window.__events=[];
-for(const k of ['scene','fx']){AudioGame[k]=function(v,delay){if(skippingBattle&&k==='fx'&&!['win','lose','level','loot0','loot1','loot2','loot3','loot4','loot5','gem','key'].includes(v))return;if(k==='fx'&&delay&&parent.kwCombatFx){parent.kwCombatFx(v,delay);return;}window.__events.push([k,v]);if(window.__events.length>60)window.__events.shift();};}
-const kwCombatTick=tick;
-tick=function(){kwCombatTick();parent.kwRequestCombatView?.()};
-AudioGame.unlock=()=>{};AudioGame.status=()=>parent.localAudioStatus();
-window.confirm=()=>!!window.__confirmed;
-window.__controls=new Map();window.__tokens=new Map();window.__gmLevelDraft=null;window.__profileDraft='';
+for(const k of ['scene','fx']){AudioGame[k]=function(v,delay){if(skippingBattle&&k==='fx'&&!['win','lose','level','loot0','loot1','loot2','loot3','loot4','loot5','gem','key'].includes(v))return;if(k==='fx'&&delay&&window.kwCombatFx){window.kwCombatFx(v,delay);return;}if(k==='fx')window.__events.push([k,v]);if(window.__events.length>60)window.__events.shift();};}
+AudioGame.unlock=()=>window.kwAudioControls.unlock();
+AudioGame.set=(key,value)=>{window.kwAudioControls.set(key,value);const label=$('audioVal_'+key);if(label)label.textContent=value+' %'};
+AudioGame.toggle=()=>{window.kwAudioControls.toggle();render()};
+AudioGame.status=()=>window.localAudioStatus();
 window.__canReloadForUpdate=()=>page!=='Kampf'&&!battle?.running&&$('modal').hidden;
 function updateAdventureBar(){
  const bar=$('adventureBar');if(!bar)return;
@@ -32,66 +31,35 @@ function updateAdventureBar(){
  bar.title=title+' · '+state;
  bar.setAttribute('aria-label',title+' · '+state);
 }
-let kwSnapshotCache=null;
-window.__snapshot=function(drain=true){
- chat46Sync();updateAdventureBar();if(typeof kwBattleInspectSync==='function')kwBattleInspectSync();const app=$('app'),modal=$('modal'),isModal=!modal.hidden;if(page==='Admin'&&window.__gmLevelDraft!==null&&$('gmLevel'))$('gmLevel').value=window.__gmLevelDraft;
- if($('profileInput'))$('profileInput').value=window.__profileDraft;const roots=[...app.querySelectorAll('button,input,select,[onclick]')];
- const audioText=app.querySelector('#audioStatus')?parent.localAudioStatus():'';
- const old=window.__tokens, next=new Map(),controls=new Map(),counts=new Map();
-  let context=page+'|'+(isModal?'modal':'main')+'|'+(sel||'');
-  if(page==='Händler')context+='|'+s.shop.map(q=>q.i?.id+':'+q.sold).join(',');
-  if(page==='Missionen')context+='|'+mp+'|'+(s.travel?.start||'')+'|'+offers.map(q=>q.qid).join(',');
-  if(page==='Expedition')context+='|'+(s.expedition?.run?.step??-1)+'|'+s.expedition?.run?.status;
-  if(page==='Dungeons')context+='|'+dp+'|'+dungeonMode+'|'+s.d.join(',')+'|'+s.tower+'|'+fairyProgress();
-  if(page==='Pfandspiel')context+='|'+(s.pf?.round?.id||'')+'|'+(s.pf?.round?.moves||0);
 
- // Unchanged snapshots reuse sanitized markup. Actions always rebuild live controls.
- const subText=$('npcSubtitle'),now=Date.now(),dialogue=page==='Kampf'&&battle?['player','enemy'].map(k=>{const d=battle.dialogue45?.[k];return d&&d.until>now?d.text:''}):[subText?.hidden,subText?.textContent];
- const signature=drain?JSON.stringify([context,s.lang,audioText,dialogue,roots.filter(e=>e.tagName==='INPUT'||e.tagName==='SELECT').map(e=>[e.value,e.tagName==='SELECT'?Array.from(e.options,o=>o.selected):null]),app.outerHTML]):null;
- if(drain&&kwSnapshotCache?.signature===signature)return {markup:kwSnapshotCache.markup,lang:s.lang,scene:audioScene(),events:window.__events.splice(0)};
- kwSnapshotCache=null;
- const clone=drain?app.cloneNode(true):null,copies=clone?[...clone.querySelectorAll('button,input,select,[onclick]')]:[];
- const audioStatus=clone?.querySelector('#audioStatus');if(audioStatus)audioStatus.textContent=audioText;
- for(let i=0;i<roots.length;i++){
-  const e=roots[i],c=copies[i];if(drain&&!c)continue;
-  if(c&&(e.tagName==='INPUT'||e.tagName==='SELECT')){c.setAttribute('value',e.value);if(e.tagName==='SELECT')for(let j=0;j<c.options.length;j++)c.options[j].toggleAttribute('selected',e.options[j].selected);}
-  const action=e.getAttribute('onclick')||e.getAttribute('onchange')||e.getAttribute('oninput')||(e.id==='journeyNotice'?'journeyShortcut()':e.id==='gmLevel'?'gmLevelInput':e.id==='profileInput'?'profileTextInput':'');
-  if(!action||e.disabled||e.closest('[hidden]')||(isModal&&!modal.contains(e)))continue;
-  const base=context+'|'+action+'|'+(e.id||'');const n=counts.get(base)||0;counts.set(base,n+1);const key=base+'|'+n;
-  const token=old.get(key)||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-  next.set(key,token);controls.set(token,{element:e,action});if(!c)continue;c.dataset.control=token;
-  if(/^(resetGame|cancelShift|pfAbort|sacrifice|discardMaterial|socketGem|enchantApply47)\(/.test(action))c.dataset.confirm='1';
-  if(action.startsWith('AudioGame.'))c.dataset.audio=action;
-  if(action==='serverPortal()')c.dataset.portal='1';
+let kwPresentPending=false,kwSpeechStamp='',kwSpeechAnchor=null,kwCrystalRoots=new WeakMap();
+function kwDecorateCrystals(root){
+ if(!root)return;
+ // Only text nodes containing a literal currency glyph are transformed.
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.includes('◆'))nodes.push(n)}
+ for(const node of nodes){const fragment=document.createDocumentFragment();node.nodeValue.split('◆').forEach((v,i)=>{if(i){const img=document.createElement('img');img.className='crystal52Icon';img.src='@@LOCAL:kw52_crystal.webp@@';img.alt=hubLabel('Kristalle','Crystals','Кристаллы');fragment.append(img)}fragment.append(document.createTextNode(v))});node.replaceWith(fragment)}
+}
+function kwPresent(){
+ const app=$('app');if(!app)return;
+ chat46Sync();updateAdventureBar();
+ if(typeof kwBattleInspectSync==='function')kwBattleInspectSync();
+ const sub=$('npcSubtitle'),anchor=app.querySelector('.arena,.shophead,.kiosk,.pfHost,.missionScene');
+ const speech=page==='Kampf'&&battle?['player','enemy'].map(k=>kwFightSpeechLine(battle,k)):sub&&!sub.hidden?sub.textContent:'';
+ const stamp=JSON.stringify([page,!!battle?.running,speech,s.lang]);
+ if(anchor!==kwSpeechAnchor||stamp!==kwSpeechStamp){
+  app.querySelectorAll('.fightSpeech,.npcSpeech,.questDialogue').forEach(e=>e.remove());
+  world45Dialogues(app);kwSpeechAnchor=anchor;kwSpeechStamp=stamp;
  }
- // The replicated backdrop has its own capability, not a parent data-control.
- // Bind it to the current modal controls so stale clicks cannot dismiss a different dialog.
- if(isModal&&kwModalCanDismiss(modal)){
-  const key=context+'|backdrop|'+[...controls.values()].map(c=>c.action).join('|');
-  const token=old.get(key)||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-  next.set(key,token);controls.set(token,{element:modal,action:'kwDismissBackdrop()'});if(clone)clone.querySelector('#modal').dataset.backdropControl=token;
- }
- window.__tokens=next;window.__controls=controls;
- // Action validation refreshes live controls only; it never clones or serializes the game DOM.
- if(!drain)return {lang:s.lang,scene:audioScene(),events:[]};
- const clean=root=>{for(const el of [root,...root.querySelectorAll('*')])for(const a of [...el.attributes]){if(/^on/i.test(a.name))el.removeAttribute(a.name);else if(a.value.includes('http://kw-engine.invalid'))el.setAttribute(a.name,a.value.split('http://kw-engine.invalid').join(''));}root.querySelectorAll('script,iframe,object,embed').forEach(e=>e.remove());};
- world45Dialogues(clone);clean(clone);const walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);let nodes=[];while(walker.nextNode())if(walker.currentNode.nodeValue.includes('◆'))nodes.push(walker.currentNode);for(let node of nodes){let f=document.createDocumentFragment(),parts=node.nodeValue.split('◆');parts.forEach((v,j)=>{if(j){let img=document.createElement('img');img.className='crystal52Icon';img.src='@@LOCAL:kw52_crystal.webp@@';img.alt=hubLabel('Kristalle','Crystals','Кристаллы');f.append(img)}f.append(document.createTextNode(v))});node.replaceWith(f)}let sub=null;
- const events=drain?window.__events.splice(0):[];
- const markup=clone.outerHTML+(sub?sub.outerHTML:'');if(drain)kwSnapshotCache={signature,markup};
- return {markup,lang:s.lang,scene:audioScene(),events};
-};
-window.__act=function(token,value,confirmed){
- window.__snapshot(false);const c=window.__controls.get(token);if(!c)return {ok:false,reason:'Ansicht geändert. Bitte erneut auswählen.'};
- const e=c.element;window.__confirmed=confirmed===true;
- try{
-  if(c.action==='serverPortal()')return {ok:true,portal:true};
-  if(c.action==='kwDismissBackdrop()'){if(e!==$('modal')||!kwModalCanDismiss(e))return {ok:false,reason:'Dialog kann nicht geschlossen werden.'};closeItem();window.__tokens.clear();return {ok:true,action:c.action};}
-  if(e.tagName==='INPUT'||e.tagName==='SELECT'){
-   if(c.action==='profileTextInput'){if(typeof value!=='string'||value.length>20)return {ok:false,reason:'Ungültiger Name.'};window.__profileDraft=value;e.value=value;return {ok:true};}if(e.id==='warehouseSearch47'){if(typeof value!=='string'||value.length>100)return {ok:false,reason:'Invalid search'};warehouseSearch47(value);window.__tokens.clear();return {ok:true};}if(e.tagName==='SELECT'){if(typeof value!=='string'||![...e.options].some(o=>o.value===value))return {ok:false,reason:'Invalid filter'};e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));window.__tokens.clear();return {ok:true};}if(!['number','range'].includes(e.type)||typeof value!=='string'||value.length>32||!/^[-+]?\d+(\.\d+)?$/.test(value)||!Number.isFinite(Number(value)))return {ok:false,reason:'Ungültiger Eingabewert.'};
-   e.value=value;if(c.action==='gmLevelInput')window.__gmLevelDraft=e.value;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
-  }else {if(c.action==='profileCreateDialog()')window.__profileDraft='';e.click();if(c.action==="gmAction('level')")window.__gmLevelDraft=null;}
-  window.__tokens.clear();return {ok:true,action:c.action};
- }finally{window.__confirmed=false;}
+ for(const root of [$('res'),$('screen'),$('modal')])if(root&&kwCrystalRoots.get(root)!==root.firstChild){kwDecorateCrystals(root);kwCrystalRoots.set(root,root.firstChild)}
+ const audioStatus=$('audioStatus');if(audioStatus)audioStatus.textContent=AudioGame.status();
+ document.documentElement.lang=s.lang||'de';
+ const editor=kwEdit55&&kwCanEdit55()&&page==='Garage'?{selected:kwSelected55,layout:kwLayout55,items:kwMap55.map(r=>({id:r[0],name:r[4]||hubLabel(...r[5])}))}:null;
+ window.kwPresentGame?.({scene:audioScene(),events:window.__events.splice(0),tour55:kwTourMeta55(),editor55:editor});
+}
+window.kwRequestPresentation=function(){
+ if(kwPresentPending)return;kwPresentPending=true;
+ requestAnimationFrame(()=>{kwPresentPending=false;kwPresent()});
 };
 function migrateMyth52(){let changed=false;for(let i of [...s.eq,...s.bag,...(hqState().warehouse||[]),...(s.shop||[]).map(o=>o.i)])if(myth47(i)&&Array.isArray(i.mods)&&i.mods.length<8){let n=i.mods.length;extendMyth52(i);if(i.mods.length!==n)changed=true}if(changed)save();return changed}
 

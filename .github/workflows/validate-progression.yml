@@ -43,6 +43,10 @@ jobs:
       - run: npm run test:update
       - run: npm run test:vip-signatures
       - run: npm run check
+      - name: Real browser regression (mobile viewport, offline restart, GM editor)
+        run: |
+          npm install --no-save --package-lock=false playwright-core
+          node scripts/test-browser-runtime.mjs
       - name: Commit generated build on current branch
         run: |
           git add generated/engine-template.js generated/sw-version.js assets/registry.js assets/vip/signature-icons.webp

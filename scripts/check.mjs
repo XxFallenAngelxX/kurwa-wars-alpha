@@ -111,3 +111,6 @@ for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/registe
 assert(read('src/host/engine-bridge.js').includes('await window.kwOfflineReady;'));
 assert(read('src/host/browser-ui.js').includes('await kwDecodeFirstView();window.kwBoot?.ready()'));
 console.log('OK current world layout export, changed coordinates, invalid ID rejection and startup ordering');
+
+new Script([...paths].filter(p=>p.startsWith('src/host/')).map(read).join('\n')+'\n'+generated(),{filename:'combined host and direct engine'});
+console.log('OK shared global declaration syntax');

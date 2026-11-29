@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {chromium} from 'playwright-core';
+const executablePath=process.env.CHROME_PATH||['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+assert(executablePath,'Chromium must be installed on CI');
+const server=spawn(process.execPath,['scripts/dev.mjs'],{stdio:'inherit'});
+let browser;
+try{
+ for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:8080/')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
+ browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
+ page.on('dialog',d=>d.accept());
+ const ready=async()=>{try{await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}catch(e){console.error(await page.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents());throw e}assert.equal(await page.locator('iframe').count(),0);assert.equal(await page.locator('#mount #app').count(),1);assert.equal(await page.locator('#screen').count(),1);assert.deepEqual(errors,[])};
+ await page.goto('http://127.0.0.1:8080/');await ready();
+ assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
+ await page.locator('button[onclick="profileCreateDialog()"]').click();
+ await page.locator('#profileInput').fill('Browser Test');
+ await page.locator('button[onclick="submitProfile()"]').click();
+ await page.waitForFunction(()=>window.kwBoot?.finished===true&&typeof activeProfile!=='undefined'&&activeProfile.name==='Browser Test',{},{timeout:45000});
+ await ready();
+ await page.evaluate(()=>{s.tutorial55=99;closeItem();go('Held');save();});
+ await page.locator('nav button[onclick="go(\'Garage\')"]').click();
+ await page.waitForSelector('.worldViewport');
+ const saved=await page.evaluate(()=>({id:activeProfile.id,level:s.level,gold:s.gold,stored:__save48()}));
+ assert(saved.stored);
+ await context.setOffline(true);const began=Date.now();await page.reload({waitUntil:'domcontentloaded'});await ready();
+ assert.equal(await page.evaluate(()=>activeProfile.id),saved.id);
+ assert.equal(await page.evaluate(()=>s.level),saved.level);
+ assert(Date.now()-began<15000,'Warm offline startup exceeded 15 seconds in CI');
+ await page.locator('nav button[onclick="go(\'Garage\')"]').click();await page.waitForSelector('.worldViewport');
+ await page.locator('nav button[onclick="go(\'Held\')"]').click();
+ assert.equal(await page.locator('.hero').count(),1);
+ assert.deepEqual(errors,[]);
+ await context.setOffline(false);
+ await page.goto('http://127.0.0.1:8080/gm.html');await ready();
+ await page.evaluate(()=>go('Garage'));
+ await page.locator('.kw55EditToggle').click();
+ await page.waitForSelector('.kw55Editor:not([hidden])');
+ assert(await page.evaluate(()=>window.__layout55('update','market',{x:87.25})));
+ await page.waitForFunction(()=>kwEditorData55?.layout?.market?.x===87.25);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Layout speichern',exact:true}).click();assert.equal((await download).suggestedFilename(),'world-layout.js');
+ assert.deepEqual(errors,[]);
+ console.log('OK real browser: single DOM, native actions, profile persistence, warm offline restart and GM layout export');
+}finally{await browser?.close();server.kill();}

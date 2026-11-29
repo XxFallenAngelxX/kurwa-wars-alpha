@@ -7,8 +7,8 @@ async function scenario(initialController){
  const reg={update:async()=>{calls.update++}};
  const sw={controller:initialController?{postMessage(msg,ports){ports[0].onmessage?.({data:{type:'ready',done:1,total:1}})}}:null,addEventListener:(n,fn)=>{if(n==='controllerchange'&&listeners[n]){const prev=listeners[n];listeners[n]=()=>{prev();fn()}}else listeners[n]=fn},removeEventListener(){},register:async()=>reg};
  const context={navigator:{serviceWorker:sw,onLine:true},document:{hidden:false,activeElement:null,getElementById:()=>state.editor?{querySelector:()=>({})}:null,addEventListener(){}},
-  kwFrame:{contentWindow:{__canReloadForUpdate:()=>state.safe,__save48:()=>{calls.save++;return state.saveOK}}},location:{reload:()=>calls.reload++},
-  window:{isSecureContext:true,addEventListener(){}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout(){},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}},console};
+  location:{reload:()=>calls.reload++},
+  window:{isSecureContext:true,kwBoot:{finished:true},__canReloadForUpdate:()=>state.safe,__save48:()=>{calls.save++;return state.saveOK},addEventListener(){}},setInterval:fn=>intervals.push(fn),setTimeout:()=>0,clearTimeout(){},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}},console};
  runInNewContext(readFileSync(new URL('../src/host/register-sw.js',import.meta.url),'utf8'),context);
  await Promise.resolve();await Promise.resolve();
  return {listeners,intervals,calls,state};
@@ -37,7 +37,7 @@ console.log('OK readable save survives quota failure and writes recover');
 const browserUiSource=readFileSync(new URL('../src/host/browser-ui.js',import.meta.url),'utf8');
 assert.doesNotMatch(browserUiSource,/\bkwStorageOK\b/);
 assert.doesNotMatch(bridgeSource,/\bkwStorageOK\b/);
-assert(browserUiSource.includes("err(x.result?.ok===false?x.result.reason:'')"));
+assert(browserUiSource.includes('window.kwPresentGame='));
 console.log('OK response handling no longer references removed storage probe');
 
 // Strict current-save loading: no recovery from a different key and no fresh replacement of corrupt data.
@@ -61,7 +61,7 @@ raw=JSON.stringify({...valid,gold:saveContext.s.gold+1});saveContext.s.gold++;as
 raw='newer-tab-save';assert.equal(saveContext.save(),false);assert.equal(raw,'newer-tab-save');assert.equal(writes,1);
 saveContext.kwSaveWritable=false;assert.equal(saveContext.save(),false);assert.equal(writes,1);
 console.log('OK current saves only, corruption rejection, duplicate writes and stale-tab protection');
-const snapshots=readFileSync(new URL('../src/engine/features/04-interface-updates.js',import.meta.url),'utf8');
-assert(snapshots.includes('const clone=drain?app.cloneNode(true):null'));
-assert(snapshots.includes('if(!drain)return {lang:s.lang,scene:audioScene(),events:[]}'));
-console.log('OK action validation does not clone the render tree');
+const direct=readFileSync(new URL('../src/engine/features/04-interface-updates.js',import.meta.url),'utf8');
+for(const text of [direct,browserUiSource,bridgeSource])for(const retired of ['__snapshot','__act(','kwFrame.contentWindow','localApi(','kwComparableMarkup','/api/game/poll'])assert(!text.includes(retired),'Retired rendering transport: '+retired);
+assert(direct.includes('function kwPresent()'));assert(bridgeSource.includes("script.src='./generated/engine-template.js'"));
+console.log('OK direct browser renderer; retired snapshot and API transport absent');

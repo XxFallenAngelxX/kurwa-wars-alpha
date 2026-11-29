@@ -1,1 +1,1 @@
-Object.defineProperty(window,'localStorage',{value:parent.kwLocalStore});window.AudioContext=undefined;window.webkitAudioContext=undefined;
+// The direct engine shares the browser document and native localStorage. No frame bootstrap.

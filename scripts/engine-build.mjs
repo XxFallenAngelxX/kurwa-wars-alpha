@@ -1,7 +1,8 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
+import {createHash} from 'node:crypto';
 export const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export const read=p=>readFileSync(resolve(root,p),'utf8').replace(/\r\n/g,'\n');
 export function template(){
@@ -15,5 +16,25 @@ export function template(){
  for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new Script(m[1],{filename:'engine script at '+m.index});
  return html;
 }
-export function generated(){return '// GENERATED: npm run build; edit src/engine and src/styles/engine instead.\nconst KW_TEMPLATE='+JSON.stringify(template())+';\n'}
+// Compile the existing engine into one classic script. No second document or runtime HTML transport.
+export function generated(){
+ const resolveAssets=text=>text.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>{
+  const portrait='assets/portraits/'+key+'.webp',raw='assets/raw/images/'+key;
+  const path=existsSync(resolve(root,portrait))?portrait:raw;
+  const bytes=readFileSync(resolve(root,path)),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  return './'+path+'?v='+hash.slice(0,16);
+ });
+ const manifest=JSON.parse(read('src/engine/manifest.json')),paths=Object.values(manifest).flat();
+ const markup=resolveAssets(read('src/engine/frame.html').match(/<body>([\s\S]*?)<script>/i)?.[1]||'');
+ if(!markup)throw Error('Engine mount markup missing');
+ const styles=resolveAssets(paths.filter(p=>p.endsWith('.css')).map(read).join('\n'));
+ const code=resolveAssets(paths.filter(p=>p.endsWith('.js')).map(read).join('\n'));
+ // The engine AudioGame facade owns NPC text only; the host AudioGame owns real audio.
+ const source="// GENERATED: npm run build; direct browser engine.\n'use strict';\n"+
+  "document.getElementById('gameStyles').textContent="+JSON.stringify(styles)+";\n"+
+  "document.getElementById('mount').innerHTML="+JSON.stringify(markup)+";\n"+
+  code.replace(/\bAudioGame\b/g,'kwEngineAudioGame').replace(/\bparent\./g,'window.')+"\n";
+ new Script(source,{filename:'generated direct engine'});
+ return source;
+}
 export function build(){const p=resolve(root,'generated/engine-template.js');mkdirSync(dirname(p),{recursive:true});writeFileSync(p,generated(),'utf8');return p}
