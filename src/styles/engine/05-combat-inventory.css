@@ -231,15 +231,16 @@ main.gmScreen>*{flex:0 0 auto;min-height:auto}
 .kwVipGuest .fightart{border-color:#bca5ff;box-shadow:0 0 18px #8e70e0a0}
 
 
-/* VIP scene stays underneath the actual combat UI. The visible action card lives in a host portal. */
-html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""]){position:relative!important;isolation:isolate;overflow:hidden}
-html #app .arena .kwVipSceneBackdrop{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none;overflow:hidden;background:#130c12}
-html #app .arena .kwVipSceneBackdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.15) brightness(.88)}
-html #app .arena .kwVipSceneBackdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0b081522,transparent 45%,#09070b8c);pointer-events:none}
-html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""])>.fighter,html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""])>.vs{position:relative;z-index:1}
-html #app .arena[data-kw-vip-scene="continental"] .foe .fightart{border-color:#ffe6a9!important;box-shadow:0 0 24px #ffc653a8,inset 0 0 18px #ffc65365}
-html #app .arena[data-kw-vip-scene="rage"] .foe .fightart,html #app .arena[data-kw-vip-scene="overdrive"] .foe .fightart{border-color:#ff5845!important;box-shadow:0 0 26px #ff301bbc,inset 0 0 20px #ff301b50}
-html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:kwVipSceneDissolve 1000ms ease-out var(--kw-scene-delay,0ms) both}
-@keyframes kwVipSceneDissolve{0%{opacity:0}100%{opacity:1}}
-html #app .arena .kwVipEventLayer{display:none!important}
-@media(prefers-reduced-motion:reduce){html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:none}}
+/* VIP state artwork stays independent of the transient host card. */
+html #app .arena[data-kw-vip-scene]:not([data-kw-vip-scene=""]){position:relative!important;isolation:isolate;overflow:hidden;--kw-event-accent:#ffc861}
+html #app .arena[data-kw-vip-scene="rage"],html #app .arena[data-kw-vip-scene="overdrive"]{--kw-event-accent:#ff4939}
+html #app .arena[data-kw-vip-scene="swap"]{--kw-event-accent:#bea5ff}
+html #app .arena .kwVipSceneBackdrop{position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none;overflow:hidden;background:#130c12}
+html #app .arena .kwVipSceneBackdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.12) brightness(.84)}
+html #app .arena .kwVipSceneBackdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0b081527,transparent 48%,#09070b95);pointer-events:none}
+html #app .arena[data-kw-vip-scene="continental"] .foe .fightart,html #app .arena[data-kw-vip-scene="rage"] .foe .fightart,html #app .arena[data-kw-vip-scene="overdrive"] .foe .fightart{border-color:var(--kw-event-accent)!important;box-shadow:0 0 22px var(--kw-event-accent)}
+html #app .arena .kwVipEventLayer{display:none!important;position:absolute!important;inset:0!important;pointer-events:none!important}
+html #app .arena .kwVipSceneBackdrop[data-kw-vip-scene-play="1"]{animation:kwVipSceneDissolve 1100ms ease-out var(--kw-scene-delay,0ms) both}
+html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scene-play]):not([data-kw-vip-scene-settled]){opacity:0}
+@keyframes kwVipSceneDissolve{0%,15%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){html #app .arena .kwVipSceneBackdrop{animation:none!important}}
