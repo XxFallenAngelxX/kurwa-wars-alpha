@@ -69,3 +69,15 @@
 #app .kwEncounterActions{grid-template-columns:minmax(0,1fr);flex:none}
 #app .kwEncounterActions>button{min-height:42px}
 @media(max-height:570px){#app>nav .kwNavStrip>button{flex-basis:58px;min-width:58px}#app .kwEncounterActions>button{min-height:34px}}
+
+/* Readable MMO chat: compact time column, no redundant channel tags, dialogue first. */
+#app .kwChatLine{display:grid;grid-template-columns:3em minmax(0,1fr);column-gap:5px;align-items:baseline;font-size:clamp(11px,2.6vw,13px);line-height:1.38;padding:2px 0}
+#app .kwChatLine time{margin:0;color:#a99d98;font-variant-numeric:tabular-nums;font-size:10px}
+#app .kwChatContent{min-width:0;overflow-wrap:anywhere}
+#app .kwChatLine.dialogue{color:#fff1d7;background:#ba874b12;border-left:2px solid #d8af6f;padding-left:4px;margin:2px 0}
+#app .kwChatLine.dialogue b{color:#ffd38a}
+#app .kwChatLine.combat{color:#b3aaa7}
+#app .kwChatLine.combat.important{color:#eddfcc}
+#app .kwChatFilters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#app .kwChatFilters>button{font-size:10px;min-height:22px}
+#app>#kwChatDock .kwChatPanel{height:clamp(120px,34dvh,240px);background:linear-gradient(90deg,#140f19f5,#211923ed)}
