@@ -267,7 +267,21 @@
   if(e.kind==='epic'){
    const type=e.element,colors={wickRage:'#ff5144',redArrival:'#ffe19c',isaacStasis:'#50ddff',epicEcho:'#a2baff',epicReactor:'#ff903b',epicFate:'#d2a1ff',epicMirror:'#e3f5ff',epicPhase:'#75e8ff',epicRewind:'#ffd889',epicSoul:'#ef73c4',epicDebt:'#e6a06a',epicEntropy:'#84efb7',epicChain:'#ffe2a0',epicFreeze:'#a2e9ff',epicStun:'#ffdc75',epicSlow:'#8eb4ff',epicSilence:'#c4a0eb',epicCurse:'#b958e8',epicPrayer:'#ffe8a0',epicSanctuary:'#8df2b3',epicCleanse:'#f4f5c8'},c=colors[type]||gold;
    const x=r.cx,y=r.cy,alpha=Math.min(1,p*9)*f;
-   if(/^vip\d+$/.test(type)){const color=({vip4:'#f1d28e',vip0:'#ff7a56',vip8:'#e4a67b',vip10:'#fff0ba',vip2:'#b7e6ff',vip6:'#d5b174',vip7:'#ffd16a',vip12:'#a4e5ff',vip107:'#88e7ad',vip117:'#c08dff',vip128:'#f09da2'})[type]||gold;glow(x,y,size*1.4,color,alpha*.6);ring(x,y,size*(.5+ease(p)*.9),color,2.5,alpha);if(e.value<0){slash(x,y,size,1,color,alpha,p);sparks(x,y,size,color,p,9,seed)}else glyph(x,y,size*.8,color,alpha,p)}else if(type==='wickRage'){glow(x,y,size*1.65,c,alpha*.65);for(let i=0;i<3;i++)slash(x,y,size*(.75+i*.16),-1+i*.8,c,alpha,p);sparks(x,y,size*1.4,c,p,15,seed,'ember')}else if(type==='redArrival'){glow(x,y,size*1.7,c,alpha*.7);for(let i=0;i<3;i++)ring(x,y,size*(.55+i*.3+ease(p)*.45),c,2,alpha);glyph(x,y,size,c,alpha,p)}else if(type==='isaacStasis'){for(let i=0;i<4;i++)ring(x,y,size*(.45+i*.23+ease(p)*.3),c,1.6,alpha);glow(x,y,size*1.25,c,alpha*.5)}else if(type==='epicEcho'||type==='epicRewind'){glyph(x,y,size*(.85+p*.45),c,alpha,p*(type==='epicRewind'?-5:5));for(let i=0;i<3;i++)slash(x,y,size*(.65+i*.25),p*2+i*.7,c,alpha*(1-i*.22),p)}
+   if(/^vip\d+$/.test(type)){const color=({vip4:'#f1d28e',vip0:'#ff7a56',vip8:'#e4a67b',vip10:'#fff0ba',vip2:'#b7e6ff',vip6:'#a1bc87',vip7:'#ffd16a',vip12:'#a4e5ff',vip107:'#88e7ad',vip117:'#c08dff',vip118:'#50ddff',vip128:'#f09da2'})[type]||gold;glow(x,y,size*1.45,color,alpha*.55);
+    if(type==='vip0'){for(let i=0;i<3;i++){const yy=y-size*.7+size*.7*i;line(x-size*.85,yy,x+size*.85,yy,color,2,alpha)}burst(x,y,size,color,p,seed,10)}
+    else if(type==='vip2'){for(let i=0;i<8;i++){const t=i*Math.PI/4+p*2;diamond(x+Math.cos(t)*size*(1-p*.65),y+Math.sin(t)*size*(1-p*.65),size*.14,color,alpha,t)}ring(x,y,size*(1-p*.5),color,2,alpha)}
+    else if(type==='vip4'){for(let i=0;i<3;i++)ring(x,y,size*(.5+i*.2+ease(p)*.2),color,2.1,alpha);if(e.value<0)slash(x,y,size,1,color,alpha,p)}
+    else if(type==='vip6'){for(let i=0;i<3;i++)ring(x,y,size*(.35+i*.28+ease(p)*.4),color,2,alpha*(1-i*.18));if(e.value<0)burst(x,y,size,color,p,seed,6)}
+    else if(type==='vip7'){for(let i=0;i<5;i++)line(x+(i-2)*size*.25,y+size*.7,x+(i-2)*size*.25,y-size*p,color,2,alpha);glow(x,y,size*1.3,color,alpha*.8)}
+    else if(type==='vip8'){for(let i=0;i<2;i++)slash(x,y,size*(.85+i*.25),-.6+i*1.2,color,alpha,p);sparks(x,y,size,color,p,12,seed)}
+    else if(type==='vip10'){physicalImpact(x,y,size,p,1,seed,true,e.fast,true);burst(x,y,size*1.2,color,p,seed,9)}
+    else if(type==='vip12'){spiral(x,y,size*1.2,color,alpha,p,2);for(let i=0;i<3;i++)ring(x,y,size*(.45+i*.25+p*.2),color,1.4,alpha)}
+    else if(type==='vip107'){glyph(x,y,size*1.1,color,alpha,p*2);for(let i=0;i<3;i++)slash(x,y,size*(.7+i*.15),i*1.3,color,alpha,p)}
+    else if(type==='vip117'){spiral(x,y,size*1.5,color,alpha,-p,3);bolt(other.cx,other.cy,x,y,color,alpha,seed,2.5)}
+    else if(type==='vip118'){for(let i=0;i<4;i++)ring(x,y,size*(.4+i*.2+ease(p)*.2),color,1.6,alpha);burst(x,y,size,color,p,seed,8)}
+    else if(type==='vip128'){for(let i=0;i<6;i++){const t=i*Math.PI/3;line(x+Math.cos(t)*size,y+Math.sin(t)*size,x+Math.cos(t+.5)*size*(1-p),y+Math.sin(t+.5)*size*(1-p),color,2.4,alpha)}spiral(x,y,size,color,alpha,p,2)}
+    else glyph(x,y,size*.8,color,alpha,p)
+   }else if(type==='wickRage'){glow(x,y,size*1.65,c,alpha*.65);for(let i=0;i<3;i++)slash(x,y,size*(.75+i*.16),-1+i*.8,c,alpha,p);sparks(x,y,size*1.4,c,p,15,seed,'ember')}else if(type==='redArrival'){if(r.companion){const d=r.companion;glow(d.cx,d.cy,Math.max(d.w,d.h)*.85,c,alpha*.9);bolt(d.cx,d.cy,x,y,c,alpha,seed)}glow(x,y,size*1.7,c,alpha*.7);for(let i=0;i<3;i++)ring(x,y,size*(.55+i*.3+ease(p)*.45),c,2,alpha);glyph(x,y,size,c,alpha,p)}else if(type==='isaacStasis'){for(let i=0;i<4;i++)ring(x,y,size*(.45+i*.23+ease(p)*.3),c,1.6,alpha);glow(x,y,size*1.25,c,alpha*.5)}else if(type==='epicEcho'||type==='epicRewind'){glyph(x,y,size*(.85+p*.45),c,alpha,p*(type==='epicRewind'?-5:5));for(let i=0;i<3;i++)slash(x,y,size*(.65+i*.25),p*2+i*.7,c,alpha*(1-i*.22),p)}
    else if(type==='epicReactor'){glow(x,y,size*1.7,c,alpha*.75);burst(x,y,size*1.5,c,p,seed,12);sparks(x,y,size*1.5,c,p,16,seed,'ember')}
    else if(type==='epicFate'){glyph(x,y,size*1.1,c,alpha,p*3);diamond(x,y,size*.35,c,alpha,Math.PI/2)}
    else if(type==='epicMirror'){for(let i=0;i<5;i++)diamond(x+(i-2)*size*.34,y+Math.sin(i*2)*size*.3,size*.37,c,alpha,i*.25);if(e.value<0)bolt(other.cx,other.cy,x,y,c,alpha,seed)}
@@ -336,7 +350,7 @@
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const pos={left:base.left+'px',top:base.top+'px',width:base.width+'px',height:base.height+'px'};for(const [k,v] of Object.entries(pos))if(canvas.style[k]!==v)canvas.style[k]=v;canvas.hidden=false;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,base.width,base.height);
-  const rs=portraits.map(el=>rect(el,base));let active=false;
+  const rs=portraits.map(el=>rect(el,base));const dembe=fighters[1]?.querySelector('.kwRedCompanion img');if(dembe&&dembe.getBoundingClientRect().width>0){const d=rect(dembe,base);rs[1].companion=d;const shield=fighters[1].querySelector('.kwRedCompanionCharges i.on');if(shield&&a.classList.contains('battleActive')){const c=rs[1],pulse=.65+.2*Math.sin(now*.006);line(c.cx,c.cy,d.cx,d.cy,'#f8d78a',2,pulse*.65);ring(d.cx,d.cy,Math.min(d.w,d.h)*.52,'#f8d78a',1.5,pulse)}}let active=!!(dembe&&a.classList.contains('battleActive'));
   if(a.classList.contains('battleActive'))fighters.forEach((f,i)=>{const ids=styles(f);if(ids.length){active=true;ids.forEach((key,j)=>aura(rs[i],key,now,i+j*.7,j>0))}});
   queue=queue.filter(e=>String(e.encounter)===id&&now-e.at<maxAge&&(e.kind==='attack'?paintAttack(e,rs,now):paintCue(e,rs,now)));
   health(a,base,now);
