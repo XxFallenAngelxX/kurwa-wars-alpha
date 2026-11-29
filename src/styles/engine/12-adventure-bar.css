@@ -353,3 +353,22 @@
 #app .kwCombatValueCard small { font-size:10px; }
 #app .kwUniqueEffect { border-color:#b6c9dc; background:#273140; }
 @media(max-height:650px){#app main:has(>.hero)>.hero { height:clamp(112px,27dvh,174px); }#app main:has(>.hero)>.baggrid { grid-template-columns:repeat(6,minmax(0,min(58px,calc((100dvh - 402px)/2)))); }}
+
+/* Full precision hero stats: value and upgrade price never use ellipsis. */
+#app main:has(>.hero) .stat {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;align-items:center}
+#app main:has(>.hero) .stat>b {grid-column:1/-1;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;line-height:1.1}
+#app main:has(>.hero) .stat>button {white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.1;min-width:0}
+#app main:has(>.hero) .stat .statValue {text-align:left;font-size:clamp(10px,2.7vw,13px)}
+#app main:has(>.hero) .stat .statUpgrade {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;padding:3px 4px;min-height:26px;border-color:#aa814e;background:linear-gradient(#694b34,#382c29)}
+#app main:has(>.hero) .stat .statUpgrade small {white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:9px}
+#app main:has(>.hero) .stat .statUpgrade:disabled {background:#28232a;border-color:#65515a;opacity:.75}
+#app main:has(>.hero) .stat .statUpgrade:disabled small {color:#e5a19b}
+#app main:has(>.hero) .summary {grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+#app main:has(>.hero) .heroMetric {display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;max-width:100%;padding:2px 3px;gap:2px;background:#241c27;border:1px solid #745b49;box-shadow:none;white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-align:center}
+#app main:has(>.hero) .heroMetric :is(small,b,strong){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
+#app main:has(>.hero) .heroMetric small {font-size:9px;color:#c9b3ad}
+#app main:has(>.hero) .heroMetric :is(b,strong){color:#ffe09a;font-size:clamp(10px,2.6vw,13px);font-variant-numeric:tabular-nums}
+#app main:has(>.hero) .heroPower>button {width:100%}
+@media(min-width:440px){#app main:has(>.hero) .stat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}#app main:has(>.hero) .stat>b{grid-column:auto}}
+#app .slot.filled>img:not(.kw47Frame){object-fit:contain;object-position:center;transform:none}
+#app .slot .kw47Frame{object-fit:fill!important;transform:none!important;animation:none!important;display:block}
