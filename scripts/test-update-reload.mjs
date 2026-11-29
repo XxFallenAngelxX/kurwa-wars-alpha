@@ -20,3 +20,15 @@ active.state.editor=false;active.state.saveOK=false;for(const tick of active.int
 active.state.saveOK=true;for(const tick of active.intervals)tick();assert.equal(active.calls.reload,1,'retry only after durable save succeeds');
 for(const tick of active.intervals)tick();assert.equal(active.calls.reload,1,'must not reload repeatedly');
 console.log('OK: first install, deferred update, save and single reload');
+
+// Quota errors must not hide readable existing saves or permanently disable writes.
+const bridgeSource=readFileSync(new URL('../src/host/engine-bridge.js',import.meta.url),'utf8');
+const data=new Map([['kwars5','existing save']]);let blocked=true;
+const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(blocked)throw Error('quota');data.set(k,v)},removeItem:k=>data.delete(k)};
+const ctx={window:{},localStorage:storage};
+runInNewContext(bridgeSource.slice(0,bridgeSource.indexOf('// A persistent save warning')),ctx);
+assert.equal(ctx.window.kwLocalStore.getItem('kwars5'),'existing save');
+assert.throws(()=>ctx.window.kwLocalStore.setItem('kwars5','new save'),/quota/);
+assert.equal(ctx.window.kwLocalStore.getItem('kwars5'),'existing save');
+blocked=false;ctx.window.kwLocalStore.setItem('kwars5','new save');assert.equal(ctx.window.kwLocalStore.getItem('kwars5'),'new save');
+console.log('OK readable save survives quota failure and writes recover');

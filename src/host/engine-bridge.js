@@ -1,6 +1,9 @@
-
-const kwMemory={};let kwStorageOK=true;try{localStorage.setItem('__kw_probe','1');localStorage.removeItem('__kw_probe')}catch(e){kwStorageOK=false}
-window.kwLocalStore={getItem(k){try{return kwStorageOK?localStorage.getItem(k):kwMemory[k]??null}catch{return null}},setItem(k,v){if(!kwStorageOK)throw Error('Persistent browser storage unavailable');localStorage.setItem(k,String(v))},removeItem(k){if(kwStorageOK)localStorage.removeItem(k);else delete kwMemory[k]}};
+// Read existing saves even when storage is full. Never substitute an empty volatile store.
+window.kwLocalStore={
+ getItem(k){return localStorage.getItem(k)},
+ setItem(k,v){localStorage.setItem(k,String(v))},
+ removeItem(k){localStorage.removeItem(k)}
+};
 // A persistent save warning is independent of the transient request-error UI.
 window.kwSaveWarning=function(message){
  let el=document.getElementById('kwSaveWarning');
