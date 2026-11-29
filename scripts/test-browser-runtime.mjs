@@ -45,6 +45,15 @@ try{
  assert.deepEqual(await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)})),advanced);
  console.log('OK advanced mythic/set character offline reload');
  assert.equal(await page.locator('.hero .gearpair').count(),8);
+ // Ensure the rarity effect is separate from the item and the frame remains fixed.
+ const rarityFX=await page.evaluate(async()=>{
+  const slots=[...document.querySelectorAll('.slot.kw47-set,.slot.kw47-myth')];
+  const capture=()=>slots.map(e=>{const f=e.querySelector('.kw47Frame'),fx=e.querySelector('.kw47Energy'),r=f.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],source:f.getAttribute('src'),transform:getComputedStyle(f).transform,fx:!!fx&&getComputedStyle(fx).animationName==='kw47EnergyFlow',loaded:f.complete&&f.naturalWidth>0}});
+  const a=capture();await new Promise(r=>setTimeout(r,350));return {a,b:capture()};
+ });
+ assert(rarityFX.a.length>=2);assert.deepEqual(rarityFX.a,rarityFX.b);assert(rarityFX.a.every(x=>x.fx&&x.loaded&&x.transform==='none'));assert(rarityFX.a.some(x=>x.source.includes('kw47_myth_stable.webp')));assert(rarityFX.a.some(x=>x.source.includes('kw47_set.webp')));
+ console.log('OK stable rarity frame geometry and separate animated energy layers');
+
  assert.equal(await page.locator('#screen>.baggrid>.slot').count(),12);
  const catalogAudit=await page.evaluate(()=>({counts:Array.from({length:GEAR_SLOTS},(_,slot)=>catalog.filter(c=>c[1]===slot).length),valid:catalog.every(c=>Number.isInteger(c[1])&&c[1]>=0&&c[1]<GEAR_SLOTS),sets:SET47_BASES.every(row=>row.length===GEAR_SLOTS&&row.every((a,k)=>catalog[a]?.[1]===k)),bonuses:SET47.every(set=>set.b.length===4)}));
  assert(catalogAudit.valid&&catalogAudit.sets&&catalogAudit.bonuses&&catalogAudit.counts.every(n=>n>0));console.log('OK 8-slot catalog and sets',JSON.stringify(catalogAudit.counts));
