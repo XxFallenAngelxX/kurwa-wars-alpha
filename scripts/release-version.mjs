@@ -9,6 +9,7 @@ export function releaseVersion(){
  const hash=createHash('sha256');
  for(const file of files)hash.update(file+'\0').update(read(file)).update('\0');
  for(const name of readdirSync(resolve(root,'assets/activities')).filter(x=>x.endsWith('.webp')).sort()){const file='assets/activities/'+name;hash.update(file+'\0').update(readFileSync(resolve(root,file))).update('\0')}
+ for(const name of readdirSync(resolve(root,'assets/vip')).filter(x=>x.endsWith('.webp')).sort()){const file='assets/vip/'+name;hash.update(file+'\0').update(readFileSync(resolve(root,file))).update('\0')}
  for(const file of ['assets/achievements/atlas.webp','assets/codex/book-closed.webp','assets/codex/book-open.webp','assets/codex/page.webp','assets/codex/soul.webp','assets/branding/kurvflict-loading.webp','assets/icons/icon-192.png','assets/icons/icon-512.png'])hash.update(file+'\0').update(readFileSync(resolve(root,file))).update('\0');
  const direct=JSON.parse(read('src/host/asset-loader.js').match(/const kwDirectAssetVersions=(\{[^\n]+\});/)[1]);for(const key of Object.keys(direct).sort()){const file='assets/raw/images/'+key;hash.update(file+'\0').update(readFileSync(resolve(root,file))).update('\0')}
  hash.update('engine\0').update(generated());
