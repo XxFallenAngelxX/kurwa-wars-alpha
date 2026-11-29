@@ -55,6 +55,22 @@ try{
  console.log('OK stable rarity frame geometry and separate animated energy layers');
 
  assert.equal(await page.locator('#screen>.baggrid>.slot').count(),12);
+ // Collapsing bottom navigation must release real inventory space, without losing navigation.
+ await page.setViewportSize({width:390,height:650});
+ const navToggle=page.locator('#kwHeroNavToggle');
+ const bagHeight=()=>page.locator('#screen>.baggrid').evaluate(e=>e.getBoundingClientRect().height);
+ const expandedHeight=await bagHeight();
+ await navToggle.click();assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('#nav>.kwNavStrip').isVisible(),false);
+ assert.equal(await page.locator('#screen>.badgeStrip').isVisible(),false);
+ assert(await bagHeight()>=expandedHeight,'Inventory must not shrink when menu collapses');
+ await page.evaluate(()=>render());assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
+ const fullGrid=await page.locator('#screen>.baggrid').evaluate(e=>{const r=e.getBoundingClientRect();return [...e.children].every(x=>{const q=x.getBoundingClientRect();return q.width>=30&&q.bottom<=r.bottom+1&&q.right<=r.right+1})});
+ assert(fullGrid,'All twelve inventory slots must fit their grid');
+ await navToggle.click();assert.equal(await navToggle.getAttribute('aria-expanded'),'true');assert(await page.locator('#nav>.kwNavStrip').isVisible());
+ await page.setViewportSize({width:390,height:844});
+ console.log('OK collapsible bottom navigation and complete inventory grid');
+
  const catalogAudit=await page.evaluate(()=>({counts:Array.from({length:GEAR_SLOTS},(_,slot)=>catalog.filter(c=>c[1]===slot).length),valid:catalog.every(c=>Number.isInteger(c[1])&&c[1]>=0&&c[1]<GEAR_SLOTS),sets:SET47_BASES.every(row=>row.length===GEAR_SLOTS&&row.every((a,k)=>catalog[a]?.[1]===k)),bonuses:SET47.every(set=>set.b.length===4)}));
  assert(catalogAudit.valid&&catalogAudit.sets&&catalogAudit.bonuses&&catalogAudit.counts.every(n=>n>0));console.log('OK 8-slot catalog and sets',JSON.stringify(catalogAudit.counts));
  const migration=await page.evaluate(()=>{const a=REGULAR_POOL.find(a=>catalog[a][1]===6),j=make(a,65,4);j.slot=3;const g=JSON.stringify(j.v),q={eq:[null,null,null,j,null,null],bag:[{...j,id:'stored-jewel'}]};kwMigrateEquipment(q);return q.eq.length===8&&q.eq[6]===j&&q.eq[3]===null&&q.bag[0].slot===6&&JSON.stringify(j.v)===g});
