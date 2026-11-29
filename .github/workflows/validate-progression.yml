@@ -52,6 +52,7 @@ jobs:
       - run: node scripts/test-guide-art.mjs
       - run: npm run test:offline-audio
       - run: npm run test:update
+      - run: npm run test:vip-signatures
       - run: npm run build
       - run: npm run check
       - name: Commit generated build on current branch

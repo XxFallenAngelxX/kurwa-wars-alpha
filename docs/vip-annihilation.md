@@ -1,6 +1,6 @@
 # VIP Annihilation signature cards
 
-26 scalable, standalone SVG card assets (338 × 550); metal frames, thematic palettes and symbolic motifs. These are vector illustrations, not photorealistic replacements for John's existing WebP art. No Base64 or runtime generation. Card titles in English, descriptions and original event dialogue in DE/EN/RU. Existing John assets remain unchanged.
+26 standalone signature card slots (338 × 550). Reddington's The Blacklist and Contingency now use original ImageGen WebP artwork. The other 24 SVG assets are still provisional and have not been promoted to production art. No Base64 embedding or runtime generation. Card titles in English, descriptions and original event dialogue in DE/EN/RU. Existing John assets remain unchanged. Signature status displays full rounds, prediction progress (up to 3), and pending cosmic echo damage in the tooltip. Both WebP and SVG signatures participate in release-version hashing.
 
 Two once-per-encounter signature events per non-John VIP. First from round 4, second from round 7 when below 35% HP or from round 10 regardless of HP; never overlap. The shared live/headless mechanic uses guard, reflect, prediction, ramp, recovery, extra hits, delayed echo and existing control effects. Durations are full rounds (two actions); tooltip uses remaining rounds. A queued echo expires with its card. Prediction is a 35% roll per direct hit; it is a game mechanic, not player input. This is the first mechanical pass; full encounter-specific adaptations, additional cinematic backgrounds, balance simulation and expanded dialogue across rematches remain follow-up work.
 
@@ -33,4 +33,4 @@ Two once-per-encounter signature events per non-John VIP. First from round 4, se
 | 128 | Necrotic Evolution | At each own action start heal 7% maximum HP. | 3 |
 | 128 | Mutation Surge | Extra damage increases 15% per round, capped at 60%. | 4 |
 
-Validation: run `npm run build && npm run check && node scripts/test-vip-signatures.mjs` before merging. Generated engine and release version must be rebuilt locally/CI.
+Validation: run `npm run build && npm run check && npm run test:vip-signatures` before merging. GitHub Actions now runs the signature test as well. Generated engine and release version must be rebuilt locally/CI.
