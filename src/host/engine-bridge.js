@@ -1,6 +1,13 @@
 
 const kwMemory={};let kwStorageOK=true;try{localStorage.setItem('__kw_probe','1');localStorage.removeItem('__kw_probe')}catch(e){kwStorageOK=false}
-window.kwLocalStore={getItem(k){try{return kwStorageOK?localStorage.getItem(k):kwMemory[k]??null}catch{return null}},setItem(k,v){if(kwStorageOK)localStorage.setItem(k,String(v));else kwMemory[k]=String(v)},removeItem(k){if(kwStorageOK)localStorage.removeItem(k);else delete kwMemory[k]}};
+window.kwLocalStore={getItem(k){try{return kwStorageOK?localStorage.getItem(k):kwMemory[k]??null}catch{return null}},setItem(k,v){if(!kwStorageOK)throw Error('Persistent browser storage unavailable');localStorage.setItem(k,String(v))},removeItem(k){if(kwStorageOK)localStorage.removeItem(k);else delete kwMemory[k]}};
+// A persistent save warning is independent of the transient request-error UI.
+window.kwSaveWarning=function(message){
+ let el=document.getElementById('kwSaveWarning');
+ if(!message){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='kwSaveWarning';el.setAttribute('role','alert');el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#54251d;color:#fff1d4;padding:7px 12px;text-align:center;font:700 12px system-ui;pointer-events:none';document.body.appendChild(el)}
+ el.textContent=message;el.hidden=false;
+};
 const kwFrame=document.createElement('iframe');kwFrame.setAttribute('aria-hidden','true');kwFrame.tabIndex=-1;kwFrame.style.cssText='position:fixed;left:-10000px;top:0;width:390px;height:760px;visibility:hidden;border:0;pointer-events:none';
 let kwBootGeneration=0;
 const kwYield=()=>new Promise(resolve=>setTimeout(resolve,0));

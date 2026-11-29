@@ -35,6 +35,28 @@ function gmBattleInterval(ms){return Math.max(1,gmTime('combat',ms))}
 function gmFactor(k){if(k==='travel')return gmTimeFactor(k);let g=gmState();if(!g?.enabled)return 1;let n=Number(g[k]);return Number.isFinite(n)?clamp(n,k==='travel'?.01:1,k==='travel'?1:100):1}
 function gmRoll(p){return Math.random()<Math.min(1,Math.max(0,p*gmFactor('drop')))}
 
+// Boss identity is already persisted in the Codex on victory. Restore the cleared prefix
+// if an older build shortened the positional counter; never infer wins from ordinary mobs.
+function kwRestoreDungeonProgress(state,roster=zones){
+ const old=Array.isArray(state.d)?state.d:[],keys=Array.isArray(state.keys)?state.keys:[];
+ const found=state.codex?.foes||{};
+ state.d=roster.map((z,i)=>{
+  let cleared=Math.min(z[2].length,Math.max(0,Math.floor(Number(old[i])||0)));
+  while(cleared<z[2].length&&found['boss:'+z[0]+':'+z[2][cleared][1]]===true)cleared++;
+  return cleared;
+ });
+ state.keys=roster.map((z,i)=>!!keys[i]||state.d[i]>0);
+ return state;
+}
+function kwRecordDungeonVictory(state,o,roster=zones){
+ const z=roster[o.d];if(!z)return;
+ const k=z[2].findIndex(b=>b[1]===o.enemy);
+ if(k<0)return;
+ const current=state.d[o.d]||0;
+ // Use the actual boss, not an unconditional increment from a stale fight.
+ if(k===current)state.d[o.d]=k+1;
+ kwRestoreDungeonProgress(state,roster);
+}
 function fresh(){let a=make(0,1,0),b=make(3,1,0);return {tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],eq:[a,null,b,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
 function migrate(o){if(!o||!Array.isArray(o.bag)||!Array.isArray(o.eq)||!Array.isArray(o.stats))return fresh();let all=o.bag.map(i=>({...i,...rollStats(i.slot,i.l,i.r,i.p)}));return {...o,bag:all.filter(i=>!o.eq.includes(i.id)),eq:[...o.eq.map(id=>all.find(i=>i.id===id)||null),null,null].slice(0,6),restAt:0}}
-let s,loaded='';try{let a=localStorage.getItem(key),b=key==='kwars5'?localStorage.getItem('kwars4'):null,c=key==='kwars5'?localStorage.getItem('kwars3'):null;s=a?JSON.parse(a):b?JSON.parse(b):c?migrate(JSON.parse(c)):fresh();if(!a&&(b||c)){let d=s.d||[];s.d=[d[0]||0,d[1]||0,0,d[2]||0,0];s.keys=s.d.map(x=>x>0);loaded='Alter Spielstand übernommen.'}}catch(e){s=fresh()}if(serverBoot)s=serverBoot.state||fresh();if(!s||!Array.isArray(s.eq)||s.eq.length!==6)s=fresh();s.d=Array.from({length:zones.length},(_,i)=>Math.min(zones[i][2].length,s.d?.[i]||0));s.keys=Array.from({length:zones.length},(_,i)=>!!s.keys?.[i]||s.d[i]>0);s.keyPity??=0;s.tower??=0;s.premium??=12;s.shop??=[];s.shopAt??=0;s.last??=Date.now();s.rooms=Array.from({length:13},(_,i)=>Math.max(0,Math.floor(Number(s.rooms?.[i])||0)));msg=loaded;
+let s,loaded='';try{let a=localStorage.getItem(key),b=key==='kwars5'?localStorage.getItem('kwars4'):null,c=key==='kwars5'?localStorage.getItem('kwars3'):null;s=a?JSON.parse(a):b?JSON.parse(b):c?migrate(JSON.parse(c)):fresh();if(!a&&(b||c)){let d=s.d||[];s.d=[d[0]||0,d[1]||0,0,d[2]||0,0];s.keys=s.d.map(x=>x>0);loaded='Alter Spielstand übernommen.'}}catch(e){s=fresh()}if(serverBoot)s=serverBoot.state||fresh();if(!s||!Array.isArray(s.eq)||s.eq.length!==6)s=fresh();kwRestoreDungeonProgress(s);s.keyPity??=0;s.tower??=0;s.premium??=12;s.shop??=[];s.shopAt??=0;s.last??=Date.now();s.rooms=Array.from({length:13},(_,i)=>Math.max(0,Math.floor(Number(s.rooms?.[i])||0)));msg=loaded;

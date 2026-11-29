@@ -10,7 +10,7 @@ if(window.isSecureContext && 'serviceWorker' in navigator){
    if(typeof w.__canReloadForUpdate!=='function'||!w.__canReloadForUpdate())return;
    const editor=document.getElementById('kwUI55')?.querySelector('.kw55Editor:not([hidden])');
    if(editor)return;
-   w.__save48?.();
+   if(typeof w.__save48!=='function'||w.__save48()!==true)return;
    reloading=true;location.reload();
   }catch(e){console.warn('Update postponed:',e)}
  }

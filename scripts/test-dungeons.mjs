@@ -73,3 +73,17 @@ for(let i=0;i<14;i++){const end=world.DUNGEON_STORY_COUNTS[i]-1;assert.equal(wor
 const previews=new Function('hubLabel','s','num','logEscape','dungeonBossFlavor','FAIRY_FLOORS',combat.slice(combat.indexOf('function kwDungeonPreviewName('),combat.indexOf('function fairyView('))+'return {kwDungeonPreview,kwDungeonActions}')((...v)=>v[0],{lang:'de',eventBest:9},String,String,()=> 'Individuelle Beschreibung',100);
 for(const [mode,enemy,label,flags] of [['tower','Lift-Lich · Abschnitt 48','Abschnitt 48',{tower:true}],['event','Parkbischof · Abschnitt 48','Welle 48',{tower:true,event:true}],['fairy','Parkbischof','Runde 48/100',{tower:true,fairy:true}]]){const markup=previews.kwDungeonPreview({enemy,floor:48,l:73,type:7,g:2305,x:539,...flags},mode);assert.equal(markup.split(label).length,2);assert.match(markup,/Lv 73/);assert.match(markup,/2305 \$ · 539 XP/);assert.match(markup,/kwEncounterFlavor/);assert.doesNotMatch(markup,/47 Siege|Seltenheitsbonus|Gegner folgen|Survival/);if(mode!=='tower')assert.match(markup,/Individuelle Beschreibung/)}
 assert.doesNotMatch(previews.kwDungeonActions('tower','Kampf starten'),/kwDungeonChatToggle/);assert.match(previews.kwDungeonActions('fairy','Abgeschlossen',true),/disabled/);console.log('OK compact dungeon previews');
+
+// Recover previously cleared bosses from the profile-scoped Codex after loading an older roster.
+const persistenceSource=read('src/engine/core/03-profiles-saves-gm.js');
+const persist=new Function('zones',persistenceSource.slice(persistenceSource.indexOf('function kwRestoreDungeonProgress('),persistenceSource.indexOf('function fresh()'))+'return {kwRestoreDungeonProgress,kwRecordDungeonVictory}') (zones);
+const z=zones[0],known=Object.fromEntries(z[2].slice(0,8).map(b=>['boss:'+z[0]+':'+b[1],true]));
+const loaded={d:[3],keys:[true],codex:{foes:known}};
+persist.kwRestoreDungeonProgress(loaded);assert.equal(loaded.d[0],8);assert.equal(loaded.keys[0],true);
+persist.kwRestoreDungeonProgress(loaded);assert.equal(loaded.d[0],8);
+const roundtrip=JSON.parse(JSON.stringify(loaded));persist.kwRestoreDungeonProgress(roundtrip);assert.equal(roundtrip.d[0],8);
+persist.kwRecordDungeonVictory(roundtrip,{d:0,enemy:z[2][2][1]});assert.equal(roundtrip.d[0],8,'stale result must not advance another boss');
+roundtrip.codex.foes['boss:'+z[0]+':'+z[2][8][1]]=true;persist.kwRecordDungeonVictory(roundtrip,{d:0,enemy:z[2][8][1]});assert.equal(roundtrip.d[0],9);
+const reset={d:[0],keys:[false],codex:{foes:{['mob:'+z[2][0][1]]:true}}};persist.kwRestoreDungeonProgress(reset);assert.equal(reset.d[0],0);
+const oldRoster=[[z[0],z[1],z[2].slice(0,4)]];persist.kwRestoreDungeonProgress(roundtrip,oldRoster);assert.equal(roundtrip.d[0],4);persist.kwRestoreDungeonProgress(roundtrip,zones);assert.equal(roundtrip.d[0],9);
+console.log('OK dungeon save roundtrip, older roster recovery, stale victory and explicit reset');
