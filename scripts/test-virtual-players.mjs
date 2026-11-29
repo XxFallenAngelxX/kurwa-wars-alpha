@@ -26,7 +26,7 @@ function weaponClass(){return 'melee'}function itemReq(){return 1}function kwCan
 function fresh(){return {level:1,gold:500,xp:0,energy:100,stats:[10,10,10,10,10],rooms:Array(13).fill(0),eq:[{a:0,slot:0,v:[0,0,0,0,0]},null,null,null,null,null],wins:0}}
 function totals(eq,state){return {hp:100+state.level*10,atk:20+state.stats[0],def:10,crit:.1,dodge:.05,a:state.stats}}
 function combatPower(p,l){return p.hp+p.atk+l}function reduction(a,l){return a/(a+45+11*l)}
-function codexCount(){return {ratio:0}}function trainCost(){return 100}
+function codexCount(){return {ratio:0}}function trainCost(){return 100}function kwTrainAttribute(i,q){if(q.gold<100)return 0;q.gold-=100;q.stats[i]++;q.training[i]++;return 1}function kwBattleMaterialChance(o){return o.d!==undefined?.85:o.event?.25:o.tower?.40:o.cost===15?.65:o.cost===10?.40:.25}
 function kwMissionTerms(l,i){return {l,cost:5+i*5,g:30,x:50,duration:[10000,30000,60000][i]}}
 function enemyStats(){return {hp:50,atk:10,def:0,crit:0}}
 function foeKey(){return 'mob:f'}function battleDropChance(){return 0}function gearDropBaseChance(){return 0}

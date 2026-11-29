@@ -379,7 +379,7 @@ function kwSimDrops(p,o,result){
   let it=kwGenerateGear(Math.max(1,l),result.level,o,min,1);if(typeof lootSpecial47==='function')it=lootSpecial47(it,it.l,o,Math.random,result.level,1);kwSimGear(p,it);kwSimCount(p,'gearDrops')
  }
  if(roll((o.d!==undefined||o.tower?.35:.20)+roomBonus(4,q.rooms[4])+(o.rideGems||0))){let n=1+rand(3);q.premium+=n;kwSimCount(p,'crystals',n)}
- if(typeof materialPool==='function'&&roll(o.d!==undefined?.85:o.event?.25:o.tower?.40:o.cost===15?.65:o.cost===10?.40:.25)){
+ if(typeof materialPool==='function'&&roll(kwBattleMaterialChance(o))){
   let pool=materialPool(o.l);if(pool.length){let n=kwSimMat(p,pick(pool).id,o.d!==undefined?1+rand(3):o.cost===15?1+rand(2):1);kwSimCount(p,'materials',n)}
  }
  if(q.level>=20&&typeof GEM_FAMILIES!=='undefined'&&roll(o.d!==undefined?.25:o.tower?.10:o.cost===15?.16:o.cost===10?.10:.06)){let k=gemId(pick(GEM_FAMILIES).id,gemDropTier(Math.min(o.l,result.level)));kwSimCount(p,'gemDrops',kwSimMat(p,k,1))}
@@ -464,7 +464,7 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
  kwSimRegen(p,t);let ride=kwSimJobs(p,t,!a.pending);if(!a.pending)kwSimBoard(p,Math.floor(start/KW_SIM_DAY));
  if(!a.pending){kwSimReserve(p);kwSimShop(p,t);kwSimMarket(p,Math.floor(t/KW_SIM_DAY));kwSimFusion(p,t);kwSimEnchant(p);kwSimGemSocket(p);t+=kwSimMemory(p,Math.floor(t/KW_SIM_DAY),end-t)}
  let primary=weaponClass(q.eq[0])==='ranged'?2:0,attr=Math.random()<.55?primary:pick(style[4]),cost=trainCost(attr,q);
- if(q.gold>=cost){q.gold-=cost;q.stats[attr]++;q.training[attr]++}t+=20000;
+ if(q.gold>=cost)kwTrainAttribute(attr,q);t+=20000;
  // Arena requires an active challenger, a free time slot and a real cooldown.
  if(!a.pending&&!a.expedition&&end-t>=270000&&q.arena.until<=t&&!used.has(p.id)&&Math.random()<style[3]){
   let stats=kwSimStats(p),other=kwSimOpponent(w,p,stats,q.level,q.arena.rating,used);

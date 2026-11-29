@@ -37,8 +37,8 @@ assert.equal(new Set(assigned).size,assigned.length,'Duplicate weapon class assi
 assert.deepEqual(Array.from(assigned).sort((a,b)=>a-b),Array.from(data.weapons,x=>x.id).sort((a,b)=>a-b),'Every catalog weapon must have an explicit class');
 console.log('OK: weapon classes, damage attributes, item armor, dodge and luck bounds');
 
-const trainSource=source.slice(source.indexOf('function trainCost('),source.indexOf('function upgrade(',source.indexOf('function trainCost(')));
-const price=new Function('roomBonus',trainSource+';return trainCost')(()=>0);
+const trainSource=source.slice(source.indexOf('function kwTrainGain('),source.indexOf('function upgrade(',source.indexOf('function trainCost(')));
+const training=new Function('roomBonus',trainSource+';return {trainCost,kwTrainGain,kwTrainAttribute}')(()=>0),price=training.trainCost;
 const low={stats:[15],training:[5],level:1,rooms:Array(13).fill(0)};
 const high={stats:[114],training:[5],level:100,rooms:Array(13).fill(0)};
 assert.equal(price(0,low),price(0,high),'Level gains must not increase training prices');
@@ -158,3 +158,6 @@ assert(fightSource.includes('b.o.rival?.inspection||p.equipment'));
 console.log('OK deterministic real PvE equipment, shared totals, set counts, enchant slots, proc and weapon identity');
 
 for(const l of [12,30,60,150]){const base=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10});for(const rank of [1,5,10]){const elite=enemyCtx.enemyStats({type:107,l,d:0,bossIndex:10,eliteRank:rank});assert(elite.hp>base.hp&&elite.atk>base.atk);assert.equal(elite.equipment.eq.length,6);assert(elite.enemyTraits.length>=2);const recomputed=enemyCtx.totals(elite.equipment.eq,elite.equipment);assert.equal(elite.atk,recomputed.atk);assert.equal(elite.hp,recomputed.hp)}}console.log('OK: stronger elite encounters derive combat power from actual equipment');
+
+const buyer={level:25,stats:[34,34,34,34,34],training:[0,0,0,0,0],gold:100000,rooms:Array(13).fill(0)};assert.equal(price(0,buyer),83);assert.equal(training.kwTrainAttribute(0,buyer),3);assert.equal(buyer.stats[0],37);assert.equal(buyer.training[0],3);assert.equal(buyer.trainingPurchases[0],1);assert.equal(price(0,buyer),Math.ceil(.7*(90+12*2**1.45+16*2**1.65)));assert.equal(training.kwTrainGain(100),5);
+for(const tier of [.76,1,1.34]){const a=enemyCtx.enemyStats({type:1,l:20,difficulty:tier}),b=enemyCtx.enemyStats({type:1,l:20,difficulty:tier,cost:10});assert(Math.abs(b.hp/a.hp-1.15)<.03);assert(Math.abs(b.atk/a.atk-1.13)<.03)}

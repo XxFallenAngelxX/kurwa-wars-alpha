@@ -92,7 +92,7 @@ function kwEnemyProfile(o,baseline){
  });
  if(enemyEnchant!==undefined){const e=ENCHANT47[enemyEnchant];eq[e.slot??((seed>>>4)%6)].enchant47=enemyEnchant}
  const main=Math.max(0,Math.round((baseline.atk*.50-8)/2.2)),stamina=Math.max(0,Math.round((baseline.hp*.60-80-l*9)/9)),luck=Math.max(0,Math.round(luckRatingCap(l)*(boss?.065:.025)));
- const state={level:l,stats:[main,primary==='dodge'?Math.round((90+12*l)*.16):Math.floor(l*.15),main,stamina,luck],eq,rooms:Array(13).fill(0)};
+ const state={level:l,enemyBalance:o.d!==undefined?{hp:1.30,atk:1.15}:!o.tower&&!o.fairy&&!o.vip&&!o.arena&&!o.activity&&!o.expedition&&[5,10,15].includes(o.cost)&&Number.isFinite(o.difficulty)?{hp:1.15,atk:1.13}:undefined,stats:[main,primary==='dodge'?Math.round((90+12*l)*.16):Math.floor(l*.15),main,stamina,luck],eq,rooms:Array(13).fill(0)};
  const p=totals(eq,state);
  if(o.vip){p.vipMechanic=o.vipId;p.hp=Math.round(p.hp*1.28);p.atk=Math.round(p.atk*1.22);p.def=Math.round(p.def*1.15);p.crit=Math.min(.65,(p.crit||0)+.05)}
  return {...p,l,enemyTraits:traits,enemySet,enemyEnchant,equipment:state,wickRage:!!o.vip&&o.vipId===5,isaacStasis:!!o.vip&&o.vipId===118,horrorBoss:typeof kwHorrorBoss==='function'&&kwHorrorBoss(type),redGuard:typeof kwUnderworldIndex==='function'&&kwUnderworldIndex(o)===3&&l>=15};
