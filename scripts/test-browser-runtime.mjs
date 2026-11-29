@@ -60,10 +60,17 @@ try{
  const navToggle=page.locator('#kwHeroNavToggle');
  const bagHeight=()=>page.locator('#screen>.baggrid').evaluate(e=>e.getBoundingClientRect().height);
  const expandedHeight=await bagHeight();
+ const heroLayout=()=>page.evaluate(()=>[...document.querySelectorAll('#screen>.hero,#screen>.badgeStrip,#screen>.stats,#screen>.baghead,#screen>.baggrid>.slot')].map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)}));
+ const originalHeroLayout=await heroLayout();
+ const centered=()=>navToggle.evaluate(el=>{const a=document.querySelector('#app').getBoundingClientRect(),r=el.getBoundingClientRect();return Math.abs(r.x+r.width/2-(a.x+a.width/2))<1&&getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'});
+ assert(await centered(),'Chevron centered independently of main navigation');
+ await page.locator('#nav>.kwNavStrip').evaluate(el=>{el.scrollLeft=el.scrollWidth});assert(await centered(),'Chevron stays centered when navigation scrolls');
+ await page.locator('#nav>.kwNavStrip').evaluate(el=>{el.scrollLeft=0});
+
  await navToggle.click();assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
  assert.equal(await page.locator('#nav>.kwNavStrip').isVisible(),false);
- assert.equal(await page.locator('#screen>.badgeStrip').isVisible(),false);
- assert(await bagHeight()>=expandedHeight,'Inventory must not shrink when menu collapses');
+ assert.equal(await page.locator('#screen>.badgeStrip').isVisible(),true);
+ assert(await bagHeight()>=expandedHeight,'Inventory must not shrink when menu collapses');assert(await centered());assert.deepEqual(await heroLayout(),originalHeroLayout,'Navigation must not move hero, shortcuts, attributes or inventory slots');
  await page.evaluate(()=>render());assert.equal(await navToggle.getAttribute('aria-expanded'),'false');
  const fullGrid=await page.locator('#screen>.baggrid').evaluate(e=>{const r=e.getBoundingClientRect(),screen=document.querySelector('#screen');return getComputedStyle(screen).overflowY==='hidden'&&getComputedStyle(e).overflowY==='hidden'&&[...e.children].every(x=>{const q=x.getBoundingClientRect();return q.width>=30&&q.bottom<=r.bottom+1&&q.right<=r.right+1})});
  assert(fullGrid,'All twelve inventory slots must fit their grid');

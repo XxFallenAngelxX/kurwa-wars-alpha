@@ -374,16 +374,15 @@
 #app .slot .kw47Frame{object-fit:fill!important;max-width:none!important;transform:none!important;animation:none!important;display:block}
 
 
-/* Global navigation toggle: only a small transparent chevron, no menu label. */
+/* The chevron is independent of the horizontally scrollable main navigation. */
 #app>#nav>#kwHeroNavToggle[hidden]{display:none!important}
-#app>#nav:has(>#kwHeroNavToggle:not([hidden])){display:flex;align-items:stretch;gap:3px}
-#app>#nav>#kwHeroNavToggle{flex:0 0 23px;width:23px;min-width:23px;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#d5b999;font-size:12px;line-height:1;white-space:nowrap;align-self:center;height:24px}
+#app>#nav:has(>#kwHeroNavToggle:not([hidden])){position:relative;display:flex;align-items:stretch;gap:0}
+#app>#nav>#kwHeroNavToggle{position:absolute;z-index:6;left:50%;top:0;transform:translate(-50%,-100%);display:grid;place-items:center;width:28px;height:18px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#d5b999;font-size:11px;line-height:1;white-space:nowrap}
 #app>#nav>#kwHeroNavToggle:focus-visible{outline:1px solid #e6bf85;outline-offset:-1px}
 #app.kwHeroNavCollapsed{grid-template-rows:58px minmax(0,1fr) calc(19px + env(safe-area-inset-bottom,0px))}
 #app.kwHeroNavCollapsed>#nav{padding:0 4px env(safe-area-inset-bottom,0px);border:0;background:transparent;justify-content:center}
 #app.kwHeroNavCollapsed>#nav>.kwNavStrip{display:none}
-#app.kwHeroNavCollapsed>#nav>#kwHeroNavToggle{flex:0 0 28px;height:19px;min-height:0;font-size:11px}
-#app.kwHeroNavCollapsed>#screen>.badgeStrip{display:none}
+#app.kwHeroNavCollapsed>#nav>#kwHeroNavToggle{top:0;transform:translateX(-50%);height:19px}
 @media(max-height:570px){#app.kwHeroNavCollapsed{grid-template-rows:48px minmax(0,1fr) calc(19px + env(safe-area-inset-bottom,0px))}}
 /* Preserve the original six-by-two inventory and do not scroll the character screen. */
 #app #screen:has(>.hero),#app #screen:has(>.hero)>.baggrid{overflow:hidden}
