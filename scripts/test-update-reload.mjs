@@ -48,7 +48,7 @@ const valid={version:9,balanceVersion:13,contentVersion:14,level:20,xp:100,gold:
 assert.deepEqual(load.load(JSON.stringify(valid)),valid);assert.equal(freshCalls,0);
 for(const raw of ['','{bad','null','{}',JSON.stringify({...valid,version:8}),JSON.stringify({...valid,eq:[]})])assert.throws(()=>load.load(raw),/Spielstand/);
 assert.equal(freshCalls,0);assert.deepEqual(load.load(null),{new:true});assert.equal(freshCalls,1);
-assert.doesNotMatch(profileSource,/kwars[34]\\b|function migrate\\(/);
+for(const legacy of ['kwars3','kwars4','function migrate('])assert(!profileSource.includes(legacy),'Legacy save loader remains: '+legacy);
 const progression=readFileSync(new URL('../src/engine/core/04-progression.js',import.meta.url),'utf8');
 const saveCode=progression.slice(progression.indexOf('let kwSaveFailed=false;'),progression.indexOf('}function note(t)')+1);
 let raw=JSON.stringify(valid),writes=0;
