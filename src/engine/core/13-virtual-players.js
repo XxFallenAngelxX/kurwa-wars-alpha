@@ -350,7 +350,7 @@ function kwSimPveTurn(b,random=Math.random){
  revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else kwPveFoeHeal(b,n,fx)}
  kwPveFoeTurnStart(b,player,fx);if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,b.bleedDamage);dec('bleed')}
  if(b.e>0&&b.h>0&&!kwControlBegin(fx)){
-  if((player?f.dodge>0:true)&&random()<kwWeaponDodge(player?f.dodge:p.dodge,target)){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
+  if((player?f.dodge>0:true)&&random()<kwVipSignatureDodge(b,player,kwWeaponDodge(player?f.dodge:p.dodge,target))){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
   else{
    let crit=random()<(actor.crit||0),rage=1+Math.min(4,Math.floor((b.turn-1)/2)*.045),armor=f.def*(b.phase===1?1.35:1);
    let attack=player?p.atk*(e.fury?1.12:1):f.atk*(b.phase===2?1.25:1)*(e.weaken?.85:1);

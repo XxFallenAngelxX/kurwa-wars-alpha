@@ -60,3 +60,6 @@ let now=100;c.performance={now:()=>now};c.fast=false;c.skippingBattle=false;c.kw
 now=13000;vb={running:true,o:{vip:true,vipId:5},phase:0,turn:8,fx:[{},{wickOverdrive:true}],vipDynamic:{selected:'overdrive'}};c.battle=vb;assert(c.kwVipCinematicGate(vb));assert(c.kwVipDynamicMarkup(vb).includes('overdrive-card.webp'));vb.fx[1].wickOverdrive=false;vb.phase=2;now=21000;assert(!c.kwVipCinematicGate(vb));assert(c.kwVipDynamicMarkup(vb).includes('rage-scene.webp'));assert(!c.kwVipDynamicMarkup(vb).includes('kwVipEventLayer'));
 
 now=22000;vb={running:true,o:{vip:true,vipId:5},phase:0,turn:8,fx:[{},{}],vipDynamic:{active:'swap',end:16}};c.battle=vb;assert(c.kwVipCinematicGate(vb));const swapMarkup=c.kwVipDynamicMarkup(vb);assert(swapMarkup.includes('kwVipEventGenericCard'));assert(!swapMarkup.includes('kwVipEventArt'));const host=readFileSync(new URL('../src/host/browser-ui.js',import.meta.url),'utf8');const shell=readFileSync(new URL('../src/styles/shell.css',import.meta.url),'utf8');assert(host.includes('document.body.append(portal)'));assert(host.includes('kwVipDisposeCard'));assert(shell.includes('z-index:2147482000!important'));console.log('OK standalone VIP compositor and no duplicate guest portrait');
+
+// Include the signature suite in the existing progression CI job.
+await import('./test-vip-signatures.mjs');

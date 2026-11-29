@@ -14,8 +14,8 @@ Two once-per-encounter signature events per non-John VIP. First from round 4, se
 | 0 | Cold Reboot | At each own action start heal 6% maximum HP. | 3 |
 | 8 | No Compromise | Own hits seal opposing special procs for one action. | 3 |
 | 8 | Cobra Focus | Own direct hits deal 60% extra damage. | 3 |
-| 10 | Prediction Gigachad | 35% prediction chance per direct hit: 90% damage reduction. | 4 |
-| 10 | Reality Override | Own direct hits deal 75% extra damage. | 3 |
+| 10 | Prediction Gigachad | 35% prediction chance per direct hit: 90% damage reduction. Three predictions accelerate Reality Override. | 4 |
+| 10 | Reality Override | Own direct hits deal 75% extra damage and cannot be dodged. | 3 |
 | 118 | Make Us Whole | Own hits halve the opponent's healing received for two actions. | 4 |
 | 118 | Stasis Overload | Own hits slow the opponent for one action. | 3 |
 | 2 | Mimetic Alloy | Incoming direct damage −45%. | 3 |
@@ -28,7 +28,7 @@ Two once-per-encounter signature events per non-John VIP. First from round 4, se
 | 12 | Formless Flow | Own direct hits deal 50% extra damage. | 3 |
 | 107 | Trial of Honor | Incoming direct damage −35%. | 3 |
 | 107 | The Final Hunt | Own direct hits deal 80% extra damage. | 3 |
-| 117 | Cosmic Annihilation | Own hits echo 45% damage at the start of the next own action. | 4 |
+| 117 | Cosmic Annihilation | Own hits echo 45% damage at the start of the next own action and halve received healing for two actions. | 4 |
 | 117 | Null Field | Own hits halve the opponent's healing received for two actions. | 3 |
 | 128 | Necrotic Evolution | At each own action start heal 7% maximum HP. | 3 |
 | 128 | Mutation Surge | Extra damage increases 15% per round, capped at 60%. | 4 |

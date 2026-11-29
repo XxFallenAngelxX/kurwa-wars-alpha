@@ -36,11 +36,11 @@ function kwVipContext(b,record={}){const q=kwVipBrain(b),pct=(n,m)=>Math.max(0,M
 function kwVipEvent(b,key){if(!b?.o?.vip||!b.running)return;kwVipBrain(b).events[key]=b.turn||0}
 function kwVipObserve(b,player,damage,crit,dodge){if(!b.o.vip)return;const q=kwVipBrain(b);if(player){q.crit=damage>0&&crit&&!dodge?q.crit+1:0;if(q.crit>=2)kwVipEvent(b,'critical')}if(dodge)kwVipEvent(b,'dodge')}
 function kwVipChooseEvent(b){const q=kwVipBrain(b),c=kwVipContext(b),fresh=k=>Object.hasOwn(q.events,k)&&b.turn-q.events[k]<=4&&(q.used[k]===undefined||q.events[k]>q.used[k]);for(const k of ['critical','ability','dodge'])if(fresh(k))return k;if(c.playerHP<=30&&c.bossHP>45&&!q.used.advantage)return 'advantage';if(c.bossHP<=40&&!q.used.pressure)return 'pressure';return 'neutral'}
-function kwVipRememberLine(b,line){const q=kwVipBrain(b);q.history.push(line);if(q.history.length>8)q.history.shift();q.lastTurn=b.turn||0;return line}
+function kwVipRememberLine(b,line){const q=kwVipBrain(b);(q.spoken??=new Set()).add(line);q.history.push(line);if(q.history.length>8)q.history.shift();q.lastTurn=b.turn||0;return line}
 function kwVipLine(b,event,stage){const q=kwVipBrain(b),id=b.o.vipId,rows=id>=3&&id<=5?KW_UNDERWORLD_SPEECH[id-3]:KW_VIP_SPEECH[id],phase=Math.max(0,Math.min(2,stage||0)),idx=KW_VIP_EVENTS.indexOf(event);
- const online=q.online[event];if(Array.isArray(online)&&online.length){const line=online.shift();if(!q.history.includes(line))return kwVipRememberLine(b,line)}
- if(idx>=0&&KW_VIP_REACTIONS[id]){const line=hubLabel(...KW_VIP_REACTIONS[id][idx]);if(!q.history.includes(line))return kwVipRememberLine(b,line)}
- const pool=rows?.[phase];if(!pool?.length)return null;let line;for(let i=0;i<pool.length;i++){line=hubLabel(...kwVipDraw('brain:'+id+':'+phase,pool));if(!q.history.includes(line))return kwVipRememberLine(b,line)}return null}
+ const online=q.online[event];if(Array.isArray(online)&&online.length){const line=online.shift();if(!q.history.includes(line)&&!q.spoken?.has(line))return kwVipRememberLine(b,line)}
+ if(idx>=0&&KW_VIP_REACTIONS[id]){const line=hubLabel(...KW_VIP_REACTIONS[id][idx]);if(!q.history.includes(line)&&!q.spoken?.has(line))return kwVipRememberLine(b,line)}
+ const pool=rows?.[phase];if(!pool?.length)return null;let line;for(let i=0;i<pool.length;i++){line=hubLabel(...kwVipDraw('brain:'+id+':'+phase,pool));if(!q.history.includes(line)&&!q.spoken?.has(line))return kwVipRememberLine(b,line)}return null}
 function kwVipMaybeSpeak(b){if(!b.o.vip||!b.running||b.e<=0||b.h<=0||skippingBattle)return;const q=kwVipBrain(b);if(b.turn-q.lastTurn<7||kwFightSpeechLine(b,'enemy'))return;const event=kwVipChooseEvent(b);if(event==='neutral'&&b.turn-q.lastTurn<12)return;q.used[event]=b.turn;const line=kwVipLine(b,event,b.phase);if(line){b.warning=line;b.warningUntil=b.turn+3;battleLog(b,b.o.enemy+': „'+line+'“','speech')}}
 function kwVipPrepare(b){if(!b.o.vip)return;const q=kwVipBrain(b),record=kwVipRecord(b.o.vipId),context=kwVipContext(b,record),language=['de','en','ru'].includes(s.lang)?s.lang:'de';
  // Only explicit same-origin, opt-in provider. Gameplay never awaits it.
