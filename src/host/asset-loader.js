@@ -21,7 +21,7 @@ function kwLoadScript(path){
  });
  kwAssetRequests.set(path,promise);promise.catch(()=>{if(kwAssetRequests.get(path)===promise)kwAssetRequests.delete(path)});return promise;
 }
-function kwAssetPlaceholder(key){if(Object.hasOwn(kwDirectAssetVersions,key))return kwDirectAsset(key);return key.endsWith('.mp3')?'data:audio/mp3;base64,':kwAssetPrefix+key}
+function kwAssetPlaceholder(key){if(Object.hasOwn(kwDirectAssetVersions,key))return kwDirectAsset(key);return kwAssetPrefix+key}
 function kwFindAssetKeys(...texts){return [...new Set(texts.flatMap(t=>typeof t==='string'?Array.from(t.matchAll(kwAssetMarker),m=>m[1]):[]))]}
 function kwPackReady(i){return kwKeysByPack[i].every(k=>typeof KW_ASSETS[k]==='string'&&KW_ASSETS[k].startsWith('data:'))}
 // The packs are immutable, content-addressed and shared between sessions.
@@ -101,4 +101,3 @@ async function kwPrepareAssets(markup,styles){
  if(kwRequiredPacks.size)setTimeout(kwKickPacks,0);
  return {markup:kwResolveAssets(markup),styles:kwResolveAssets(styles)};
 }
-window.kwLoadHostAudio=()=>typeof AUDIO_ASSETS!=='undefined'?Promise.resolve():kwLoadScript('./assets/audio/host-audio.js?v=f8eeb461');

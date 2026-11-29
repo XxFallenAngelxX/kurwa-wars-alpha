@@ -130,7 +130,7 @@ const pagerCode=missionUI.split('\n').find(l=>l.startsWith('function kwMissionPa
 if(!pagerCode)throw Error('Missing mission pager');
 const pagerResult=runInNewContext(`
 let page='Missionen',s={},battle=null,offers=[{}, {}, {}],mp=0,voices=[],renders=0;
-const AudioGame={voice:k=>voices.push(k)};function render(){renders++}
+const AudioGame={npcText:k=>voices.push(k)};function render(){renders++}
 `+pagerCode+`
 kwMissionPage(1);if(mp!==1||voices.length!==1||voices[0]!=='quest')throw Error('Next must refresh dialogue');
 kwMissionPage(1);if(mp!==2||voices.length!==2)throw Error('Third offer must refresh dialogue');

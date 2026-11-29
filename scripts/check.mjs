@@ -30,7 +30,6 @@ for(const page of ['index.html','gm.html']){
  for(const m of html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/g))paths.add(m[1]);
 }
 for(let i=1;i<=5;i++)paths.add('assets/packs/assets-'+i+'.js');
-paths.add('assets/audio/host-audio.js');
 const assetKeys=new Set(),actualAssetIndex={},actualPackVersions=[];
 for(const p of paths){
  assert(existsSync(resolve(root,p)), 'Missing '+p);

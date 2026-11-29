@@ -4,7 +4,7 @@ importScripts('./generated/sw-version.js');
 const root=new URL(self.registration.scope);
 const CACHE='kwars-web-modular-v0619-art-'+root.href;
 const ASSETS='kwars-immutable-packs-'+root.href;
-const AUDIO='kwars-offline-audio-v2-'+root.href;
+const AUDIO='kwars-offline-audio-v3-'+root.href;
 const audioFiles=[
  "assets/audio/music/Kurwa Wars - Rise of the Underground.mp3",
  "assets/audio/music/Kurwa Wars - Unnamed song.mp3",
@@ -20,13 +20,18 @@ const audioFiles=[
  "assets/audio/production/magic/magic-vanish-disappear.ogg",
  "assets/audio/production/magic/magic-vortex-swirl.ogg",
  "assets/audio/production/magic/summoning-spell.ogg",
+ "assets/audio/production/magic/teleport-in-arrival.ogg",
+ "assets/audio/production/magic/teleport-out.ogg",
  "assets/audio/production/sci/engineCircular_000.ogg",
  "assets/audio/production/sci/engineCircular_002.ogg",
  "assets/audio/production/sci/engineCircular_004.ogg",
  "assets/audio/production/sci/explosionCrunch_000.ogg",
  "assets/audio/production/sci/explosionCrunch_002.ogg",
+ "assets/audio/production/sci/laserLarge_000.ogg",
  "assets/audio/production/sci/laserLarge_002.ogg",
+ "assets/audio/production/sci/laserSmall_000.ogg",
  "assets/audio/production/sci/laserSmall_002.ogg",
+ "assets/audio/production/sci/laserSmall_004.ogg",
  "assets/audio/production/sci/lowFrequency_explosion_000.ogg",
  "assets/audio/production/sci/lowFrequency_explosion_001.ogg",
  "assets/audio/production/sci/slime_000.ogg",
@@ -40,6 +45,8 @@ const audioFiles=[
  "assets/audio/sfx/footstep_concrete_001.ogg",
  "assets/audio/sfx/footstep_concrete_003.ogg",
  "assets/audio/sfx/footstep_grass_002.ogg",
+ "assets/audio/sfx/glitch_001.ogg",
+ "assets/audio/sfx/glitch_003.ogg",
  "assets/audio/sfx/impactGeneric_light_001.ogg",
  "assets/audio/sfx/impactGeneric_light_003.ogg",
  "assets/audio/sfx/impactGlass_medium_001.ogg",
@@ -96,7 +103,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }));
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const name of await caches.keys())if(name.startsWith('kwars-offline-audio-')&&name.endsWith(root.href)&&name!==AUDIO)await caches.delete(name);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==root.origin||!u.href.startsWith(root.href)||!u.pathname.slice(root.pathname.length).startsWith('assets/audio/'))return;
