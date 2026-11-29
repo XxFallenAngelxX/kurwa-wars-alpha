@@ -103,6 +103,9 @@ test('GM excluded from real ranking',()=>kwRankLocalRecord(profiles[2])===null);
 test('GM reference position reflects current CP',()=>kwRankGMPosition([{p:profiles[1],r:{cp:100,level:1}}],kwRankRecord(s))===1);
 test('NPC inspection copies actual XP and equipment without changing active save',()=>{let old=JSON.stringify(s),v=kwRankResolve('npc','npc_0');if(!v?.q)return false;let oldNpc=v.q.eq[0].v[0];v.q.eq[0].v[0]=999;return kwRankResolve('npc','npc_0').q.eq[0].v[0]===oldNpc&&JSON.stringify(s)===old});
 test('no server inspection',()=>{serverBoot={};let x=kwRankResolve('npc','npc_0');serverBoot=null;return x===null});s=beforeRank;
+
+test('VIP Red companion absorbs 55 percent on four hits',()=>{const b={foe:{redGuard:true,atk:100},p:{def:0},o:{l:65,vip:true},e:600,eh:1000,h:1000,turn:1};for(let i=0;i<4;i++){b.turn=1+i*2;let n=kwRedGuard(b,true,100);if(n!==45)return false;b.e-=n;if(kwRedCounter(b)!==65)return false}b.turn=9;return kwRedGuard(b,true,100)===100&&b.h===740});
+
 results;`);
 console.log('OK virtual players:',out.join('; '));
 
@@ -114,4 +117,3 @@ for(let i=0;i<1000;i++)assert.equal(slicer.kwSimStepSlice(sliceWorld,sliceStep,0
 assert.equal(sliceWorld.steps,1);assert.equal(sliceWorld.clock,900000);assert(sliceWorld.players.every(p=>p.visits===1));
 console.log('OK 1000-player resumable simulation step');
 
-test('VIP Red companion absorbs 55 percent on four hits',()=>{const b={foe:{redGuard:true,atk:100},p:{def:0},o:{l:65,vip:true},e:600,eh:1000,h:1000,turn:1};for(let i=0;i<4;i++){b.turn=1+i*2;let n=kwRedGuard(b,true,100);if(n!==45)return false;b.e-=n;if(kwRedCounter(b)!==65)return false}b.turn=9;return kwRedGuard(b,true,100)===100&&b.h===740});
