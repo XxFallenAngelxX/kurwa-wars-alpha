@@ -584,7 +584,7 @@ function kwSimArenaTick(b){
   battleLog(b,b.win?hubLabel('Gegner besiegt!','Enemy defeated!','Противник побеждён!'):hubLabel('Du wurdest besiegt.','You were defeated.','Ты проиграл.'),b.win?'outgoing':'incoming');
   battleOutcomeSound(b);finishArena(b);chat46Finish(b);save();
  }
- render();
+ if(!skippingBattle)render();
 }
 function kwSimGMMarkup(){
  if(!gmAllowed()||serverBoot)return '';
