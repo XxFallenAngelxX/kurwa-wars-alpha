@@ -19,8 +19,8 @@ const kwFrame=document.createElement('iframe');kwFrame.setAttribute('aria-hidden
 let kwBootGeneration=0;
 const kwYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 function kwAssets(t){
- if(typeof t!=='string'||typeof KW_ASSETS==='undefined')throw Error('Spieldaten fehlen: Engine oder Asset-Registry.');
- return t.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>kwAssetPlaceholder(key));
+ if(typeof t!=='string'||typeof KW_ASSET_FILES==='undefined')throw Error('Spieldaten fehlen: Engine oder Asset-Registry.');
+ return t.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>kwDirectAsset(key));
 }
 async function kwStartEngine(){
  const generation=++kwBootGeneration;const started=performance.now();kwTrace('engine.start',{generation});
@@ -42,20 +42,15 @@ async function kwStartEngine(){
 }
 let kwReady=kwStartEngine();kwReady.catch(()=>{});
 window.localAudioStatus=()=>AudioGame.status();
-let kwStyles=false,kwMarkup='',kwEtag=0;window.kwRefreshAssets=()=>{kwStyles=false;};window.kwSwitchProfile=()=>setTimeout(()=>{kwStyles=false;kwMarkup='';kwReady=kwStartEngine();kwReady.then(()=>send('/api/game/view')).catch(e=>{err(e.message);window.kwBoot?.fail(e.message)})},0);
+let kwStyles=false,kwMarkup='',kwEtag=0;window.kwSwitchProfile=()=>setTimeout(()=>{kwStyles=false;kwMarkup='';kwReady=kwStartEngine();kwReady.then(()=>send('/api/game/view')).catch(e=>{err(e.message);window.kwBoot?.fail(e.message)})},0);
 async function localApi(path,data){
  const ready=kwReady;await ready;if(ready!==kwReady)throw Error('Profil wurde gewechselt.');
  const w=kwFrame.contentWindow;
  if(path==='/api/me')return {account:true,csrf:'local'};
  let result={};if(path==='/api/game/action')result=w.__act(data.token,data.value,data.confirmed);
  const x=w.__snapshot(),rawStyles=!kwStyles?Array.from(w.document.querySelectorAll('style'),e=>e.textContent).join('\n'):undefined;
- const prepared=await kwPrepareAssets(x.markup,rawStyles);
- const eventAssets=x.events?.length?await kwPrepareAssets(JSON.stringify(x.events)):null;
- if(ready!==kwReady)throw Error('Profil wurde gewechselt.');
- x.markup=prepared.markup;
- if(eventAssets)x.events=JSON.parse(eventAssets.markup);
  if(x.markup!==kwMarkup){kwMarkup=x.markup;kwEtag++}else if(data?.etag===String(kwEtag))delete x.markup;
  x.etag=String(kwEtag);
- if(rawStyles!==undefined){x.styles=prepared.styles;kwStyles=true;}
+ if(rawStyles!==undefined){x.styles=rawStyles;kwStyles=true;}
  x.result=result;return x;
 }

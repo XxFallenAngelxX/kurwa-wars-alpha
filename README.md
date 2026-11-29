@@ -23,30 +23,19 @@ Keine npm-Pakete und kein Build-Server nötig. Der Dev-Server baut den Engine-HT
 | src/engine/frame.html / manifest.json | Exakte Reihenfolge der Engine-Script- und CSS-Blöcke |
 | src/host/ | Browser-Bridge, Audio, GM-Zugang, Eingabe/Oberfläche, Desktop |
 | src/styles/ | UI-Stylesheets |
-| assets/packs/ | Bestehende, unveränderte Laufzeit-Asset-Pakete |
+| assets/registry.js | Generiertes Verzeichnis der einzelnen Laufzeitgrafiken |
 | assets/icons/ | App- und Startbildschirm-Icons in 192 und 512 Pixeln |
 | assets/audio/ | Separates Audio-Datenpaket |
-| assets/raw/ | Einzelne bearbeitbare Bild-/Audio-Dateien nach Unpack |
+| assets/raw/images/ und assets/portraits/ | Kanonische Einzelgrafiken; je Asset-ID genau eine Datei |
 | generated/engine-template.js | Generiertes Laufzeit-Bundle, nicht manuell bearbeiten |
 | world-layout.js | Veröffentlichtes Layout für alle Spieler |
 | scripts/ | Build, Checks, Dev-Server, Asset-Tools |
 
 In der Projektwurzel bleiben die Einstiegspunkte `index.html` und `gm.html`, das Web-App-Manifest und der Service Worker. `world-layout.js` bleibt dort, weil die GM-Veröffentlichung diesen Pfad verwendet. `.nojekyll` gehört für GitHub Pages in das veröffentlichte Wurzelverzeichnis; `.gitignore`, `package.json` und `README.md` sind Projektdateien.
 
-## Assets einzeln bearbeiten
+## Assets bearbeiten
 
-```sh
-npm run assets:unpack
-```
-
-Entpackt die bestehenden Pakete verlustfrei in echte WebP-/Audio-Dateien unter assets/raw. Bereits entpackte/bearbeitete Dateien werden nicht überschrieben. Die Zuordnung zu den alten IDs steht in assets/raw/manifest.json. Nach Medienänderungen:
-
-```sh
-npm run assets:pack
-npm run check
-```
-
-Die aktuellen Startseiten laden die Pakete aus `assets/packs/`. Die früheren Kopien aus der Projektwurzel sind in der Git-Historie verfügbar. Die Assets im Manifest behalten ihre ursprünglichen IDs; die Extraktion verändert keine Bilddaten.
+Die kanonischen Einzelbilder liegen in `assets/raw/images/` und `assets/portraits/`. Pro Asset-ID gibt es genau eine Datei. Optimierte Porträts ersetzen das Original im Produktionsbaum; frühere Originale bleiben über die Git-Historie verfügbar. Neue oder geänderte Grafiken werden über `npm run build` automatisch in das Asset-Verzeichnis und die Offline-Liste aufgenommen. `npm run check` prüft die Referenzen. Keine Base64-Grafikpakete, kein Entpacken oder Repacken.
 
 ## Offline und Installation
 
@@ -90,13 +79,9 @@ Die aktuelle Bereinigung und die Befunde für den Release stehen im [Projektaudi
 
 `src/engine/features/07-achievements.js` erweitert die bisherigen 18 Erfolge auf 100 kosmetische Erfolge. Die alten Save-Keys bleiben unverändert; neue IDs sind stabil. Das Modul wird vom Engine-Bridge nach den bisherigen klassischen Scripts geladen. Die Bilder liegen in einem 10×10-Atlas (`assets/achievements/atlas.webp`, 1280×1280). Die Karten verwenden positionsgenaue CSS-Sprites; bei fehlendem Atlas bleiben sie mit Symbol-Fallback spielbar. Der Atlas wird bei erfolgreichem Abruf vom Service Worker zur Offline-Nutzung gecacht. Die neue Liste scrollt separat, ihre Position bleibt bei UI-Updates erhalten.
 
-## Fast startup v0.60
+## Laufzeit und Spielstände
 
-The initial engine starts with stable image placeholders. Four legacy image packs load asynchronously after the first interactive screen; only referenced images in visible markup and styles are converted to object URLs. Host music is loaded on demand when audio is activated. The current release precaches its runtime files before activation; unchanged artwork is reused across releases. Legacy image packs are only required if a non-image asset still depends on one.
-
-## Asset integrity v0.60.2
-
-All 541 referenced engine assets were checked against the original four packs. Each view resolves its image references before being displayed. Only required packs are requested, with an original root-path fallback and a timeout. Audio stays deferred. No image placeholder is intentionally exposed in the visible UI. The old pack files, saves, world layout and engine are unchanged.
+Der Spielstart löst die Asset-IDs einmal direkt in versionierte Einzelbild-URLs auf. Der Service Worker speichert die vollständige Laufzeitversion. Spielstände werden nur aus ihrem aktuellen Profil-Key geladen. Fehlerhafte oder inkompatible Daten stoppen den Start, statt durch einen neuen Stand ersetzt zu werden. Ältere Speicherformate werden nicht automatisch importiert. Die Engine-Bridge bleibt für bestehende Aktionen und Ansichten erhalten; die Aktionsvalidierung erstellt keine zusätzliche DOM-Kopie.
 
 ## Virtuelle Rivalen und Progressionssimulation (lokal)
 
@@ -113,7 +98,7 @@ Arena ist ab Level 1 verfügbar. Die lokale Rangliste enthält persistente, als 
 John Wick is the first configured encounter. After 3–5 rounds one event is drawn: Continental Ground (25%, five rounds, John takes hits, reflects 65% and heals for 20% of reflected damage, no normal attacks), Tag-Team Intervention (20%, temporary crossover guest), Talent Overdrive (15%, one six-hit rage proc instead of three), or no event (40%). Guest stats are bounded and original VIP HP/effects are restored on return; no separate loot or win. Core event state is shared with headless PvE; the NPC activity planner does not yet schedule VIP challenges. The optional dialogue provider can return original player/reply lines for intro and event exchanges; local DE/EN/RU fallback is always available. Named crossovers are fictional fan interpretations, not canonical relationships. No new remote service or licensed artwork is included.
 
 ## Branding
-KURVFLICT – Legendary Bullshit · Gang Shit. Original repository URLs, localStorage keys, manifest ID and gameplay IDs are intentionally retained for existing saves and installations. Artwork import: place the selected image at `assets/branding/kurvflict-source.webp`, then run `python scripts/import-branding.py` (Pillow), `npm run build`, `npm run check`. The import updates the existing header asset in pack 2, the loading art and both PWA icons; only the affected pack version is invalidated.
+KURVFLICT – Legendary Bullshit · Gang Shit. Original repository URLs, localStorage keys, manifest ID and gameplay IDs are intentionally retained for existing saves and installations. Artwork import: place the selected image at `assets/branding/kurvflict-source.webp`, then run `python scripts/import-branding.py` (Pillow), `npm run build`, `npm run check`. The import updates the standalone header image, loading artwork and PWA icons.
 
 
 ## Commercial / feedback foundation (no external API)

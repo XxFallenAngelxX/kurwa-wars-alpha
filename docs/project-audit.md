@@ -16,3 +16,9 @@
 - Die Engine wird in Manifest-Reihenfolge als klassische Skripte mit gemeinsamem Scope zusammengesetzt. Ein Modulumbau würde den Ladepfad und die gegenseitigen Abhängigkeiten verändern. Der Audit behandelt ihn als Arbeit nach dem Release.
 - Der Browser rendert Snapshots aus einem unsichtbaren Engine-Iframe. Aufwendige Kampfansichten können damit weiterhin komplette DOM-Teile ersetzen. Die Überarbeitung konzentriert sich auf die Stabilität der sichtbaren Rahmen, Karten und Effekte.
 - Das Audioarchiv enthält weiterhin die ursprünglichen Quellen und Lizenzdateien. Die ausgelieferte Soundbank verweist auf die kuratierten Samples.
+
+## Systemintegrität und Asset-Cleanup
+
+- Nur das aktuelle Speicherformat wird geladen; vorhandene ungültige Daten werden nicht durch fresh() ersetzt. Unveränderte Daten werden nicht erneut geschrieben, ein erkannter neuerer Speicherstand eines anderen Tabs wird nicht überschrieben.
+- Grafik-Packs, Base64-Resolver, Repacking und doppelte Originale der normierten Porträts sind aus dem Produktionsbaum entfernt. Der Build erzeugt ein einziges Verzeichnis kanonischer Einzeldateien und verwendet es für den Offline-Cache.
+- Die Aktionsvalidierung baut weiterhin die Live-Control-Zuordnung auf, erzeugt aber keine zusätzliche geklonte DOM-Ansicht. Die bestehende Iframe-Bridge bleibt bewusst erhalten; eine vollständige Ein-DOM-Umstellung erfordert separate Browser-Regressionstests.

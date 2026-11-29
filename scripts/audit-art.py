@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only audit of Kurwa Wars packed assets. Requires Pillow.
+"""Read-only audit of KURVFLICT canonical standalone assets. Requires Pillow.
 Run: python scripts/audit-art.py > art-audit.json
 Opaque images are flagged for review, not automatically classified as placeholders.
 """
-import base64
 import hashlib
-import io
 import json
 import re
 from collections import defaultdict
@@ -14,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKS = sorted((ROOT / "assets/packs").glob("assets-*.js"))
+REGISTRY = json.loads(re.search(r"const KW_ASSET_FILES=Object\.freeze\((\{[^\n]+\})\);", (ROOT / "assets/registry.js").read_text(encoding="utf-8"))[1])
 KEY_NAMES = [
     "Garagenkomplex Blyat", "Discounter des Verderbens", "Plattenbau des Zorns",
     "Der rosafarbene Dschungel", "Finanzamt der Verdammnis",
@@ -49,51 +47,41 @@ registered = set()
 duplicates = defaultdict(list)
 images = []
 errors = []
-for path in PACKS:
-    raw = path.read_text(encoding="utf-8")
-    match = re.fullmatch(r"Object\.assign\(KW_ASSETS,(\{[\s\S]*\})\);\s*", raw)
-    if not match:
-        errors.append({"pack": path.name, "error": "Invalid pack syntax"})
-        continue
-    for key, uri in json.loads(match[1]).items():
-        if key in registered:
-            errors.append({"key": key, "error": "Duplicate registry key"})
-        registered.add(key)
-        if not uri.startswith("data:image/"):
-            continue
-        row = {"key": key, "pack": path.name, "references": sorted(refs[key])}
-        try:
-            data = base64.b64decode(uri.split(",", 1)[1], validate=True)
-            duplicates[hashlib.sha256(data).hexdigest()].append(key)
-            with Image.open(io.BytesIO(data)) as im:
-                im.load()
-                w, h = im.size
-                alpha = im.convert("RGBA").getchannel("A")
-                low, high = alpha.getextrema()
-                box = alpha.point(lambda a: 255 if a >= 16 else 0).getbbox()
-                row.update(format=im.format, width=w, height=h,
-                           alpha_channel=("A" in im.getbands() or "transparency" in im.info),
-                           transparent=(low < 255), alpha_range=[low, high],
-                           content_bbox=list(box) if box else None)
-                flags = []
-                if low == 255:
-                    flags.append("opaque_review")
-                if box:
-                    fill = max((box[2]-box[0])/w, (box[3]-box[1])/h)
-                    row["long_axis_fill"] = round(fill, 4)
-                    if low < 255 and fill < .90:
-                        flags.append("excess_padding_review")
-                else:
-                    flags.append("empty_alpha")
-                if w != h:
-                    flags.append("non_square_review")
-                if (w, h) != (240, 240):
-                    flags.append("non_240_review")
-                row["flags"] = flags
-        except Exception as exc:
-            row["error"] = str(exc)
-            errors.append({"key": key, "error": str(exc)})
-        images.append(row)
+for key, (path, version) in REGISTRY.items():
+    registered.add(key)
+    row = {"key": key, "path": path, "references": sorted(refs[key])}
+    try:
+        data = (ROOT / path).read_bytes()
+        duplicates[hashlib.sha256(data).hexdigest()].append(key)
+        with Image.open(ROOT / path) as im:
+            im.load()
+            w, h = im.size
+            alpha = im.convert("RGBA").getchannel("A")
+            low, high = alpha.getextrema()
+            box = alpha.point(lambda a: 255 if a >= 16 else 0).getbbox()
+            row.update(format=im.format, width=w, height=h,
+                       alpha_channel=("A" in im.getbands() or "transparency" in im.info),
+                       transparent=(low < 255), alpha_range=[low, high],
+                       content_bbox=list(box) if box else None)
+            flags = []
+            if low == 255:
+                flags.append("opaque_review")
+            if box:
+                fill = max((box[2]-box[0])/w, (box[3]-box[1])/h)
+                row["long_axis_fill"] = round(fill, 4)
+                if low < 255 and fill < .90:
+                    flags.append("excess_padding_review")
+            else:
+                flags.append("empty_alpha")
+            if w != h:
+                flags.append("non_square_review")
+            if (w, h) != (240, 240):
+                flags.append("non_240_review")
+            row["flags"] = flags
+    except Exception as exc:
+        row["error"] = str(exc)
+        errors.append({"key": key, "error": str(exc)})
+    images.append(row)
 
 for row in known:
     asset_id = row["id"]

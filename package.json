@@ -9,8 +9,6 @@
     "test:offline-audio": "node scripts/test-offline-audio.mjs",
     "test:update": "node scripts/test-update-reload.mjs",
     "dev": "node scripts/dev.mjs",
-    "assets:unpack": "node scripts/assets.mjs unpack",
-    "assets:pack": "node scripts/assets.mjs pack",
     "test:vip-signatures": "node scripts/test-vip-signatures.mjs"
   }
 }

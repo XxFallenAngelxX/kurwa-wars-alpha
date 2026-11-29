@@ -4,7 +4,8 @@ import {resolve} from 'node:path';
 import {Script,runInNewContext} from 'node:vm';
 import {root,read,template,generated} from './engine-build.mjs';
 import assert from 'node:assert/strict';
-import {releaseVersion} from './release-version.mjs';
+import {releaseVersion,assetRegistry,registrySource,offlineFiles} from './release-version.mjs';
+assert.equal(read('assets/registry.js'),registrySource(),'Generated asset registry is outdated; run npm run build');
 assert.equal(read('generated/sw-version.js'),releaseVersion(),'Generated release version is outdated; run npm run build');
 const version=JSON.parse(read('package.json')).version;
 assert(read('src/engine/frame.html').includes('<span class="gameVersion">v'+version+'</span>'),'Header version differs from package.json');
@@ -29,31 +30,21 @@ for(const page of ['index.html','gm.html']){
   assert(existsSync(resolve(root,m[1])),'Missing page icon: '+m[1]);
  for(const m of html.matchAll(/<script\b[^>]*\bsrc="\.\/([^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/g))paths.add(m[1]);
 }
-for(let i=1;i<=5;i++)paths.add('assets/packs/assets-'+i+'.js');
-const assetKeys=new Set(),actualAssetIndex={},actualPackVersions=[];
-for(const p of paths){
- assert(existsSync(resolve(root,p)), 'Missing '+p);
- new Script(read(p),{filename:p});
- if(p.startsWith('assets/packs/')){
-  const m=read(p).match(/^Object\.assign\(KW_ASSETS,(\{[\s\S]*\})\);\s*$/);
-  const pack=Number(p.match(/assets-(\d)\.js$/)[1])-1;
-  const bytes=readFileSync(resolve(root,p));
-  actualPackVersions[pack]=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,12);
-  for(const key of Object.keys(JSON.parse(m[1]))){assert(!assetKeys.has(key),'Duplicate packed asset: '+key);assetKeys.add(key);actualAssetIndex[key]=pack;}
- }
+for(const p of paths){assert(existsSync(resolve(root,p)), 'Missing '+p);new Script(read(p),{filename:p});}
+assert(!existsSync(resolve(root,'assets/packs')),'Legacy asset packs must not be shipped');
+const registry=assetRegistry(),assetKeys=new Set(Object.keys(registry));
+const assetSandbox={window:{},document:{baseURI:'https://example.test/game/'},URL,performance:{now:()=>0}};
+runInNewContext(read('assets/registry.js')+'\n'+read('src/host/asset-loader.js')+';this.direct=kwDirectAsset;',assetSandbox);
+const cachedPaths=new Set(offlineFiles().map(([p])=>p));
+for(const [key,[path,version]] of Object.entries(registry)){
+ assert(existsSync(resolve(root,path)),'Missing canonical image: '+path);
+ assert(cachedPaths.has(path),'Image missing from offline cache: '+path);
+ const u=new URL(assetSandbox.direct(key));assert.equal(u.pathname,'/game/'+path);assert.equal(u.searchParams.get('v'),version.slice(0,16));
 }
-const loaderSource=read('src/host/asset-loader.js');
-const runtimeIndex=JSON.parse(loaderSource.match(/const kwAssetPackIndex=(\{[^\n]+\});/)[1]);
-const runtimeVersions=JSON.parse(loaderSource.match(/const kwPackVersions=(\[[^\n]+\]);/)[1]);
-assert.deepEqual(runtimeIndex,actualAssetIndex,'Runtime asset index differs from packed assets');
-assert.deepEqual(runtimeVersions,actualPackVersions,'Runtime asset pack versions are stale');
-const directVersions=JSON.parse(loaderSource.match(/const kwDirectAssetVersions=(\{[^\n]+\});/)[1]);for(const [key,version] of Object.entries(directVersions)){assert(!assetKeys.has(key),'Direct-only asset duplicated in legacy pack: '+key);const bytes=readFileSync(resolve(root,'assets/raw/images/'+key));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,16),version,'Stale direct image: '+key);assetKeys.add(key)}
-for(const key of assetKeys)if(/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))assert(existsSync(resolve(root,'assets/raw/images/'+key)),'Missing direct image: '+key);
-const assetSandbox={window:{},document:{baseURI:'https://example.test/game/'},URL,KW_ASSETS:{},performance:{now:()=>0},setTimeout(){throw Error('Unexpected pack loading for direct image')}};
-runInNewContext(loaderSource+';this.direct=kwDirectAsset;this.resolveAsset=kwResolveAssets;this.placeholder=kwAssetPlaceholder;',assetSandbox);
-for(const key of assetKeys)if(/\.(?:webp|png|jpe?g|gif|svg)$/i.test(key))assert.equal(assetSandbox.resolveAsset(assetSandbox.placeholder(key)),assetSandbox.direct(key));
-assert.equal(assetSandbox.direct('../invalid.webp'),null);
+assert.throws(()=>assetSandbox.direct('../invalid.webp'),/Unbekanntes Grafik-Asset/);
+assert.doesNotMatch(read('src/host/asset-loader.js'),/base64|KW_ASSETS|kwLoadPack|createObjectURL/);
 for(const m of template().matchAll(/@@LOCAL:([^@]+)@@/g))assert(assetKeys.has(m[1]),'Missing asset: '+m[1]);
+for(const m of template().matchAll(/assets\/(?:raw\/images|portraits)\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|gif|svg)/gi))assert(existsSync(resolve(root,m[0])),'Missing direct path: '+m[0]);
 const layout=JSON.parse(read('world-layout.js').match(/=\s*(\{[\s\S]*\})\s*;/)[1]);
 assert.equal(Object.keys(layout).length,21);
 for(const [id,v] of Object.entries(layout)){assert(v.x>=1&&v.x<=99&&v.y>=1&&v.y<=99&&v.scale>=.4&&v.scale<=2.5&&Number.isInteger(v.z)&&v.z>=1&&v.z<=20,id)}
