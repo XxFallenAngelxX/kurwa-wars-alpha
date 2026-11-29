@@ -19,13 +19,22 @@ try{
  // Verify orientation in actual computed browser styles, including companion exception.
  const portraitOrientation=await page.evaluate(()=>{
   const arena=document.createElement('div');arena.className='arena';
-  arena.innerHTML='<div class="fighter"><button class="fightart"><img></button></div><div class="fighter foe"><button class="fightart kwFxAttack"><img></button><div class="kwRedCompanion"><div class="kwDembeArt"><img></div></div></div>';
+  arena.innerHTML='<div class="fighter"><button class="fightart"><img></button></div><div class="fighter foe"><button class="fightart kwFxAttack"><img class="kwPortraitMirror"></button><div class="kwRedCompanion"><div class="kwDembeArt"><img></div></div></div>';
   document.querySelector('#screen').appendChild(arena);
   const [hero,foe,dembe]=arena.querySelectorAll('img'),read=e=>getComputedStyle(e).scale,dir=getComputedStyle(foe).getPropertyValue('--kw-lunge-dir').trim(),frame=read(foe.parentElement);
   const result={hero:read(hero),foe:read(foe),dembe:read(dembe),frame,dir};arena.remove();return result;
  });
  assert.equal(portraitOrientation.foe,'-1 1');assert.equal(portraitOrientation.hero,'none');assert.equal(portraitOrientation.dembe,'none');assert.equal(portraitOrientation.frame,'none');assert.equal(portraitOrientation.dir,'1');
  console.log('OK mirrored enemy portrait, unmirrored Dembe and frame');
+ const facingAudit=await page.evaluate(()=>{
+  const assets=[...new Set([...enemyImages,...Object.values(bossIdentityArt),...PROFILE_AVATARS,portrait])];
+  const missing=assets.filter(src=>!Object.hasOwn(KW_COMBAT_PORTRAIT_FACING,kwCombatPortraitKey(src)));
+  return {missing,reviewed:Object.keys(KW_COMBAT_PORTRAIT_FACING).length,goat:kwCombatPortraitMirror('./assets/portraits/kw_poland_foe_04.webp.webp?v=1'),dembe:kwCombatPortraitMirror('./assets/portraits/kw_action26_enemy_04.webp.webp'),right:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_00.webp.webp?v=1'),left:kwCombatPortraitMirror('./assets/raw/images/kw_horror26_enemy_00.webp'),front:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_10.webp.webp'),unknown:kwCombatPortraitMirror('./assets/new.webp')};
+ });
+ assert.deepEqual(facingAudit.missing,[],'Every combat portrait must have a reviewed facing entry');
+ assert.equal(facingAudit.reviewed,339);assert(facingAudit.right);assert(!facingAudit.goat&&!facingAudit.dembe&&!facingAudit.left&&!facingAudit.front&&!facingAudit.unknown);
+ console.log('OK full combat portrait facing audit',facingAudit.reviewed);
+
 
  await page.locator('button[onclick="profileCreateDialog()"]').click();
  await page.locator('#profileInput').fill('Browser Test');

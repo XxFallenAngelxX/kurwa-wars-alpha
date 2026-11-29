@@ -545,7 +545,7 @@ html #app .arena .fighter.kwStatus-epicFreeze .fightart:not(.struck):not(.fallen
    and every text/frame/FX layer keep their authored orientation.
    Individual scale composes with the animated transform; compensate X motion
    on the mirrored image, not on the fighter or its frame. */
-#app .arena .fighter.foe .fightart>img {
+#app .arena .fighter.foe .fightart>img.kwPortraitMirror {
  scale:-1 1;
  --kw-lunge-dir:1;
 }
