@@ -23,9 +23,15 @@ async function matchesBlob(response,version){
 async function precache(cache,key,url,version){
  const existing=await cache.match(key);
  if(existing&&(!version||await matchesBlob(existing,version)))return;
- const response=await fetch(url,{cache:'no-store'});
+ // The URL contains a content version (or audio release), so reuse HTTP cache
+ // entries when available. Never accept a stale response for a Git blob.
+ let response=await fetch(url,{cache:'force-cache'});
  if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
- if(version&&!await matchesBlob(response.clone(),version))throw Error('Dateiversion stimmt nicht: '+new URL(url).pathname);
+ if(version&&!await matchesBlob(response.clone(),version)){
+  response=await fetch(url,{cache:'reload'});
+  if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
+  if(!await matchesBlob(response.clone(),version))throw Error('Dateiversion stimmt nicht: '+new URL(url).pathname);
+ }
  await cache.put(key,response);
 }
 // One inventory for installation, startup verification and repair.
@@ -35,7 +41,7 @@ async function ensureRelease(progress){
  const shell=await caches.open(CACHE),art=await caches.open(ASSETS),audio=await caches.open(AUDIO);
  const groups=[[shell,Array.from(files).filter(([p])=>!artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v),v,p])],
   [art,Array.from(files).filter(([p])=>artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v),v,p])],
-  [audio,audioFiles.map(p=>[urlFor(p),urlFor(p),null,p])]];
+  [audio,audioFiles.map(p=>[urlFor(p),urlFor(p,self.KW_AUDIO_RELEASE),null,p])]];
  const total=files.size+audioFiles.length,jobs=[],repairedShell=[];
  let done=0;
  for(const [cache,entries] of groups){
@@ -49,11 +55,20 @@ async function ensureRelease(progress){
   }
  }
  progress(done,total);
- for(let i=0;i<jobs.length;i+=8){
-  const results=await Promise.allSettled(jobs.slice(i,i+8).map(job=>job()));
-  const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
-  done+=results.length;progress(done,total);
+ // Refill each lane immediately; one slow file no longer blocks the next batch.
+ // Stop assigning work on failure, but let in-flight writes finish before rejecting.
+ const concurrency=12;
+ let nextJob=0,failed=false,failure,lastReported=done;
+ async function lane(){
+  while(!failed&&nextJob<jobs.length){
+   const job=jobs[nextJob++];
+   try{await job()}catch(error){if(!failed){failed=true;failure=error}return}
+   done++;
+   if(done-lastReported>=4||done===total){lastReported=done;progress(done,total)}
+  }
  }
+ await Promise.all(Array.from({length:Math.min(concurrency,jobs.length)},()=>lane()));
+ if(failed)throw failure;
  return {done,total,release:self.KW_RELEASE,protocol:2,repairedShell};
 }
 function installProgress(done,total){
