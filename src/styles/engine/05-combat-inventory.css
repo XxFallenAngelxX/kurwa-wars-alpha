@@ -321,14 +321,15 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .kwAffixDetails summary{justify-content:flex-start;gap:3px}
 #app .kwItemPanel .kwAffixDetails summary::after{margin-left:auto}
 #app .kwAffixCounts{display:inline-flex;gap:3px}
-#app .kwAffixSides,#app .kwAffixSide{display:grid;gap:4px;min-width:0}
-#app .kwAffixSide>small{font-size:10px;line-height:1.1}
-#app .kwItemSwapped .kwAffixSide:first-child{order:2}
 #app .kwItemSwapped .kwAffixCounts>span:first-child{order:3}
 #app .kwItemSwapped .kwAffixCounts>span:nth-child(2){order:2}
 #app .kwItemSwapped .kwAffixCounts>span:last-child{order:1}
-#app .kwItemPanel .affixGroup{padding:4px;gap:2px}
-#app .kwItemPanel .affixMod{padding:3px 0}
+#app .kwItemPanel .kwAffixRow{align-items:center}
+#app .kwItemPanel .kwAffixValue{display:inline;white-space:normal}
+#app .kwItemPanel .kwAffixRow .kwStatSource{white-space:nowrap;font-size:9px}
+#app .kwItemPanel .kwImpactGrid .kwImplicitLabel{font-weight:bold;font-size:11px}
+#app .kwItemPanel .kwImpactGrid .kwCharacterDeltas{padding:0 2px}
+#app .kwItemPanel .kwImpactGrid .kwCharacterDetails{border-top:1px solid #493640}
 #app .kwItemPanel .cmpRow .gain,#app .kwItemPanel .cpCompare .gain,#app .kwItemCP .gain{color:#a9df91}
 #app .kwItemPanel .cmpRow .loss,#app .kwItemPanel .cpCompare .loss,#app .kwItemCP .loss{color:#ef9393}
 #app .kwStatSource{font-size:10px;color:#c9bacb;font-weight:normal}
