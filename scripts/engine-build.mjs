@@ -5,10 +5,16 @@ import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 export const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export const read=p=>readFileSync(resolve(root,p),'utf8').replace(/\r\n/g,'\n');
+// package.json is the single source of the visible game version.
+function frameSource(){
+ const version=JSON.parse(read('package.json')).version;
+ if(typeof version!=='string'||!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version))throw Error('Invalid game version');
+ return read('src/engine/frame.html').replaceAll('@@KW_VERSION@@',version);
+}
 export function template(){
  const manifest=JSON.parse(read('src/engine/manifest.json'));
  const used=new Set();
- const html=read('src/engine/frame.html').replace(/@@KW_BLOCK_\d+@@/g,key=>{
+ const html=frameSource().replace(/@@KW_BLOCK_\d+@@/g,key=>{
   if(!manifest[key]||used.has(key))throw Error('Unknown or duplicate engine block: '+key);
   used.add(key);return manifest[key].map(read).join('');
  });
@@ -25,7 +31,7 @@ export function generated(){
   return './'+path+'?v='+hash.slice(0,16);
  });
  const manifest=JSON.parse(read('src/engine/manifest.json')),paths=Object.values(manifest).flat();
- const markup=resolveAssets(read('src/engine/frame.html').match(/<body>([\s\S]*?)<script>/i)?.[1]||'');
+ const markup=resolveAssets(frameSource().match(/<body>([\s\S]*?)<script>/i)?.[1]||'');
  if(!markup)throw Error('Engine mount markup missing');
  const styles=resolveAssets(paths.filter(p=>p.endsWith('.css')).map(read).join('\n'));
  const code=resolveAssets(paths.filter(p=>p.endsWith('.js')).map(read).join('\n'));

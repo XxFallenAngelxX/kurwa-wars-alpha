@@ -8,7 +8,8 @@ import {releaseVersion,assetRegistry,registrySource,offlineFiles} from './releas
 assert.equal(read('assets/registry.js'),registrySource(),'Generated asset registry is outdated; run npm run build');
 assert.equal(read('generated/sw-version.js'),releaseVersion(),'Generated release version is outdated; run npm run build');
 const version=JSON.parse(read('package.json')).version;
-assert(read('src/engine/frame.html').includes('<span class="gameVersion">v'+version+'</span>'),'Header version differs from package.json');
+assert(read('src/engine/frame.html').includes('<span class="gameVersion">v@@KW_VERSION@@</span>'),'Header must use the canonical package version placeholder');
+assert(template().includes('<span class="gameVersion">v'+version+'</span>'),'Header version differs from package.json');
 assert.equal(read('generated/engine-template.js'),generated(),'Generated engine is outdated; run npm run build');
 for(const name of ['container','electronics','expedition','expedition-scrap','expedition-crystal','mine','pickaxe','scrapyard']){const p='assets/activities/'+name+'.webp';assert(existsSync(resolve(root,p)),'Missing activity artwork: '+p);}
 assert(existsSync(resolve(root,'assets/branding/kurvflict-loading.webp')),'Missing KURVFLICT loading artwork');
@@ -87,7 +88,7 @@ assert.equal(commercial.sponsor({label:'test',image:'https://tracker.invalid/ban
 assert.equal(commercial.sponsor({label:'test',image:'assets/sponsors/banner.webp',url:'javascript:alert(1)'}),null);
 assert.equal(commercial.sponsor({label:'test',image:'assets/sponsors/banner.webp',url:'https://example.com'}).label,'test');
 assert.equal(commercial.report({subject:'',message:'abc'}),null);
-const reportDraft=commercial.report({category:'idea',subject:'A & B',message:'Test #1',rating:4,context:true},{version:'v0.62.0',platform:'mobile-web',lang:'de'});
+const reportDraft=commercial.report({category:'idea',subject:'A & B',message:'Test #1',rating:4,context:true},{version:'v'+version,platform:'mobile-web',lang:'de'});
 assert(reportDraft.body.includes('Platform: mobile-web'));
 assert(!commercial.report({subject:'A',message:'B',context:false}).body.includes('Platform:'));
 const reportLink=new URL(commercial.issueDraft('https://github.com/XxFallenAngelxX/kurwa-wars-alpha/issues/new',reportDraft));

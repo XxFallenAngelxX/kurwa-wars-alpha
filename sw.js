@@ -20,9 +20,17 @@ async function matchesBlob(response,version){
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-1',data));
  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')===version;
 }
-async function precache(cache,key,url,version){
+async function precache(cache,key,url,version,previous=[]){
  const existing=await cache.match(key);
  if(existing&&(!version||await matchesBlob(existing,version)))return;
+ // A new release has a new shell cache. Reuse unchanged verified files from
+ // the preceding shell instead of downloading them again.
+ for(const prior of previous){
+  const candidate=await prior.match(key);
+  if(version&&candidate&&await matchesBlob(candidate.clone(),version)){
+   await cache.put(key,candidate);return;
+  }
+ }
  // The URL contains a content version (or audio release), so reuse HTTP cache
  // entries when available. Never accept a stale response for a Git blob.
  let response=await fetch(url,{cache:'force-cache'});
@@ -43,6 +51,7 @@ async function ensureRelease(progress){
   [art,Array.from(files).filter(([p])=>artwork(p)).map(([p,v])=>[keyFor(p,v),urlFor(p,v),v,p])],
   [audio,audioFiles.map(p=>[urlFor(p),urlFor(p,self.KW_AUDIO_RELEASE),null,p])]];
  const total=files.size+audioFiles.length,jobs=[],repairedShell=[];
+ const previousShells=await Promise.all((await caches.keys()).filter(name=>name!==CACHE&&name.startsWith('kwars-offline-shell-v2-')&&name.endsWith(root.href)).map(name=>caches.open(name)));
  let done=0;
  for(const [cache,entries] of groups){
   const existing=new Set((await cache.keys()).map(r=>r.url));
@@ -51,7 +60,7 @@ async function ensureRelease(progress){
    const present=existing.has(key);
    if(present&&(cache!==shell||await matchesBlob(await cache.match(key),version))){done++;continue}
    if(cache===shell)repairedShell.push(path);
-   jobs.push(()=>precache(cache,key,url,version));
+   jobs.push(()=>precache(cache,key,url,version,cache===shell?previousShells:[]));
   }
  }
  progress(done,total);

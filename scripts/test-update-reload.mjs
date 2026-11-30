@@ -21,6 +21,36 @@ active.state.saveOK=true;for(const tick of active.intervals)tick();assert.equal(
 for(const tick of active.intervals)tick();assert.equal(active.calls.reload,1,'must not reload repeatedly');
 console.log('OK: first install, deferred update, save and single reload');
 
+// Warm reload must not accept the previous cache while release discovery is running.
+{
+ const source=readFileSync(new URL('../src/host/register-sw.js',import.meta.url),'utf8').split('// Apply a new service worker')[0];
+ const makeEvents=obj=>{const listeners=new Map();return Object.assign(obj,{addEventListener(n,f){if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f)},removeEventListener(n,f){listeners.get(n)?.delete(f)},emit(n){for(const f of [...(listeners.get(n)||[])])f()}})};
+ const flush=async()=>{for(let i=0;i<16;i++)await Promise.resolve()};
+ async function boot({online=true,install=false}={}){
+  let releaseDiscovery,requests=0,updates=0;
+  const old=makeEvents({postMessage(msg,ports){requests++;ports[0].onmessage({data:{type:'ready',done:1,total:1,protocol:2,repairedShell:[]}})}});
+  const sw=makeEvents({controller:old}),worker=makeEvents({state:'installing'});
+  const reg={installing:null,waiting:null,update(){updates++;return new Promise(resolve=>{releaseDiscovery=()=>{if(install)reg.installing=worker;resolve()}})}};
+  const ctx={navigator:{onLine:online},window:{kwBoot:{finished:false,stage(){}}},setTimeout:()=>1,clearTimeout(){},console,location:{reload(){}},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}}};
+  runInNewContext(source,ctx);
+  const ready=ctx.kwWaitForCache(sw,Promise.resolve(reg));
+  await flush();
+  return {ready,sw,worker,reg,discover:()=>releaseDiscovery?.(),requests:()=>requests,updates:()=>updates};
+ }
+ const unchanged=await boot();assert.equal(unchanged.requests(),0);assert.equal(unchanged.updates(),1);
+ unchanged.discover();await unchanged.ready;assert.equal(unchanged.requests(),1,'unchanged release validates cached files');
+ const offline=await boot({online:false});await offline.ready;assert.equal(offline.updates(),0);assert.equal(offline.requests(),1);
+ const pending=await boot({install:true});pending.discover();await flush();
+ assert.equal(pending.requests(),0,'known install must block old cache gate');
+ pending.worker.state='redundant';pending.worker.emit('statechange');await pending.ready;
+ assert.equal(pending.requests(),1,'failed update may fall back to complete old release');
+ const updated=await boot({install:true});updated.discover();await flush();
+ updated.sw.controller=updated.worker;updated.worker.state='activated';updated.sw.emit('controllerchange');updated.worker.emit('statechange');await flush();
+ assert.equal(updated.requests(),0,'controller replacement requires existing safe document reload, not old shell startup');
+ console.log('OK: online release discovery, offline fallback, pending installation and controller replacement');
+}
+
+
 // Quota errors must not hide readable existing saves or permanently disable writes.
 const bridgeSource=readFileSync(new URL('../src/host/engine-bridge.js',import.meta.url),'utf8');
 const data=new Map([['kwars5','existing save']]);let blocked=true;
