@@ -11,16 +11,16 @@ const cacheFor=name=>{
  return {async match(key){const v=entries.get(String(key));return v?new Response(v.body,{status:v.status,headers:v.headers}):undefined},async put(key,response){entries.set(String(key),{body:new Uint8Array(await response.arrayBuffer()),status:response.status,headers:[...response.headers]})},
   async keys(){return [...entries.keys()].map(url=>new Request(url))},async delete(key){return entries.delete(key.url??String(key))}};
 };
-let wrongPath=null,online=true,failPath='generated/engine-template.js',skipped=0,claimed=0,network=0;
+let wrongPath=null,online=true,failPath='generated/engine-template.js',skipped=0,claimed=0,network=0,transientPath=null,transientFailures=0;
 const base='https://example.test/game/';
 const bankSource=await readFile(new URL('src/host/audio-bank.js',root),'utf8');
 const bank=runInNewContext(bankSource+'\nKW_AUDIO_BANK');
 const manifest=offlineFiles(),versionSource=releaseVersion();
-const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,crypto:webcrypto,TextEncoder,importScripts(path){
+const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,AbortController,setTimeout,clearTimeout,crypto:webcrypto,TextEncoder,importScripts(path){
  new Script(path.includes('audio-bank')?bankSource:versionSource).runInContext(context);
- },self:{registration:{scope:base},skipWaiting:async()=>{skipped++},clients:{claim:async()=>{claimed++}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
+ },self:{registration:{scope:base},navigator:{get onLine(){return online}},skipWaiting:async()=>{skipped++},clients:{claim:async()=>{claimed++}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
  caches:{open:async name=>cacheFor(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
- fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});if(path===wrongPath)return new Response('const KW_TEMPLATE="old iframe engine";');
+ fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});if(path===transientPath&&transientFailures>0){transientFailures--;return new Response(null,{status:503})}if(path===wrongPath)return new Response('const KW_TEMPLATE="old iframe engine";');
   return new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':path.endsWith('.mp3')?'audio/mpeg':'application/octet-stream'}})}
 });
 new Script(await readFile(new URL('sw.js',root),'utf8')).runInContext(context);
@@ -32,7 +32,8 @@ assert(stores.has(old),'Failed install must retain previous release');
 failPath=null;wrongPath='generated/engine-template.js';
 await assert.rejects(lifecycle('install'),/Dateiversion stimmt nicht/);assert.equal(skipped,0,'A stale HTTP 200 must not activate');
 wrongPath=null;
-await lifecycle('install');assert.equal(skipped,1);
+transientPath='generated/engine-template.js';transientFailures=1;
+await lifecycle('install');assert.equal(transientFailures,0,'Transient request must be retried without losing cached files');assert.equal(skipped,1);
 await lifecycle('activate');assert.equal(claimed,1);assert(!stores.has(old));
 const shell=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-shell-v2-'))[1];
 const art=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-art-v2-'))[1];

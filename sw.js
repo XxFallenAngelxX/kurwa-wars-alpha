@@ -20,7 +20,22 @@ async function matchesBlob(response,version){
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-1',data));
  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')===version;
 }
-async function precache(cache,key,url,version,previous=[]){
+// Bound network inactivity, not total download time: slow transfers may finish.
+async function fetchComplete(url,cacheMode,activity){
+ const controller=new AbortController();let timer;
+ const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),30000)};
+ arm();
+ try{
+  const response=await fetch(url,{cache:cacheMode,signal:controller.signal});
+  if(!response.ok||response.status!==200)throw Error('HTTP '+response.status);
+  const copy=response.clone(),reader=response.body?.getReader();
+  if(reader){for(;;){const part=await reader.read();if(part.done)break;arm();activity()}}
+  else await response.arrayBuffer();
+  return copy;
+ }catch(error){if(controller.signal.aborted)throw Error('30 Sekunden ohne Datenempfang');throw error}
+ finally{clearTimeout(timer)}
+}
+async function precache(cache,key,url,version,previous=[],activity=()=>{}){
  const existing=await cache.match(key);
  if(existing&&(!version||await matchesBlob(existing,version)))return;
  // A new release has a new shell cache. Reuse unchanged verified files from
@@ -33,13 +48,16 @@ async function precache(cache,key,url,version,previous=[]){
  }
  // The URL contains a content version (or audio release), so reuse HTTP cache
  // entries when available. Never accept a stale response for a Git blob.
- let response=await fetch(url,{cache:'force-cache'});
- if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
- if(version&&!await matchesBlob(response.clone(),version)){
-  response=await fetch(url,{cache:'reload'});
-  if(!response.ok||response.status!==200)throw Error('Offline HTTP '+response.status+' '+url);
-  if(!await matchesBlob(response.clone(),version))throw Error('Dateiversion stimmt nicht: '+new URL(url).pathname);
+ let response,lastError;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const candidate=await fetchComplete(url,attempt?'reload':'force-cache',activity);
+   if(version&&!await matchesBlob(candidate.clone(),version))throw Error('Dateiversion stimmt nicht');
+   response=candidate;break;
+  }catch(error){lastError=error;if(self.navigator?.onLine===false)break;}
  }
+ if(!response)throw Error(decodeURIComponent(new URL(url).pathname)+': '+String(lastError?.message||lastError));
+ // Commit only complete, verified files. Successful downloads survive interruption.
  await cache.put(key,response);
 }
 // One inventory for installation, startup verification and repair.
@@ -52,7 +70,8 @@ async function ensureRelease(progress){
   [audio,audioFiles.map(p=>[urlFor(p),urlFor(p,self.KW_AUDIO_RELEASE),null,p])]];
  const total=files.size+audioFiles.length,jobs=[],repairedShell=[];
  const previousShells=await Promise.all((await caches.keys()).filter(name=>name!==CACHE&&name.startsWith('kwars-offline-shell-v2-')&&name.endsWith(root.href)).map(name=>caches.open(name)));
- let done=0;
+ let done=0,lastActivity=0;
+ const activity=()=>{const now=Date.now();if(now-lastActivity>=4000){lastActivity=now;progress(done,total)}};
  for(const [cache,entries] of groups){
   const existing=new Set((await cache.keys()).map(r=>r.url));
   for(const [key,url,version,path] of entries){
@@ -60,32 +79,33 @@ async function ensureRelease(progress){
    const present=existing.has(key);
    if(present&&(cache!==shell||await matchesBlob(await cache.match(key),version))){done++;continue}
    if(cache===shell)repairedShell.push(path);
-   jobs.push(()=>precache(cache,key,url,version,cache===shell?previousShells:[]));
+   jobs.push(()=>precache(cache,key,url,version,cache===shell?previousShells:[],activity));
   }
  }
  progress(done,total);
  // Refill each lane immediately; one slow file no longer blocks the next batch.
  // Stop assigning work on failure, but let in-flight writes finish before rejecting.
- const concurrency=12;
+ const concurrency=6;
  let nextJob=0,failed=false,failure,lastReported=done;
  async function lane(){
   while(!failed&&nextJob<jobs.length){
    const job=jobs[nextJob++];
    try{await job()}catch(error){if(!failed){failed=true;failure=error}return}
    done++;
-   if(done-lastReported>=4||done===total){lastReported=done;progress(done,total)}
+   if(done>lastReported){lastReported=done;progress(done,total)}
   }
  }
  await Promise.all(Array.from({length:Math.min(concurrency,jobs.length)},()=>lane()));
  if(failed)throw failure;
  return {done,total,release:self.KW_RELEASE,protocol:2,repairedShell};
 }
-function installProgress(done,total){
- if(self.clients.matchAll)self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage({type:'KW_CACHE_PROGRESS',done,total})}).catch(()=>{});
+function notifyClients(message){
+ if(self.clients.matchAll)return self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage(message)}).catch(()=>{});
 }
+function installProgress(done,total){notifyClients({type:'KW_CACHE_PROGRESS',done,total})}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
- await ensureRelease(installProgress);
- await self.skipWaiting();
+ try{await ensureRelease(installProgress);await self.skipWaiting()}
+ catch(error){await notifyClients({type:'KW_CACHE_ERROR',message:String(error.message||error)});throw error}
 })()));
 self.addEventListener('message',e=>{
  if(e.data?.type!=='KW_CACHE_READY'||!e.ports?.[0])return;
