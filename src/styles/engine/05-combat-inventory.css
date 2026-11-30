@@ -250,6 +250,7 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemTop{position:relative;min-width:0;display:grid;gap:4px;align-content:start}
 #app .kwItemPanel .kwItemCorner{position:absolute;top:4px;display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;max-width:28px;max-height:28px;padding:0;margin:0;border:1px solid #a47b47;border-radius:7px;background:linear-gradient(#51404a,#29232b);font:700 17px/1 system-ui,sans-serif;color:var(--ink);z-index:1}
 #app .kwItemPanel .kwItemClose{right:4px}
+#app .kwItemPanel .kwItemCorner svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #app .kwItemPanel .cmpHeads>div{gap:1px;padding:3px;min-width:0}
 #app .kwItemPanel .cmpHeads img{width:38px;height:38px;object-fit:contain}
 #app .kwItemPanel .cmpHeads b{font-size:12px;line-height:1.12}
@@ -259,7 +260,8 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .kwSingleHead img{grid-row:1/5}
 #app .kwItemBody{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;overflow-anchor:none;scrollbar-width:none}
 #app .kwItemBody>*{flex-shrink:0}
-#app .kwItemPanel .tagline{margin:0;font-size:11px;line-height:1.2}
+#app .kwItemCompare .kwItemBody{gap:3px}
+#app .kwItemPanel .tagline{margin:0;padding:1px 0;font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;overflow:visible;max-height:none;display:block;-webkit-line-clamp:unset}
 #app .kwItemPanel .cmpGrid{gap:0;background:#211a29;border:1px solid #73566b;border-radius:6px;padding:3px}
 #app .kwItemPanel .cmpRow{grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr));padding:2px;gap:3px;font-size:11px;line-height:1.2}
 #app .kwItemPanel .kwSingleRow{grid-template-columns:minmax(0,1fr) auto}
@@ -307,10 +309,12 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .cmpDetails[open]>summary::after{content:'−'}
 #app .kwItemPanel .kwItemBody::-webkit-scrollbar{display:none}
 #app .kwCompareActions{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app .kwItemReturnCompare{grid-row:1;grid-column:1}
-#app .kwItemFooter:has(.kwItemReturnCompare){grid-template-columns:repeat(2,minmax(0,1fr))}
-#app .kwItemFooter:has(.kwItemReturnCompare)>.primary{grid-column:2;grid-row:1}
-#app .kwItemFooter:has(.kwItemReturnCompare)>.invActions{grid-column:1/-1}
+#app .kwCompareMods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#app .kwCompareMods button{min-height:30px;padding:4px;font-size:11px;line-height:1.15;white-space:normal}
+#app .kwItemSwapped .kwCompareMods>button:first-child{order:2}
+#app .kwStatSource{font-size:10px;color:#c9bacb;font-weight:normal}
+#app .kwStatSource .tier{display:inline;border:0;background:none;padding:0;font-weight:normal;font-size:inherit}
+#app .kwCharacterDelta>b{white-space:nowrap;flex-shrink:0}
 #app .kwCharacterDeltas{display:grid;gap:0;padding:2px 4px}
 #app .kwCharacterDelta{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:1.2;padding:2px 0;border-bottom:1px solid #493640}
 #app .kwCharacterDelta:last-child{border:0}
