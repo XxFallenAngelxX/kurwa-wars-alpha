@@ -244,8 +244,8 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 
 /* Compact equipment panel using the existing modal, item art and actions. */
 #app .kwItemPanel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:7px;max-height:100%;overflow:hidden;min-height:0}
-#app .kwItemTop{position:relative;min-width:0;padding-right:28px}
-#app .kwItemClose{position:absolute;right:0;top:0;width:28px;min-height:28px;padding:1px;z-index:1}
+#app .kwItemTop{position:relative;min-width:0;display:grid;gap:4px;align-content:start}
+#app .kwItemClose{position:absolute;right:4px;top:4px;width:27px;min-height:27px;padding:1px;z-index:1}
 #app .kwItemPanel .cmpHeads>div{gap:1px;padding:3px;min-width:0}
 #app .kwItemPanel .cmpHeads img{width:38px;height:38px;object-fit:contain}
 #app .kwItemPanel .cmpHeads b{font-size:12px;line-height:1.12}
@@ -253,7 +253,7 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .kwSingleHead{grid-template-columns:1fr}
 #app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left}
 #app .kwItemPanel .kwSingleHead img{grid-row:1/5}
-#app .kwItemBody{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
+#app .kwItemBody{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;overflow-anchor:none;scrollbar-width:none}
 #app .kwItemBody>*{flex-shrink:0}
 #app .kwItemPanel .tagline{margin:0;font-size:11px;line-height:1.2}
 #app .kwItemPanel .cmpGrid{gap:0;background:#211a29;border:1px solid #73566b;border-radius:6px;padding:3px}
@@ -274,6 +274,30 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 @media(max-height:490px) and (orientation:landscape){
  #app .kwItemPanel{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(100px,.8fr);grid-template-rows:minmax(0,1fr);align-items:start}
  #app .kwItemBody{max-height:100%;height:100%}
- #app .kwItemTop{padding-right:24px}
  #app .kwItemFooter .invActions{grid-template-columns:1fr}
 }
+
+/* Item comparison controls: visual swap never changes the equipment target. */
+#app .kwItemCompare .cmpHeads{gap:28px}
+#app .kwItemCompare .cmpHeads>div{position:relative}
+#app .kwItemSwap{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:26px;min-height:28px;padding:0;font-size:18px;line-height:1;z-index:1}
+#app .kwItemSwapped .cmpHeads>div:first-child{order:2}
+#app .kwItemSwapped .cmpHeads>div:nth-child(2){order:1}
+#app .kwItemSwapped .cmpRow>span:nth-child(2){grid-column:3;grid-row:1}
+#app .kwItemSwapped .cmpRow>span:nth-child(3){grid-column:2;grid-row:1}
+#app .kwItemSwapped .cmpRow>span:nth-child(4){grid-column:4;grid-row:1}
+#app .kwItemSwapped .cmpRow>span:first-child{grid-column:1;grid-row:1}
+#app .kwItemCP{display:grid;gap:2px;background:#1a171d;border:1px solid #9c784b;border-radius:6px;padding:4px}
+#app .kwItemCPValues{display:grid;grid-template-columns:1fr 1fr;gap:4px;text-align:center}
+#app .kwItemCPValues>div{display:grid;gap:1px;min-width:0}
+#app .kwItemCPValues small,#app .kwItemCPDelta small{font-size:10px}
+#app .kwItemCPValues b,#app .kwItemCPDelta b{font-size:11px;font-variant-numeric:tabular-nums}
+#app .kwItemCPDelta{display:flex;justify-content:space-between;gap:4px;padding-top:2px;border-top:1px solid #493640}
+#app .kwItemSwapped .kwItemCPValues>div:first-child{order:2}
+#app .kwItemSwapped .kwItemCPValues>div:nth-child(2){order:1}
+#app .kwItemPanel .cmpDetails summary{list-style:none;display:flex;align-items:center;justify-content:space-between}
+#app .kwItemPanel .cmpDetails summary::-webkit-details-marker{display:none}
+#app .kwItemPanel .cmpDetails summary::after{content:'+';font-weight:bold}
+#app .kwItemPanel .cmpDetails[open]>summary::after{content:'−'}
+#app .kwItemPanel .kwItemBody::-webkit-scrollbar{display:none}
+#app .kwItemCompare .kwItemFooter{grid-template-columns:1fr}

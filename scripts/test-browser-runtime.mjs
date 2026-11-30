@@ -16,6 +16,19 @@ try{
  const ready=async()=>{try{await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}catch(e){console.error(await page.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents());throw e}assert.equal(await page.locator('iframe').count(),0);assert.equal(await page.locator('#mount #app').count(),1);assert.equal(await page.locator('#screen').count(),1);assert.deepEqual(errors,[])};
  await page.goto('http://127.0.0.1:8080/');await ready();
  assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
+ // Equipment comparison: actions, swap and full CP in the existing modal.
+ const itemCompareAudit=await page.evaluate(()=>{
+  const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;
+  s.bag.push(item);
+  try{
+   showItem(item.id,true);const panel=document.querySelector('.kwItemCompare'),footer=panel.querySelector('.kwItemFooter'),swap=panel.querySelector('.kwItemSwap'),cp=panel.querySelector('.kwItemCP');
+   const rows=panel.querySelector('.cmpGrid .cmpRow'),right=panel.querySelector('.cmpHeads>div:nth-child(2)').getBoundingClientRect(),close=panel.querySelector('.kwItemClose').getBoundingClientRect();
+   swap.click();const swapped=panel.classList.contains('kwItemSwapped'),order=getComputedStyle(rows.children[1]).gridColumnStart;
+   const result={buttons:footer.querySelectorAll('button').length,onlyEquip:footer.querySelector('button')?.getAttribute('onclick'),cpValues:cp.querySelectorAll('.kwItemCPValues b').length,delta:cp.querySelector('.kwItemCPDelta b').textContent,swapped,order,closeInside:close.right<=right.right+1&&close.left>=right.left&&close.top>=right.top&&close.bottom<=right.bottom,selection:sel===item.id,unchanged:s.eq[item.slot]===old};
+   showItem(item.id);result.singleActions=!!document.querySelector('.kwItemFooter .invActions');return result;
+  }finally{s.bag=saved;closeItem();sel=prior}
+ });
+ assert.equal(itemCompareAudit.buttons,1);assert.equal(itemCompareAudit.onlyEquip,'equip()');assert.equal(itemCompareAudit.cpValues,2);assert(itemCompareAudit.delta.includes('CP'));assert(itemCompareAudit.swapped&&itemCompareAudit.selection&&itemCompareAudit.unchanged&&itemCompareAudit.singleActions&&itemCompareAudit.closeInside);assert.equal(itemCompareAudit.order,'3');console.log('OK equipment comparison actions, swap, close and CP');
  // Verify orientation in actual computed browser styles, including companion exception.
  const portraitOrientation=await page.evaluate(()=>{
   const arena=document.createElement('div');arena.className='arena';
