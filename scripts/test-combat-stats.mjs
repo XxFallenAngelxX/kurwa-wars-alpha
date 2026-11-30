@@ -179,3 +179,15 @@ assert(hqCurveSource.includes('100*hqConstructionReduction(q.lv[5])'));
 console.log('OK shared long-term HQ construction curve and UI consistency');
 
 const matDropSrc=readFileSync(new URL('../src/engine/core/05-materials-enemies.js',import.meta.url),'utf8');const acceptMaterial=new Function(matDropSrc.split('\n').find(l=>l.startsWith('function kwMaterialDropAccepted('))+';return kwMaterialDropAccepted')();for(const k of ['oil','electronics','precision']){assert(acceptMaterial(k,()=>.799));assert(!acceptMaterial(k,()=>.8))}for(const k of ['scrap','bolts','rubber','tape','wire'])assert(acceptMaterial(k,()=>.99));assert(hqCurveSource.includes('bolts:.12*f*1.30'));assert(hqCurveSource.includes('electronics:.1*f*.80,precision:l>=5?.035*f*.80:0'));console.log('OK targeted material production and battle drop factors');
+
+// Player gear: agreed affix counts and distinct quality budgets. Enemy generation remains stable.
+for(const l of [10,100,960])for(let r=0;r<=4;r++){
+ const item=enemyCtx.make(0,l,r,{random:()=>.5,id:'item-test'});
+ assert.equal(item.mods.length,r);assert(item.v.every(Number.isFinite));if(r===0)assert(item.v.some(x=>x>0));
+}
+for(const l of [100,960]){
+ const legendary=enemyCtx.make(0,l,4,{random:()=>.5,id:'legend'}),unique=enemyCtx.make(0,l,4,{random:()=>.5,id:'unique'},6),set=enemyCtx.make(0,l,4,{random:()=>.5,id:'set'},7),relic=enemyCtx.make(0,l,5,{random:()=>.5,id:'relic'}),myth=enemyCtx.make(0,l,5,{random:()=>.5,id:'myth'},8);
+ assert(legendary.p<unique.p&&unique.p<set.p&&set.p<relic.p&&relic.p<myth.p);
+ assert.equal(unique.mods.length,6);assert.equal(unique.mods[0].budgetQuality,6);
+}
+console.log('OK: player affix counts and rarity base scaling');

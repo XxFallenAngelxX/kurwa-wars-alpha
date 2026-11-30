@@ -118,14 +118,6 @@ main.gmScreen>*{flex:0 0 auto;min-height:auto}
 #app .fleetButtons { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
 #app .fleetButtons>button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 
-/* Bag item comparisons: compact actions without losing any controls or values. */
-#app .bagCompareSheet .cmpHeads>div:first-child:not(:has(img)) { justify-content:center; }
-#app .bagCompareSheet .invActions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
-#app .bagCompareSheet .invActions>button { min-width:0; min-height:36px; padding:5px; font-size:12px; white-space:normal; overflow-wrap:anywhere; }
-#app .bagCompareSheet .invActions>small { grid-column:1/-1; }
-#app .bagCompareSheet .quickDelta { gap:6px; }
-#app .bagCompareSheet .quickDelta>span { min-width:0; overflow-wrap:anywhere; }
-#app .bagCompareSheet .quickDelta>b { flex:none; }
 
 /* Existing item and stat panels: wrap translated weapon scaling without a new panel. */
 .weaponScaling{display:block;min-width:0;max-width:100%;color:#e9c889;font-size:11px;line-height:1.25;font-weight:600;white-space:normal;overflow-wrap:anywhere}
@@ -249,3 +241,39 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 .kwFusionQueue{flex-shrink:0;display:grid;gap:5px;padding:6px}.kwFusionSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.kwFusionSlot{position:relative;min-width:0;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border:1px solid #786041;border-radius:7px;background:#251e28;text-align:center}.kwFusionSlot>small{font-size:10px;line-height:1.1;max-width:100%;overflow-wrap:anywhere}.kwFusionSlot>img{width:30px;height:30px;object-fit:contain}.kwFusionSlot>button{width:100%;min-height:24px;font-size:10px;padding:2px 0}.kwFusionSlot.isEmpty{border-style:dashed;color:#9b8b86;background:#211b24}.kwFusionSlot.isEmpty>span{font-size:26px;line-height:1.2}.kwFusionSlot.isReady{background:#263b2c;border-color:#78b67f}.kwFusionProgress{height:3px;width:100%;background:#17151a;border-radius:3px;overflow:hidden}.kwFusionProgress>i{display:block;height:100%;background:#dcb665}.kwFusionSlot.isReady .kwFusionProgress>i{background:#7cc78a}.kwFusionTier{color:#e9cc98}
 .kwFusionFilters{display:flex;gap:5px;flex-shrink:0}.kwFusionFilters>button{flex:1;min-height:32px;font-size:12px}.gemChoices{min-height:0;align-content:start;overscroll-behavior:contain}.gemChoice{border:1px solid #86614e;min-height:75px;justify-content:center;padding:4px;gap:2px}.gemChoice.isCraftable{background:linear-gradient(150deg,#3a5140,#29382c);border-color:#668d6b}.gemChoice.isBlocked{background:linear-gradient(150deg,#4b3035,#35262d);border-color:#835258}.gemChoice.isSelected{outline:2px solid #ffce75;outline-offset:-2px}.gemChoice img{object-fit:contain;width:32px;height:32px}.kwFusionRecipeState{font-size:9px!important}.isCraftable .kwFusionRecipeState{color:#a9e0ad}.isBlocked .kwFusionRecipeState{color:#e6a2a2}.kwFusionEmpty{grid-column:1/-1;text-align:center;padding:10px}.kwFusionDetails{flex-shrink:0;padding:6px;gap:4px;font-size:11px}.kwFusionDetails .primary{min-height:32px;font-size:12px}.kwFusionDetails .row>b{min-width:0;overflow-wrap:anywhere}.kwFusionRequirements{display:flex;flex-wrap:wrap;gap:4px 8px}.kwFusionRequirements>small{font-size:10px}
 @media(max-height:650px){.kwFusionHeader .labArt{width:32px;height:32px}.kwFusionSlot{min-height:77px}.kwFusionSlot>img{width:24px;height:24px}.kwFusionFilters>button{min-height:26px}.gemChoice{min-height:62px}.gemChoice img{width:25px;height:25px}}
+
+/* Compact equipment panel using the existing modal, item art and actions. */
+#app .kwItemPanel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:7px;max-height:100%;overflow:hidden;min-height:0}
+#app .kwItemTop{position:relative;min-width:0;padding-right:28px}
+#app .kwItemClose{position:absolute;right:0;top:0;width:28px;min-height:28px;padding:1px;z-index:1}
+#app .kwItemPanel .cmpHeads>div{gap:1px;padding:3px;min-width:0}
+#app .kwItemPanel .cmpHeads img{width:38px;height:38px;object-fit:contain}
+#app .kwItemPanel .cmpHeads b{font-size:12px;line-height:1.12}
+#app .kwItemPanel .cmpHeads small{font-size:10px;line-height:1.1}
+#app .kwItemPanel .kwSingleHead{grid-template-columns:1fr}
+#app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left}
+#app .kwItemPanel .kwSingleHead img{grid-row:1/5}
+#app .kwItemBody{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
+#app .kwItemBody>*{flex-shrink:0}
+#app .kwItemPanel .tagline{margin:0;font-size:11px;line-height:1.2}
+#app .kwItemPanel .cmpGrid{gap:0;background:#211a29;border:1px solid #73566b;border-radius:6px;padding:3px}
+#app .kwItemPanel .cmpRow{grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr));padding:2px;gap:3px;font-size:11px;line-height:1.2}
+#app .kwItemPanel .kwSingleRow{grid-template-columns:minmax(0,1fr) auto}
+#app .kwItemPanel .cmpRow span:not(:first-child){overflow-wrap:normal;font-variant-numeric:tabular-nums;font-size:clamp(9px,2.8vw,11px)}
+#app .kwItemPanel .cmpLabel{color:var(--gold);font-weight:bold}
+#app .kwItemPanel .cmpDetails summary{padding:4px;font-size:11px}
+#app .kwItemPanel .cpCompare{padding:3px 5px}
+#app .kwItemPanel .cpCompare b,#app .kwItemPanel .cpCompare small{font-size:10px}
+#app .kwItemPanel .kw47SetBox,#app .kwItemPanel .kw47MythBox,#app .kwItemPanel .kw47EnchantBox,#app .kwItemPanel .socketPanel{padding:4px;gap:2px;font-size:11px;line-height:1.2}
+#app .kwItemSpecial{display:grid;gap:2px}
+#app .kwItemTools,#app .kwItemFooter .invActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#app .kwItemTools:has(>button:only-child){grid-template-columns:1fr}
+#app .kwItemFooter{display:grid;gap:4px}
+#app .kwItemFooter button,#app .kwItemTools button{min-height:30px;padding:4px;font-size:11px;line-height:1.15;white-space:normal}
+#app .kwItemFooter .invActions small{grid-column:1/-1}
+@media(max-height:490px) and (orientation:landscape){
+ #app .kwItemPanel{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(100px,.8fr);grid-template-rows:minmax(0,1fr);align-items:start}
+ #app .kwItemBody{max-height:100%;height:100%}
+ #app .kwItemTop{padding-right:24px}
+ #app .kwItemFooter .invActions{grid-template-columns:1fr}
+}
