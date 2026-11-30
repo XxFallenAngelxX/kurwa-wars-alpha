@@ -330,6 +330,7 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .cmpDetails[open]>summary::after{transform:rotate(225deg);margin-top:5px}
 #app .kwItemPanel .kwItemBody::-webkit-scrollbar{display:none}
 #app .kwCompareActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .kwCompareActions>.invActions{grid-column:1/-1}
 #app .kwImplicitLabel{font-size:10px;color:var(--gold);padding:2px 2px 1px;border-bottom:1px solid var(--item-rule)}
 #app .kwItemCompare .cmpRow{padding:1px 2px}
 #app .kwItemCompare .kwItemBody{gap:4px}
