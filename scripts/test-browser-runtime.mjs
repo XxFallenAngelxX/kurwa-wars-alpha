@@ -16,22 +16,28 @@ try{
  const ready=async()=>{try{await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}catch(e){console.error(await page.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents());throw e}assert.equal(await page.locator('iframe').count(),0);assert.equal(await page.locator('#mount #app').count(),1);assert.equal(await page.locator('#screen').count(),1);assert.deepEqual(errors,[])};
  await page.goto('http://127.0.0.1:8080/');await ready();
  assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
- // Equipment comparison: actions, swap and full CP in the existing modal.
+ // Inventory entry path and fixed action controls; these are functional checks, not visual approval.
  const itemCompareAudit=await page.evaluate(()=>{
   const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;
-  s.bag.push(item);
+  s.eq[item.slot]=make(0,Math.max(1,s.level),1);
+  const equipped=s.eq[item.slot];s.bag.push(item);
   try{
-   showItem(item.id,true);const panel=document.querySelector('.kwItemCompare'),footer=panel.querySelector('.kwItemFooter'),swap=panel.querySelector('.kwItemSwap'),cp=panel.querySelector('.kwItemCP');
-   const rows=panel.querySelector('.cmpGrid .cmpRow'),right=panel.querySelector('.cmpHeads>div:nth-child(2)').getBoundingClientRect(),close=panel.querySelector('.kwItemClose').getBoundingClientRect();
-   const left=panel.querySelector('.cmpHeads>div:first-child').getBoundingClientRect(),swapRect=swap.getBoundingClientRect();
-   const swapInside=swapRect.left>=left.left&&swapRect.right<=left.right&&swapRect.top>=left.top&&swapRect.bottom<=left.bottom;
-   const equippedLabel=hubLabel('Ausgerüstet','Equipped','Экипировано'),equippedCount=Array.from(panel.querySelectorAll('small')).filter(e=>e.textContent===equippedLabel).length;
-   swap.click();const swapped=panel.classList.contains('kwItemSwapped'),order=getComputedStyle(rows.children[1]).gridColumnStart;
-   const result={buttons:footer.querySelectorAll('button').length,onlyEquip:footer.querySelector('button')?.getAttribute('onclick'),swapInside,equippedCount,cpValues:cp.querySelectorAll('.kwItemCPValues b').length,delta:cp.querySelector('.kwItemCPDelta b').textContent,swapped,order,closeInside:close.right<=right.right+1&&close.left>=right.left&&close.top>=right.top&&close.bottom<=right.bottom,selection:sel===item.id,unchanged:s.eq[item.slot]===old};
-   showItem(item.id);result.singleActions=!!document.querySelector('.kwItemFooter .invActions');return result;
-  }finally{s.bag=saved;closeItem();sel=prior}
+   showItem(item.id);
+   const panel=document.querySelector('.kwItemCompare'),footer=panel.querySelector('.kwItemFooter'),swap=panel.querySelector('.kwItemSwap'),close=panel.querySelector('.kwItemClose'),cp=panel.querySelector('.kwItemCP');
+   const box=e=>e.getBoundingClientRect(),a=box(swap),b=box(close),style=e=>getComputedStyle(e);
+   const sameStyle=['width','height','padding','borderRadius','fontSize','lineHeight','backgroundImage'].every(k=>style(swap)[k]===style(close)[k]);
+   const before=box(footer),details=panel.querySelector('.kwExtended');if(details)details.open=true;
+   const after=box(footer),fixed=Math.abs(before.top-after.top)<1&&Math.abs(before.bottom-after.bottom)<1;
+   swap.click();const swapped=panel.classList.contains('kwItemSwapped'),unchanged=s.eq[item.slot]===equipped&&sel===item.id;
+   const actions=[...footer.querySelectorAll('button')],returnButton=actions.find(e=>e.getAttribute('onclick')?.startsWith('showItem'));
+   const result={sameStyle,sameY:Math.abs(a.top-b.top)<1,fixed,swapped,unchanged,actions:actions.length,equip:actions.some(e=>e.getAttribute('onclick')==='equip()'),cp:cp.querySelectorAll('.kwItemCPValues b').length,duplicateStats:[...panel.querySelectorAll('.kwCharacterDelta span')].some(e=>attrs.includes(e.textContent))};
+   returnButton.click();result.single=!!document.querySelector('.kwItemPanel:not(.kwItemCompare) .invActions');
+   s.eq[item.slot]=null;showItem(item.id);result.emptySlot=!!document.querySelector('.kwItemPanel:not(.kwItemCompare)')&&!document.querySelector('.kwItemReturnCompare');
+   return result;
+  }finally{s.eq[item.slot]=old;s.bag=saved;closeItem();sel=prior}
  });
- assert.equal(itemCompareAudit.buttons,1);assert.equal(itemCompareAudit.onlyEquip,'equip()');assert.equal(itemCompareAudit.cpValues,2);assert(itemCompareAudit.delta.includes('CP'));assert(itemCompareAudit.swapped&&itemCompareAudit.selection&&itemCompareAudit.unchanged&&itemCompareAudit.singleActions&&itemCompareAudit.closeInside);assert.equal(itemCompareAudit.order,'3');assert(itemCompareAudit.swapInside);assert(itemCompareAudit.equippedCount<=1);console.log('OK equipment comparison actions, swap, close and CP');
+ assert(itemCompareAudit.sameStyle&&itemCompareAudit.sameY&&itemCompareAudit.fixed&&itemCompareAudit.swapped&&itemCompareAudit.unchanged&&itemCompareAudit.equip&&itemCompareAudit.single&&itemCompareAudit.emptySlot&&!itemCompareAudit.duplicateStats);
+ assert.equal(itemCompareAudit.actions,2);assert.equal(itemCompareAudit.cp,2);
  // Verify orientation in actual computed browser styles, including companion exception.
  const portraitOrientation=await page.evaluate(()=>{
   const arena=document.createElement('div');arena.className='arena';

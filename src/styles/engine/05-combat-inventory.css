@@ -4,7 +4,7 @@
 .materialSlot .materialQty{color:#fff3bd;font-weight:900;background:#151019e8;padding:1px 3px;border-radius:3px}.materialReward{color:#d4c4a0;display:block}.fleetButtons{display:grid;grid-template-columns:1.3fr 1fr;gap:4px;flex:none}.upgradeMats{display:grid;gap:4px}.upgradeMats .row img{width:30px;height:30px;object-fit:contain;border-radius:4px}.upgradeMats .row span{flex:1;font-size:12px}.upgradeMats .row b{font-size:12px}.fleetCard #contractLeft{color:#efc77c;font-size:11px;font-weight:700}
 
 /* v0.22 */
-.quickCompare{display:grid;gap:3px;background:#201923;border:1px solid #775d4a;border-radius:7px;padding:7px}.quickCompare>b{color:var(--gold);font-size:12px}.quickDelta{display:flex;justify-content:space-between;gap:8px;font-size:12px;border-bottom:1px solid #49394b;padding:2px}.cmpDetails summary{cursor:pointer;color:var(--gold);font-size:12px;padding:5px}.moveSelected{outline:2px solid #ffd26f;outline-offset:-3px}.premiumLink{border:0;background:none;padding:0;font-size:inherit;box-shadow:none}.premiumPanel{display:flex;flex-direction:column;justify-content:center;gap:8px}.premiumPack{padding:6px;border:1px solid #886d4c;border-radius:6px}.premiumPack b{color:#71e1f5}.journeyNotice{position:absolute;z-index:25;bottom:64px;left:7px;right:7px;background:#624219;border-color:#f6cc75;padding:8px 5px;box-shadow:0 2px 12px #0009;font-size:12px}.towerRun{font-size:11px;gap:4px}.towerRun button{font-size:11px}.roomcard>img{object-fit:cover}@media(max-height:570px){.journeyNotice{bottom:52px;padding:5px;font-size:11px}}
+.cmpDetails summary{cursor:pointer;color:var(--gold);font-size:12px;padding:5px}.moveSelected{outline:2px solid #ffd26f;outline-offset:-3px}.premiumLink{border:0;background:none;padding:0;font-size:inherit;box-shadow:none}.premiumPanel{display:flex;flex-direction:column;justify-content:center;gap:8px}.premiumPack{padding:6px;border:1px solid #886d4c;border-radius:6px}.premiumPack b{color:#71e1f5}.journeyNotice{position:absolute;z-index:25;bottom:64px;left:7px;right:7px;background:#624219;border-color:#f6cc75;padding:8px 5px;box-shadow:0 2px 12px #0009;font-size:12px}.towerRun{font-size:11px;gap:4px}.towerRun button{font-size:11px}.roomcard>img{object-fit:cover}@media(max-height:570px){.journeyNotice{bottom:52px;padding:5px;font-size:11px}}
 .socketPanel{display:flex;flex-direction:column;gap:5px;border:1px solid #796442;border-radius:7px;padding:7px}.socketLine img,.gemPick img{width:32px;height:32px;border-radius:5px;object-fit:contain}.emptySocket{font-size:26px;color:#d3b16c}.gemPick{min-height:40px}.labArt{width:58px;height:58px;object-fit:contain;border-radius:6px}.gemChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:5px;overflow:auto}.gemChoice{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}.gemChoice img{width:38px;height:38px}.gemChoice small{font-size:10px;overflow-wrap:anywhere}.salvageJobs{display:flex;flex-direction:column;gap:3px}.salvageJob{display:flex;gap:5px;align-items:center;padding:4px}.salvageJob img{width:34px;height:34px;border-radius:4px}.salvageJob div{flex:1;min-width:0;display:grid;gap:1px}.salvageJob b{font-size:11px}.salvageJob small{font-size:10px;line-height:1.1}.salvageJob button{font-size:10px}.salvageJob.empty{min-height:23px}.shrinePanel .primary{min-height:30px;font-size:12px}.shrinePanel{gap:3px}.shrineGrid{min-height:0}
 .socketBadge{position:absolute;top:4px;right:4px;display:flex;gap:2px;z-index:2}.socketBadge i{width:8px;height:8px;border:1px solid #f4cc87;transform:rotate(45deg);box-shadow:0 0 2px #100c13}
 .hqMap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));background-size:100% 100%;background-position:center;min-height:190px;border:1px solid #9a784a;border-radius:12px;overflow:hidden;gap:2px}.hqHot{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:transparent!important;border:0!important;padding:4px!important;box-shadow:none!important}.hqHot b,.hqHot small{background:#18131cdb;padding:3px 4px;border-radius:5px;text-align:center;line-height:1.12;max-width:100%;overflow-wrap:anywhere;font-size:clamp(9px,2.8vw,13px)}.hqHot small{color:#f5c878}.hqLinks>button{flex:1;min-width:0;font-size:12px}.hqInventory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px;overflow:auto}.hqInventory>div{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.hqInventory .slot{width:100%;max-width:76px;aspect-ratio:1;min-height:0}.hqInventory small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.expScene{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;background-size:cover;background-position:center;padding:12px!important}.expScene h3,.expScene p{margin:0;text-shadow:0 1px 3px #000}
@@ -244,14 +244,18 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 
 /* Compact equipment panel using the existing modal, item art and actions. */
 #app .kwItemPanel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:7px;max-height:100%;overflow:hidden;min-height:0}
+#app #modal:has(.kwItemPanel,.affixSheet){z-index:7}
+#app:has(#modal:not([hidden]) :is(.kwItemPanel,.affixSheet))>#nav>#kwHeroNavToggle{visibility:hidden;pointer-events:none}
+#app .kwItemCompare{height:min(100%,680px)}
 #app .kwItemTop{position:relative;min-width:0;display:grid;gap:4px;align-content:start}
-#app .kwItemClose{position:absolute;right:4px;top:4px;width:27px;min-height:27px;padding:1px;z-index:1}
+#app .kwItemPanel .kwItemCorner{position:absolute;top:4px;display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;max-width:28px;max-height:28px;padding:0;margin:0;border:1px solid #a47b47;border-radius:7px;background:linear-gradient(#51404a,#29232b);font:700 17px/1 system-ui,sans-serif;color:var(--ink);z-index:1}
+#app .kwItemPanel .kwItemClose{right:4px}
 #app .kwItemPanel .cmpHeads>div{gap:1px;padding:3px;min-width:0}
 #app .kwItemPanel .cmpHeads img{width:38px;height:38px;object-fit:contain}
 #app .kwItemPanel .cmpHeads b{font-size:12px;line-height:1.12}
 #app .kwItemPanel .cmpHeads small{font-size:10px;line-height:1.1}
 #app .kwItemPanel .kwSingleHead{grid-template-columns:1fr}
-#app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left}
+#app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left;padding-right:34px}
 #app .kwItemPanel .kwSingleHead img{grid-row:1/5}
 #app .kwItemBody{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;overflow-anchor:none;scrollbar-width:none}
 #app .kwItemBody>*{flex-shrink:0}
@@ -266,15 +270,15 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .cpCompare b,#app .kwItemPanel .cpCompare small{font-size:10px}
 #app .kwItemPanel .kw47SetBox,#app .kwItemPanel .kw47MythBox,#app .kwItemPanel .kw47EnchantBox,#app .kwItemPanel .socketPanel{padding:4px;gap:2px;font-size:11px;line-height:1.2}
 #app .kwItemSpecial{display:grid;gap:2px}
-#app .kwItemTools,#app .kwItemFooter .invActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#app .kwItemTools:has(>button:only-child){grid-template-columns:1fr}
+#app .kwItemFooter .invActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #app .kwItemFooter{display:grid;gap:4px}
-#app .kwItemFooter button,#app .kwItemTools button{min-height:30px;padding:4px;font-size:11px;line-height:1.15;white-space:normal}
+#app .kwItemFooter button,#app .kwItemBody>.affixOpen{min-height:30px;padding:4px;font-size:11px;line-height:1.15;white-space:normal}
 #app .kwItemFooter .invActions small{grid-column:1/-1}
 @media(max-height:490px) and (orientation:landscape){
- #app .kwItemPanel{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(100px,.8fr);grid-template-rows:minmax(0,1fr);align-items:start}
+ #app .kwItemPanel{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;align-items:start;height:100%}
  #app .kwItemBody{max-height:100%;height:100%}
- #app .kwItemFooter .invActions{grid-template-columns:1fr}
+ #app .kwItemFooter{grid-column:1/-1;align-self:end}
+ #app .kwItemTop{max-height:100%;overflow:auto;scrollbar-width:none}
 }
 
 /* Item comparison controls: visual swap never changes the equipment target. */
@@ -282,7 +286,7 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemCompare .cmpHeads>div{position:relative}
 #app .kwItemCompare .cmpHeads img{max-width:calc(100% - 56px);object-fit:contain}
 #app .kwItemPanel .kwItemSpecial>small{font-size:10px;line-height:1.1}
-#app .kwItemSwap{position:absolute;top:4px;left:4px;width:27px;min-height:27px;padding:1px;font-size:18px;line-height:1;z-index:1}
+#app .kwItemPanel .kwItemSwap{left:4px}
 #app .kwItemSwapped .cmpHeads>div:first-child{order:2}
 #app .kwItemSwapped .cmpHeads>div:nth-child(2){order:1}
 #app .kwItemSwapped .cmpRow>span:nth-child(2){grid-column:3;grid-row:1}
@@ -302,4 +306,11 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .cmpDetails summary::after{content:'+';font-weight:bold}
 #app .kwItemPanel .cmpDetails[open]>summary::after{content:'−'}
 #app .kwItemPanel .kwItemBody::-webkit-scrollbar{display:none}
-#app .kwItemCompare .kwItemFooter{grid-template-columns:1fr}
+#app .kwCompareActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .kwItemReturnCompare{grid-row:1;grid-column:1}
+#app .kwItemFooter:has(.kwItemReturnCompare){grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .kwItemFooter:has(.kwItemReturnCompare)>.primary{grid-column:2;grid-row:1}
+#app .kwItemFooter:has(.kwItemReturnCompare)>.invActions{grid-column:1/-1}
+#app .kwCharacterDeltas{display:grid;gap:0;padding:2px 4px}
+#app .kwCharacterDelta{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:1.2;padding:2px 0;border-bottom:1px solid #493640}
+#app .kwCharacterDelta:last-child{border:0}
