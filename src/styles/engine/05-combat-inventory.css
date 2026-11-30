@@ -243,37 +243,59 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 @media(max-height:650px){.kwFusionHeader .labArt{width:32px;height:32px}.kwFusionSlot{min-height:77px}.kwFusionSlot>img{width:24px;height:24px}.kwFusionFilters>button{min-height:26px}.gemChoice{min-height:62px}.gemChoice img{width:25px;height:25px}}
 
 /* Compact equipment panel using the existing modal, item art and actions. */
-#app .kwItemPanel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:7px;max-height:100%;overflow:hidden;min-height:0}
+#app .kwItemPanel{--item-gold:#d9af68;--item-line:#79603e;--item-rule:#3c342a;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:7px;max-height:100%;overflow:hidden;min-height:0;background:linear-gradient(150deg,#201913,#101011 48%,#171411);border:1px solid #ae824a;border-radius:6px;box-shadow:inset 0 0 0 2px #15110e,inset 0 0 0 3px #523b26,0 8px 40px #000b}
+#app .kwItemTitle{height:29px;display:grid;place-items:center;margin:0 31px;color:#f5d69c;font:bold 15px/1 Georgia,serif;text-shadow:0 1px 2px #000;background:linear-gradient(180deg,#36271c,#17130f);border:1px solid var(--item-line);border-radius:4px}
 #app #modal:has(.kwItemPanel){z-index:7}
 #app:has(#modal:not([hidden]) .kwItemPanel)>#nav>#kwHeroNavToggle{visibility:hidden;pointer-events:none}
 #app .kwItemCompare{height:min(100%,680px)}
 #app .kwItemTop{position:relative;min-width:0;display:grid;gap:4px;align-content:start}
-#app .kwItemPanel .kwItemCorner{position:absolute;top:4px;display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;max-width:28px;max-height:28px;padding:0;margin:0;border:1px solid #a47b47;border-radius:7px;background:linear-gradient(#51404a,#29232b);font:700 17px/1 system-ui,sans-serif;color:var(--ink);z-index:1}
+#app .kwItemPanel .kwItemCorner{position:absolute;top:0.5px;display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;max-width:28px;max-height:28px;padding:0;margin:0;border:1px solid #a47b47;border-radius:7px;background:linear-gradient(#4a3522,#1e1814);font:700 17px/1 system-ui,sans-serif;color:var(--ink);z-index:1}
 #app .kwItemPanel .kwItemClose{right:4px}
 #app .kwItemPanel .kwItemCorner svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#app .kwItemPanel .cmpHeads>div{gap:1px;padding:3px;min-width:0}
+#app .kwItemPanel .cmpHeads>div{gap:3px;padding:5px;min-width:0;background:linear-gradient(140deg,#251b14,#131214);border:1px solid var(--item-line);border-radius:4px}
+#app .kwItemSideLabel{font-size:10px;font-weight:bold;color:#f0d093;border-bottom:1px solid #80613d;padding:2px 6px;width:100%;text-align:center}
+#app .kwItemSideLabel.kwCandidate{color:#d6eab7;border-color:#587442}
 #app .kwItemPanel .cmpHeads img{width:38px;height:38px;object-fit:contain}
 #app .kwItemPanel .cmpHeads b{font-size:12px;line-height:1.12}
+#app .kwItemCompare .cmpHeads b{font-size:11px;line-height:1.12}
+#app .kwItemCompare .cmpHeads img{width:34px;height:34px}
 #app .kwItemPanel .cmpHeads small{font-size:10px;line-height:1.1}
 #app .kwItemPanel .kwSingleHead{grid-template-columns:1fr}
-#app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left;padding-right:34px}
+#app .kwItemPanel .kwSingleHead>div{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;align-items:center;text-align:left}
 #app .kwItemPanel .kwSingleHead img{grid-row:1/5}
 #app .kwItemBody{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;overflow-anchor:none;scrollbar-width:none}
 #app .kwItemBody>*{flex-shrink:0}
 #app .kwItemPanel .tagline{margin:0;padding:1px 0;font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;overflow:visible;max-height:none;display:block;-webkit-line-clamp:unset}
-#app .kwItemPanel .cmpGrid{gap:0;background:#211a29;border:1px solid #73566b;border-radius:6px;padding:3px}
+#app .kwItemPanel .cmpGrid{gap:0;background:#141314;border:1px solid var(--item-line);border-radius:4px;padding:3px}
+#app .kwItemPanel .cmpRow{border-color:var(--item-rule)}
 #app .kwItemPanel .cmpRow{grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr));padding:2px;gap:3px;font-size:11px;line-height:1.2}
 #app .kwItemPanel .kwSingleRow{grid-template-columns:minmax(0,1fr) auto}
 #app .kwItemPanel .cmpRow span:not(:first-child){overflow-wrap:normal;font-variant-numeric:tabular-nums;font-size:clamp(9px,2.8vw,11px)}
 #app .kwItemPanel .cmpLabel{color:var(--gold);font-weight:bold}
-#app .kwItemPanel .cmpDetails summary{padding:4px;font-size:11px}
-#app .kwItemPanel .cpCompare{padding:3px 5px}
+#app .kwItemPanel .cmpDetails>summary{padding:5px 6px;font-size:11px;line-height:1.2}
+#app .kwItemPanel .kwItemSection{border:1px solid var(--item-line);border-radius:4px;background:#151313;overflow:hidden}
+#app .kwItemPanel .kwItemSection>summary{background:linear-gradient(#34271c,#1c1814);color:#f3d094;font:700 12px/1.2 Georgia,serif;min-height:24px}
+#app .kwItemPanel .kwItemSection[open]>summary{border-bottom:1px solid var(--item-line)}
+#app .kwItemPanel .kwItemSection>.cmpGrid{border:0;border-radius:0;padding:3px}
+#app .kwItemPair{display:grid;gap:4px;padding:4px}
+#app .kwItemPair.kwPairCompare{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .kwItemSwapped .kwPairCompare>.kwItemSpecialOld{order:2}
+#app .kwItemPair>.kwItemSpecial{min-width:0;align-content:start;overflow-wrap:anywhere}
+#app .kwItemPanel .kwItemPair .kwItemSpecial>small{color:#d6b884;font-weight:600}
+#app .kwItemPanel .kwItemPair .kwAbsent{color:#a49a87;font-weight:normal}
+#app .kwItemPanel .kwItemPair .socketLine{flex-wrap:wrap;gap:3px;justify-content:flex-start}
+#app .kwItemPanel .kwItemPair .socketLine b{margin-left:auto}
+#app .kwItemPanel .kwItemPair .socketLine span{min-width:0}
+#app .kwItemPanel .kwItemPair .kw47SetBox,#app .kwItemPanel .kwItemPair .kw47MythBox,#app .kwItemPanel .kwItemPair .kw47EnchantBox,#app .kwItemPanel .kwItemPair .socketPanel{background:#171412;border-color:#685235;border-radius:3px}
+#app .kwItemPanel .cpCompare{padding:4px 5px;background:#19150f;border:1px solid var(--item-line);border-radius:4px}
 #app .kwItemPanel .cpCompare b,#app .kwItemPanel .cpCompare small{font-size:10px}
 #app .kwItemPanel .kw47SetBox,#app .kwItemPanel .kw47MythBox,#app .kwItemPanel .kw47EnchantBox,#app .kwItemPanel .socketPanel{padding:4px;gap:2px;font-size:11px;line-height:1.2}
 #app .kwItemSpecial{display:grid;gap:2px}
 #app .kwItemFooter .invActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #app .kwItemFooter{display:grid;gap:4px}
-#app .kwItemFooter button{min-height:30px;padding:4px;font-size:11px;line-height:1.15;white-space:normal}
+#app .kwItemFooter button{min-height:32px;padding:4px;font:700 12px/1.15 Georgia,serif;white-space:normal;border:1px solid #9a7547;border-radius:4px;background:linear-gradient(#382c24,#1c1716);box-shadow:inset 0 0 0 2px #1a1512;color:#f3dfb8}
+#app .kwItemFooter button.primary{background:linear-gradient(#ae7825,#75410c);border-color:#edbc62;color:#fff4d6;box-shadow:inset 0 0 0 2px #70400d}
+#app .kwItemFooter button:disabled{opacity:.5}
 #app .kwItemFooter .invActions small{grid-column:1/-1}
 @media(max-height:490px) and (orientation:landscape){
  #app .kwItemPanel{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;align-items:start;height:100%}
@@ -294,23 +316,23 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemSwapped .cmpRow>span:nth-child(3){grid-column:2;grid-row:1}
 #app .kwItemSwapped .cmpRow>span:nth-child(4){grid-column:4;grid-row:1}
 #app .kwItemSwapped .cmpRow>span:first-child{grid-column:1;grid-row:1}
-#app .kwItemCP{display:grid;gap:2px;background:#1a171d;border:1px solid #9c784b;border-radius:6px;padding:4px}
-#app .kwItemCPValues{display:grid;grid-template-columns:1fr 1fr;gap:4px;text-align:center}
+#app .kwItemCP{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#19150f;border:1px solid var(--item-line);border-radius:4px;padding:4px;text-align:center}
+#app .kwItemCPValues{display:contents}
 #app .kwItemCPValues>div{display:grid;gap:1px;min-width:0}
 #app .kwItemCPValues small,#app .kwItemCPDelta small{font-size:10px}
 #app .kwItemCPValues b,#app .kwItemCPDelta b{font-size:11px;font-variant-numeric:tabular-nums}
-#app .kwItemCPDelta{display:flex;justify-content:space-between;gap:4px;padding-top:2px;border-top:1px solid #493640}
-#app .kwItemSwapped .kwItemCPValues>div:first-child{order:2}
-#app .kwItemSwapped .kwItemCPValues>div:nth-child(2){order:1}
-#app .kwItemPanel .cmpDetails summary{list-style:none;display:flex;align-items:center;justify-content:space-between}
+#app .kwItemCPDelta{display:grid;gap:1px;min-width:0;border-left:1px solid var(--item-rule);grid-column:3;grid-row:1}
+#app .kwItemSwapped .kwItemCPValues>div:first-child{grid-column:2;grid-row:1}
+#app .kwItemSwapped .kwItemCPValues>div:nth-child(2){grid-column:1;grid-row:1}
+#app .kwItemPanel .cmpDetails>summary{list-style:none;display:flex;align-items:center;justify-content:space-between}
 #app .kwItemPanel .cmpDetails summary::-webkit-details-marker{display:none}
-#app .kwItemPanel .cmpDetails summary::after{content:'+';font-weight:bold}
-#app .kwItemPanel .cmpDetails[open]>summary::after{content:'−'}
+#app .kwItemPanel .cmpDetails>summary::after{content:'';width:7px;height:7px;border-right:2px solid #e6bf78;border-bottom:2px solid #e6bf78;transform:rotate(45deg);margin:0 3px 3px 6px;flex-shrink:0}
+#app .kwItemPanel .cmpDetails[open]>summary::after{transform:rotate(225deg);margin-top:5px}
 #app .kwItemPanel .kwItemBody::-webkit-scrollbar{display:none}
 #app .kwCompareActions{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app .kwImplicitLabel{font-size:10px;color:var(--gold);padding:2px 2px 1px;border-bottom:1px solid #493640}
+#app .kwImplicitLabel{font-size:10px;color:var(--gold);padding:2px 2px 1px;border-bottom:1px solid var(--item-rule)}
 #app .kwItemCompare .cmpRow{padding:1px 2px}
-#app .kwItemCompare .kwItemBody{gap:1px}
+#app .kwItemCompare .kwItemBody{gap:4px}
 #app .kwItemCompare .cmpDetails summary{padding:3px 4px}
 #app .kwItemCompare .tagline{padding:0;line-height:1.2}
 #app .kwItemCompare .kw47MythBox,#app .kwItemCompare .kw47SetBox,#app .kwItemCompare .kw47EnchantBox,#app .kwItemCompare .socketPanel{padding:3px;gap:1px}
@@ -326,14 +348,16 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwItemPanel .kwAffixRow{align-items:center}
 #app .kwItemPanel .kwAffixValue{display:inline;white-space:normal}
 #app .kwItemPanel .kwAffixRow .kwStatSource{white-space:nowrap;font-size:9px}
-#app .kwItemPanel .kwImpactGrid .kwImplicitLabel{font-weight:bold;font-size:11px}
+#app .kwItemPanel .kwItemCPValues b,#app .kwItemPanel .kwItemCPDelta b{font-size:clamp(9px,2.7vw,11px);white-space:nowrap}
+@media(max-width:330px){#app .kwItemPair.kwPairCompare{grid-template-columns:1fr}}
+#app .kwItemPanel .kwImpactGrid .kwImplicitLabel{font:700 12px/1.2 Georgia,serif;color:#f3d094;background:linear-gradient(#34271c,#1c1814);padding:4px 3px}
 #app .kwItemPanel .kwImpactGrid .kwCharacterDeltas{padding:0 2px}
-#app .kwItemPanel .kwImpactGrid .kwCharacterDetails{border-top:1px solid #493640}
+#app .kwItemPanel .kwImpactGrid .kwCharacterDetails{border-top:1px solid var(--item-rule)}
 #app .kwItemPanel .cmpRow .gain,#app .kwItemPanel .cpCompare .gain,#app .kwItemCP .gain{color:#a9df91}
 #app .kwItemPanel .cmpRow .loss,#app .kwItemPanel .cpCompare .loss,#app .kwItemCP .loss{color:#ef9393}
 #app .kwStatSource{font-size:10px;color:#c9bacb;font-weight:normal}
 #app .kwStatSource .tier{display:inline;border:0;background:none;padding:0;font-weight:normal;font-size:inherit}
 #app .kwCharacterDelta>b{white-space:nowrap;flex-shrink:0}
 #app .kwCharacterDeltas{display:grid;gap:0;padding:2px 4px}
-#app .kwCharacterDelta{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:1.2;padding:2px 0;border-bottom:1px solid #493640}
+#app .kwCharacterDelta{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:1.2;padding:2px 0;border-bottom:1px solid var(--item-rule)}
 #app .kwCharacterDelta:last-child{border:0}
