@@ -31,13 +31,13 @@ try{
    swap.click();const swapped=panel.classList.contains('kwItemSwapped'),unchanged=s.eq[item.slot]===equipped&&sel===item.id;
    const actions=[...footer.querySelectorAll('button')],returnButton=actions.find(e=>e.getAttribute('onclick')?.startsWith('showItem'));
    const result={sameStyle,sameY:Math.abs(a.top-b.top)<1,fixed,swapped,unchanged,actions:actions.length,equip:actions.some(e=>e.getAttribute('onclick')==='equip()'),cp:cp.querySelectorAll('.kwItemCPValues b').length,duplicateStats:[...panel.querySelectorAll('.kwCharacterDelta span')].some(e=>attrs.includes(e.textContent))};
-   const mods=panel.querySelectorAll('.kwCompareMods button');result.modifiers=mods.length;mods[0].click();result.oldAffixes=!!document.querySelector('.affixSheet');document.querySelector('.affixSheet .primary').click();result.returned=!!document.querySelector('.kwItemCompare');document.querySelector('.kwCompareMods button:last-child').click();result.newAffixes=!!document.querySelector('.affixSheet');document.querySelector('.affixSheet .primary').click();document.querySelector('.kwCompareActions button').click();result.single=!!document.querySelector('.kwItemPanel:not(.kwItemCompare) .invActions')&&!document.querySelector('.kwItemReturnCompare')&&!document.querySelector('.kwExtended');
+   const mods=panel.querySelector('.kwAffixDetails');result.modifiers=mods.querySelectorAll('.kwAffixSide').length;mods.querySelector('summary').click();result.open=mods.open;result.oldAffixes=!!mods.querySelector('.kwAffixSide:first-child .affixGroup');result.newAffixes=!!mods.querySelector('.kwAffixSide:last-child .affixGroup');result.noButtons=!panel.querySelector('.affixOpen');returnButton.click();result.single=!!document.querySelector('.kwItemPanel:not(.kwItemCompare) .invActions')&&!document.querySelector('.kwItemReturnCompare')&&!document.querySelector('.kwExtended');
    s.eq[item.slot]=null;showItem(item.id);result.emptySlot=!!document.querySelector('.kwItemPanel:not(.kwItemCompare)')&&!document.querySelector('.kwItemReturnCompare');
    return result;
   }finally{s.eq[item.slot]=old;s.bag=saved;closeItem();sel=prior}
  });
  assert(itemCompareAudit.sameStyle&&itemCompareAudit.sameY&&itemCompareAudit.fixed&&itemCompareAudit.swapped&&itemCompareAudit.unchanged&&itemCompareAudit.equip&&itemCompareAudit.single&&itemCompareAudit.emptySlot&&!itemCompareAudit.duplicateStats);
- assert.equal(itemCompareAudit.actions,2);assert.equal(itemCompareAudit.cp,2);assert.equal(itemCompareAudit.modifiers,2);assert(itemCompareAudit.oldAffixes&&itemCompareAudit.newAffixes&&itemCompareAudit.returned);
+ assert.equal(itemCompareAudit.actions,2);assert.equal(itemCompareAudit.cp,2);assert.equal(itemCompareAudit.modifiers,2);assert(itemCompareAudit.oldAffixes&&itemCompareAudit.newAffixes&&itemCompareAudit.open&&itemCompareAudit.noButtons);
  // Verify orientation in actual computed browser styles, including companion exception.
  const portraitOrientation=await page.evaluate(()=>{
   const arena=document.createElement('div');arena.className='arena';
