@@ -278,9 +278,11 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 }
 
 /* Item comparison controls: visual swap never changes the equipment target. */
-#app .kwItemCompare .cmpHeads{gap:28px}
+#app .kwItemCompare .cmpHeads{gap:5px}
 #app .kwItemCompare .cmpHeads>div{position:relative}
-#app .kwItemSwap{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:26px;min-height:28px;padding:0;font-size:18px;line-height:1;z-index:1}
+#app .kwItemCompare .cmpHeads img{max-width:calc(100% - 56px);object-fit:contain}
+#app .kwItemPanel .kwItemSpecial>small{font-size:10px;line-height:1.1}
+#app .kwItemSwap{position:absolute;top:4px;left:4px;width:27px;min-height:27px;padding:1px;font-size:18px;line-height:1;z-index:1}
 #app .kwItemSwapped .cmpHeads>div:first-child{order:2}
 #app .kwItemSwapped .cmpHeads>div:nth-child(2){order:1}
 #app .kwItemSwapped .cmpRow>span:nth-child(2){grid-column:3;grid-row:1}
