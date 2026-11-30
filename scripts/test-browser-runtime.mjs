@@ -215,4 +215,55 @@ try{
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Layout speichern',exact:true}).click();assert.equal((await download).suggestedFilename(),'world-layout.js');
  assert.deepEqual(errors,[]);
  console.log('OK real browser: single DOM, native actions, profile persistence, warm offline restart and GM layout export');
+
+ // Touch landscape must not activate any desktop-only presentation or controls.
+ await page.setViewportSize({width:853,height:384});
+ assert.equal(await page.locator('html.kwDesktop').count(),0);
+ assert.equal(await page.locator('#kwFullscreen').count(),0);
+ assert.equal(await page.locator('[data-kw-desktop-currency]').count(),0);
+ await context.close();
+
+ const desktop=await browser.newContext({viewport:{width:1280,height:720},isMobile:false,hasTouch:false});
+ const dp=await desktop.newPage(),desktopErrors=[];
+ dp.on('pageerror',e=>desktopErrors.push(e.message));
+ await dp.goto('http://127.0.0.1:8080/');
+ await dp.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
+ await dp.locator('button[onclick="profileCreateDialog()"]').click();
+ await dp.locator('#profileInput').fill('Desktop Test');
+ await dp.locator('button[onclick="submitProfile()"]').click();
+ await dp.waitForFunction(()=>typeof activeProfile!=='undefined'&&activeProfile.name==='Desktop Test');
+ await dp.evaluate(()=>{s.tutorial55=99;s.level=70;s.gold=987654;closeItem();go('Held');});
+ await dp.waitForSelector('html.kwDesktop #screen>.baggrid');
+ assert.equal(await dp.locator('#kwFullscreen + #settings51').count(),1);
+ for(const viewport of [{width:800,height:600},{width:1280,height:720},{width:1366,height:768},{width:1920,height:1080},{width:2560,height:1440}]){
+  await dp.setViewportSize(viewport);
+  const audit=await dp.evaluate(()=>{
+   const app=document.querySelector('#app'),nav=document.querySelector('#nav'),screen=document.querySelector('#screen'),bag=screen.querySelector('.baggrid');
+   const a=app.getBoundingClientRect(),n=nav.getBoundingClientRect(),s=screen.getBoundingClientRect(),b=bag.getBoundingClientRect();
+   const slots=[...bag.querySelectorAll(':scope>.slot')].map(e=>e.getBoundingClientRect());
+   return {tracks:getComputedStyle(app).gridTemplateRows.split(/\s+/).length,navBottom:Math.abs(n.bottom-a.bottom)<2,navHeight:n.height,screenAboveNav:s.bottom<=n.top+1,visibleButtons:[...nav.querySelectorAll('.kwNavStrip>button')].every(e=>{const r=e.getBoundingClientRect();return r.top>=n.top&&r.bottom<=n.bottom+1&&r.height>24}),slots:slots.length,slotWidth:Math.min(...slots.map(r=>r.width)),square:slots.every(r=>Math.abs(r.width-r.height)<2&&r.left>=b.left-1&&r.right<=b.right+1),noPageScroll:document.documentElement.scrollWidth<=innerWidth+1&&a.bottom<=innerHeight+1};
+  });
+  assert.equal(audit.tracks,3,JSON.stringify({viewport,audit}));assert(audit.navBottom&&audit.screenAboveNav&&audit.visibleButtons&&audit.navHeight>=50&&audit.noPageScroll,JSON.stringify({viewport,audit}));
+  assert(audit.slots===12&&audit.slotWidth>=35&&audit.square,JSON.stringify({viewport,audit}));
+ }
+ await dp.setViewportSize({width:1280,height:720});
+ const cash=dp.locator('[data-kw-desktop-currency="cash"]'),crystals=dp.locator('[data-kw-desktop-currency="crystals"]');
+ await cash.hover();await dp.waitForSelector('#kwDesktopTooltip:not([hidden])');assert.match(await dp.locator('#kwDesktopTooltip').textContent(),/USD/);
+ await crystals.click();assert.match(await dp.locator('#kwDesktopTooltip').textContent(),/Kristalle|Crystals|Кристаллы/);
+ await dp.keyboard.press('Escape');assert.equal(await dp.locator('#kwDesktopTooltip').isVisible(),false);
+ await dp.locator('#kwHeroNavToggle').click();
+ assert.equal(await dp.locator('#nav>.kwNavStrip').isVisible(),false);
+ assert(await dp.locator('#nav').evaluate(e=>e.getBoundingClientRect().height<=21));
+ await dp.locator('#kwHeroNavToggle').click();
+ await dp.locator('#kwFullscreen').click();
+ await dp.waitForFunction(()=>!!document.fullscreenElement);
+ assert.equal(await dp.locator('#kwFullscreen').getAttribute('aria-pressed'),'true');
+ await dp.locator('#kwFullscreen').click();
+ await dp.waitForFunction(()=>!document.fullscreenElement);
+ await dp.evaluate(()=>go('Dungeons'));
+ assert(await dp.locator('#nav').evaluate(e=>Math.abs(e.getBoundingClientRect().bottom-document.querySelector('#app').getBoundingClientRect().bottom)<2));
+ await dp.evaluate(()=>go('Garage'));await dp.waitForSelector('.worldViewport');
+ assert.deepEqual(desktopErrors,[]);
+ await desktop.close();
+ console.log('OK desktop isolation, five viewport geometries, currency hover/click, collapsed navigation, fullscreen and world/dungeon routing');
 }finally{await browser?.close();server.kill();}
