@@ -73,12 +73,13 @@ console.log('OK response handling no longer references removed storage probe');
 // Strict current-save loading: no recovery from a different key and no fresh replacement of corrupt data.
 const profileSource=readFileSync(new URL('../src/engine/core/03-profiles-saves-gm.js',import.meta.url),'utf8');
 const loadCode=profileSource.slice(profileSource.indexOf('function kwReclassifyStoredItems('),profileSource.indexOf('kwSavedRaw=serverBoot?'));
-let freshCalls=0;const load=new Function('fresh','const GEAR_SLOTS=8,catalog=[["test",0]];'+loadCode+'return {load:kwLoadCurrentState,validate:kwValidateCurrentState}')(()=>{freshCalls++;return {new:true}});
+let freshCalls=0;const load=new Function('fresh','const GEAR_SLOTS=8,catalog=[["test",0]];'+loadCode+'return {load:kwLoadCurrentState,validate:kwValidateCurrentState,recover:kwRecoverLocalState}')(()=>{freshCalls++;return {new:true}});
 const valid={version:9,balanceVersion:13,contentVersion:14,level:20,xp:100,gold:200,energy:75,stats:[10,20,30,40,50],gearRevision:2,eq:Array(8).fill(null),bag:[],d:[3],keys:[true],rooms:Array(13).fill(0)};
 assert.deepEqual(load.load(JSON.stringify(valid)),valid);assert.equal(freshCalls,0);
 assert.deepEqual(load.load(JSON.stringify({...valid,gearRevision:undefined,eq:Array(6).fill(null)})),valid);
 for(const raw of ['','{bad','null','{}',JSON.stringify({...valid,version:8}),JSON.stringify({...valid,eq:[]})])assert.throws(()=>load.load(raw),/Spielstand/);
 assert.equal(freshCalls,0);assert.deepEqual(load.load(null),{new:true});assert.equal(freshCalls,1);
+const backups=new Map(),storageRecovery={getItem:k=>backups.get(k)??null,setItem:(k,v)=>backups.set(k,v)};const recovery=load.recover('{bad',storageRecovery,'kwars5:test');assert.equal(recovery.recovered,true);assert.equal(recovery.writable,true);assert.equal(backups.get(recovery.backupKey),'{bad');assert.deepEqual(recovery.state,{new:true});assert.equal(load.recover(JSON.stringify(valid),storageRecovery,'kwars5:test').recovered,false);assert.equal(load.recover('{bad',{getItem:()=>null,setItem(){throw Error('quota')}},'kwars5:test').writable,false);
 for(const legacy of ['kwars3','kwars4','function migrate('])assert(!profileSource.includes(legacy),'Legacy save loader remains: '+legacy);
 const progression=readFileSync(new URL('../src/engine/core/04-progression.js',import.meta.url),'utf8');
 const saveCode=progression.slice(progression.indexOf('let kwSaveFailed=false;'),progression.indexOf('}function note(t)')+1);

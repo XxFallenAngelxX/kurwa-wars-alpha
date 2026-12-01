@@ -41,31 +41,43 @@ function gmRoll(p){return Math.random()<Math.min(1,Math.max(0,p*gmFactor('drop')
 
 // Boss identity is already persisted in the Codex on victory. Restore the cleared prefix
 // if an older build shortened the positional counter; never infer wins from ordinary mobs.
+// Stable content IDs: existing item/enemy type indices are append-only.
+// Boss identity includes zone, enemy type and same-type occurrence (not its display title or position).
 function kwRestoreDungeonProgress(state,roster=zones){
  const old=Array.isArray(state.d)?state.d:[],keys=Array.isArray(state.keys)?state.keys:[];
  const found=state.codex?.foes||{};
- // Preserve Codex-derived progress after a cosmetic title change.
  const aliases={"B-800 – TÜV-Endoskelett":["T-800 – TÜV-Endoskelett"],"B-800 – Rückkehr zur Kasse":["T-800 – Ich komme wieder zur Kasse"],"B-1000 – Flüssigmetall auf Bewährung":["T-1000 – Flüssigmetall auf Bewährung"],"Red Raymond – Der Concierge":["Raymond Reddington – Der Concierge","Raymond Reddington – Pfandlisten-Pate"],"Demba Zuno – Der Stoiker":["Dembe – Der Stoiker","Dembe – Meister der Geduld"],"John Slick – Der Exkommunizierte":["John Wick – Der Exkommunizierte","Der Hotelgast ohne Check-out"],"Ron Ramlow – Herr der Schrebergärten":["Rambo – Herr der Schrebergärten"],"Rocco Balbon – Treppenhaus-Champion":["Rocky – Treppenhaus-Champion"],"Marius Cobran – Cobra vom Ordnungsamt":["Cobra – Cobretti vom Ordnungsamt"],"Jackie Klapp – König der Klappstühle":["Jackie Chan – König der Klappstühle"],"Charles Nuss – Endgegner der Physik":["Chuck Norris – Endgegner der Endgegner"],"Jean-Claude van Dehn – Spagat der Nebenkosten":["Van Damme – Spagat der Nebenkosten"],"Bruce Lenz – Philosoph des Hinterhofs":["Bruce Lee – Philosoph des Hinterhofs"],"Herr Bohne – Minister der Missgeschicke":["Mr. Bean – Minister der Missgeschicke"],"Khanbert – Tiger der Hausordnung":["Shere Khan – Tiger der Hausordnung"],"Panther Baghira – Herr der Nachtschicht":["Bagheera – Panther der Nachtschicht"],"Balduin – Tarifbär im Feierabend":["Baloo – Tarifbär im Feierabend"],"Kassio – Hypnose der Mahnungen":["Kaa – Hypnose der Mahnungen"],"König Lutz – Herr der Obstabteilung":["King Louie – König der Obstabteilung"],"Fremdbrut – Drohne":["Xenomorph – Drohne"],"Fremdbrut – Königin":["Xenomorph – Königin"],"Fremdbrut – Larve":["Xenomorph – Larve"],"Gesichtspächter – Parasit":["Facehugger – Parasit"],"Fremdbrut – Krieger":["Xenomorph – Krieger"],"Fremdbrut – Säurebrut":["Xenomorph – Säurebrut"],"Kodexjäger – Kundschafter":["Yautja – Kundschafter"],"Kodexjäger – Ältester":["Yautja – Ältester"],"Kodexjäger – Berserker":["Yautja – Berserker"],"Kodexjäger – Schattenjäger":["Yautja – Schattenjäger"],"Kodexjäger – Jagdbestie":["Yautja – Jagdbestie"],"Kodexjäger – Ehrenwache":["Yautja – Ehrenwache"],"Dunkelphasenwesen – Mimic-Schwarm":["Typhon – Mimic-Schwarm"],"Dunkelphasenwesen – Phantom":["Typhon – Phantom"],"Dunkelphasenwesen – Kristallphantom":["Typhon – Kristallphantom"],"Dunkelphasenwesen – Weber":["Typhon – Weber"],"Dunkelphasenwesen – Telepath":["Typhon – Telepath"],"Dunkelphasenwesen – Alptraum":["Typhon – Alptraum"],"Isaac Klempke – Der verlorene Ingenieur":["Ishimura – Verlorener Ingenieur"],"Restkörper – Slasher":["Nekromorph – Slasher"],"Restkörper – Leaper":["Nekromorph – Leaper"],"Restkörper – Divider":["Nekromorph – Divider"],"Kesslerstation – Quarantänewache":["Ishimura – Quarantänewache"],"Restkörper – Infektor":["Nekromorph – Infektor"],"Restkörper – Koloss":["Nekromorph – Koloss"],"Kesslerstation – Letzte Wache":["Ishimura – Letzte Wache"],"Nullsignal – Tiefenbrut":["Marker-Hybrid – Tiefenbrut"],"Restkörper – Kryostase":["Nekromorph – Kryostase"],"Restkörper – Regenerator":["Nekromorph – Regenerator"],"Nullsignal – Das Erwachen":["Marker – Das Erwachen"],"Vollbert der Kurzschluss-Hamster":["Blitznager der ungeplanten Konsequenz"],"Käpt’n Jack Schlammbart":["Käpt'n Jack Schlammsparrow"],"Bobo Pfand":["Boba Pfand"],"Sternenrekrut der Buchhaltung":["Stormtrooper der Buchhaltung"],"Pilzmagier Sporenfried":["Pilzgandalf der Sporen"],"Miet-Max der Ödnis":["Mad Max Mietvertrag"],"Lord Parkschein":["Darth Parkschein"],"Neon-Zinsimplantat":["Cyberpunk Zinsimplantat"],"Gopnik von Los Pfandos":["Gopnik von Los Santos"],"Kuh Sternenwanderer":["Kuh Skywalker"],"Sir Wackelstab":["Sir Darth Wackelstab"],"Abakus Dummdorf":["Abakus Dumbledorf"],"C-30 Poststelle":["C-3POststelle"],"Indigo Pfand":["Indiana Pfand"],"Artur Wischkönig":["Arthas Wischkönig"],"Harald Pfuscher":["Harry Pfuscher"],"Megaschrott Gabelstapler":["Megatron Gabelstapler"],"Lord Saugus":["Darth Saugus"],"Schrottimus Primär":["Schrottimus Prime"],"Rattenprophet vom Gleis 9⅞":["Rattenprophet vom Gleis 9¾"],"Mondmechaniker Nils Schraubstrong":["Mondmechaniker Neil Schraubstrong"],"Reliktprinz Goldi Jansen":["Reliktprinz Goldi Jones"],"Lord Dispozins":["Darth Dispozins"],"Raymond Reddington – Der Concierge":["Raymond Reddington – Pfandlisten-Pate"],"Dembe – Der Stoiker":["Dembe – Meister der Geduld"],"John Wick – Der Exkommunizierte":["Der Hotelgast ohne Check-out"]};
- for(const z of roster)for(const [,title] of z[2]){if((aliases[title]||[]).some(previous=>found['boss:'+z[0]+':'+previous]===true))found['boss:'+z[0]+':'+title]=true;}
  state.d=roster.map((z,i)=>{
+  if(state.codex?.schema!==2)for(let k=0;k<z[2].length;k++){
+   const title=z[2][k][1],legacy=[title,...(aliases[title]||[])];
+   if(legacy.some(n=>found['boss:'+z[0]+':'+n]===true))found[kwBossKey(roster,i,k)]=true;
+  }
   let cleared=Math.min(z[2].length,Math.max(0,Math.floor(Number(old[i])||0)));
-  while(cleared<z[2].length&&found['boss:'+z[0]+':'+z[2][cleared][1]]===true)cleared++;
+  while(cleared<z[2].length&&found[kwBossKey(roster,i,cleared)]===true)cleared++;
   return cleared;
  });
  state.keys=roster.map((z,i)=>!!keys[i]||state.d[i]>0);
  return state;
 }
+function kwBossKey(roster,zone,k){
+ const row=roster[zone]?.[2],b=row?.[k];if(!b)return null;
+ let occurrence=0;for(let i=0;i<k;i++)if(row[i][0]===b[0])occurrence++;
+ return 'boss:'+zone+':'+b[0]+':'+occurrence;
+}
+function kwBossIndex(o,roster=zones){
+ const row=roster[o.d]?.[2];if(!row)return -1;
+ if(Number.isInteger(o.bossIndex)&&row[o.bossIndex]&&(o.type===undefined||row[o.bossIndex][0]===o.type))return o.bossIndex;
+ // Legacy encounter payloads before bossIndex was recorded.
+ return row.findIndex(b=>b[1]===o.enemy&&(o.type===undefined||b[0]===o.type));
+}
 function kwRecordDungeonVictory(state,o,roster=zones){
- const z=roster[o.d];if(!z)return;
- const k=z[2].findIndex(b=>b[1]===o.enemy);
- if(k<0)return;
+ const k=kwBossIndex(o,roster);if(k<0)return;
  const current=state.d[o.d]||0;
- // Use the actual boss, not an unconditional increment from a stale fight.
  if(k===current)state.d[o.d]=k+1;
  kwRestoreDungeonProgress(state,roster);
 }
 function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],gearRevision:2,eq:[a,null,b,null,null,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
-// Only the current save format is accepted. A present but invalid save is never treated as a new game.
+// The strict loader detects corrupt/unsupported saves; local startup archives them before recovery.
 let s,loaded='',kwSavedRaw=null,kwSaveWritable=false;
 function kwReclassifyStoredItems(root){
  const pending=[root],seen=new WeakSet();
@@ -99,8 +111,21 @@ function kwLoadCurrentState(raw){
  let state;try{state=JSON.parse(raw)}catch{throw Error('Spielstand beschädigt. Gespeicherte Daten bleiben unverändert.')}
  return kwValidateCurrentState(state);
 }
+function kwRecoverLocalState(raw,storage,storageKey){
+ try{return {state:kwLoadCurrentState(raw),writable:true,recovered:false}}catch(error){
+  if(raw===null)throw error;
+  const backupKey=storageKey+':recovery:'+Date.now();
+  // Never overwrite another profile or an existing backup.
+  try{
+   if(storage.getItem(backupKey)!==null)throw Error('Recovery backup exists');
+   storage.setItem(backupKey,raw);
+   if(storage.getItem(backupKey)!==raw)throw Error('Recovery backup could not be verified');
+   return {state:fresh(),writable:true,recovered:true,backupKey};
+  }catch{return {state:fresh(),writable:false,recovered:true}}
+ }
+}
 kwSavedRaw=serverBoot?null:localStorage.getItem(key);
-s=serverBoot?kwValidateCurrentState(serverBoot.state):kwLoadCurrentState(kwSavedRaw);
-kwSaveWritable=true;
+if(serverBoot){s=kwValidateCurrentState(serverBoot.state);kwSaveWritable=true}
+else{const recovery=kwRecoverLocalState(kwSavedRaw,localStorage,key);s=recovery.state;kwSaveWritable=recovery.writable;if(recovery.recovered){loaded=recovery.writable?'Beschädigter Spielstand gesichert. Neues Spiel gestartet.':'Spielstand beschädigt. Neues Spiel ohne Speicherung gestartet.';parent.kwTrace?.('save.recovered',{archived:recovery.writable});if(!recovery.writable)parent.kwSaveWarning?.(loaded)}}
 // Dungeon counters are reconciled after the full roster is populated.
 msg=loaded;

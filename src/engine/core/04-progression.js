@@ -9,9 +9,9 @@ let serverSyncMessage='Lokal';function serverSave(){return false}function server
 function roomBonus(i,l=s.rooms[i]){return [.05,.08,.10,.04,.03,.08,.08,.05,.10,.10,.08,.08,.25][i]*(l/(55+l))}
 function roomDuration(i,state=s,normalTime=false){let ms=Math.round((180000+20000*i)*(1+state.rooms[i])**1.15);return normalTime?ms:gmTime('garage',ms)}
 function longTime(ms){let n=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(n/86400),h=Math.floor(n/3600)%24,m=Math.floor(n/60)%60;return d?`${d} T ${h} h ${m} min`:h?`${h} h ${m} min`:m?`${m} min ${n%60} s`:`${n} s`}
-function rememberItem(i){if(i&&catalog[i.a]){s.codex??={items:{},foes:{}};s.codex.items??={};s.codex.items[catalog[i.a][0]]=true}}
+function rememberItem(i){if(i&&catalog[i.a]){s.codex??={items:{},foes:{}};s.codex.items??={};s.codex.items['item:'+i.a]=true}}
 function rememberFoe(o){
- const key=foeKey(o),isNew=!s.codex.foes[key];
+ const key=foeKey(o);if(!key)return;const isNew=!s.codex.foes[key];
  s.codex.foes[key]=true;
  if(!isNew||typeof window==='undefined'||!Array.isArray(window.__events)||!battle?.win||battle.o!==o)return;
  const entry=foeCatalog.find(x=>x.key===key);
@@ -19,8 +19,8 @@ function rememberFoe(o){
  const count=codexCount();
  window.__events.push(['codexDiscovery',{name:entry.name,foes:count.foes,total:foeCatalog.length,percent:Math.floor(count.ratio*1000)/10,portrait:battlePortrait(o),mode:kwBattleCelebrationMode()}]);
 }
-function foeKey(o){return o.d!==undefined?'boss:'+zones[o.d][0]+':'+o.enemy:(o.event||o.fairy||o.vip||o.randomFoe)?'mob:'+foeTypes[o.type]?.[0]:o.tower?'tower:'+towerNames[((o.floor||o.l)-1)%4]:'mob:'+foeTypes[o.type]?.[0]}
-function codexCount(state=s){let items=catalog.filter(c=>state.codex?.items?.[c[0]]).length,foes=foeCatalog.filter(c=>state.codex?.foes?.[c.key]).length,total=catalog.length+foeCatalog.length;return {items,foes,total,found:items+foes,ratio:(items+foes)/total}}
+function foeKey(o){if(o.d!==undefined)return kwBossKey(zones,o.d,kwBossIndex(o));if(o.tower&&!o.event&&!o.fairy&&!o.vip&&!o.randomFoe){const k=((o.floor||o.l)-1)%towerNames.length;return towerNames[k]!==undefined?'tower:'+k:null}return Number.isInteger(o.type)&&foeTypes[o.type]?'mob:'+o.type:null}
+function codexCount(state=s){let items=catalog.filter((c,i)=>state.codex?.items?.['item:'+i]===true).length,foes=foeCatalog.filter(c=>state.codex?.foes?.[c.key]===true).length,total=catalog.length+foeCatalog.length;return {items,foes,total,found:items+foes,ratio:(items+foes)/total}}
 function xpBonus(){return codexCount().ratio}
 
 let kwSaveFailed=false;

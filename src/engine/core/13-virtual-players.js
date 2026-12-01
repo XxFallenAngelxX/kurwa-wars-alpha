@@ -15,8 +15,8 @@ function kwSimCreate(count=KW_SIM_COUNT,now=Date.now()){
  count=Math.max(1,Math.min(1000,Math.floor(count)||KW_SIM_COUNT));
  return {version:1,paceRevision:3,modelStartStep:0,recoverySteps:0,wall:now,clock:now,steps:0,players:Array.from({length:count},(_,i)=>{
   let q=Math.floor(i*100/count),t=KW_SIM_TYPES.findIndex((x,j)=>q<KW_SIM_TYPES.slice(0,j+1).reduce((a,v)=>a+v[1],0));
-  let state=fresh();if(state.fleet){state.fleet.until=state.fleet.until.map((t,i)=>i===0?now+3*KW_SIM_DAY:0);state.vehicle=0;state.vehiclesOwned=state.fleet.until.map(t=>t>now)}state.last=now;state.training=[0,0,0,0,0];state.codex={items:{},foes:{}};
-  for(const it of state.eq.filter(Boolean))state.codex.items[catalog[it.a][0]]=true;
+  let state=fresh();if(state.fleet){state.fleet.until=state.fleet.until.map((t,i)=>i===0?now+3*KW_SIM_DAY:0);state.vehicle=0;state.vehiclesOwned=state.fleet.until.map(t=>t>now)}state.last=now;state.training=[0,0,0,0,0];state.codex={schema:2,items:{},foes:{}};
+  for(const it of state.eq.filter(Boolean))state.codex.items['item:'+it.a]=true;
   state.arena={wins:0,losses:0,rating:0,streak:0,until:0};
   return {id:'npc_'+i,name:kwSimName(i),avatar:i%PROFILE_AVATARS.length,simulated:true,style:t,state,missions:0,failed:0,actions:0};
  })};
@@ -75,7 +75,7 @@ const kwSimSaveCache=new Map();
 function kwSimLoadPool(key){
  let stored=profileRead(key);if(stored?.codec!=='kw-sim-lzw15-1')return stored;
  let cache=kwSimSaveCache.get(key);if(cache?.data===stored.data&&cache.length===stored.length)return cache.world;
- let world=kwSimUnpackWorld(kwSimDecompress(stored));kwSimSaveCache.set(key,{data:stored.data,length:stored.length,world});return world;
+ let world=kwSimUnpackWorld(kwSimDecompress(stored));for(const p of world.players)if(p.state?.codex?.schema!==2&&typeof kwMigrateCodex==='function')kwMigrateCodex(p.state);kwSimSaveCache.set(key,{data:stored.data,length:stored.length,world});return world;
 }
 
 function kwSimRead(){
@@ -157,7 +157,7 @@ function kwSimModel(p,now=0){
  const q=p.state;
  q.rooms??=Array(13).fill(0);q.training??=[0,0,0,0,0];q.bag??=[];q.premium??=12;
  q.d??=typeof zones==='undefined'?[]:zones.map(()=>0);q.keys??=q.d.map(()=>false);
- q.codex??={items:{},foes:{}};q.tower??=0;q.eventTower??=0;q.fairyTower??=0;q.keyPity??=0;
+ q.codex??={schema:2,items:{},foes:{}};q.tower??=0;q.eventTower??=0;q.fairyTower??=0;q.keyPity??=0;
  let a=p.sim??={day:-1,slots:[],pending:null,travel:null,activeMs:0,engagedMs:0,material:{},reserve:[],
   counters:{},nextShop:0,shopLevel:0,nextBoss:0,board:null,lastEnergy:Number.isFinite(q.last)?q.last:now};
  if(a.pending?.kind==='travel'){a.travel=a.pending;a.pending=null}
@@ -197,7 +197,7 @@ function kwSimDispose(p,it){
 }
 function kwSimGear(p,it){
  let q=p.state,a=kwSimModel(p);if(!it)return;
- q.codex.items[catalog[it.a][0]]=true;let old=q.eq[it.slot],next=q.eq.slice();next[it.slot]=it;
+ q.codex.items['item:'+it.a]=true;let old=q.eq[it.slot],next=q.eq.slice();next[it.slot]=it;
  if(kwCanEquip(it,q.level)&&combatPower(totals(next,q),q.level)>kwSimCP(p)){q.eq=next;if(old)kwSimDispose(p,old);kwSimCount(p,'gearUpgrades');return}
  // Keep at most one promising future item per slot, instead of permanently discarding it.
  if(itemReq(it)>q.level&&itemReq(it)<=q.level+5){let k=a.reserve.findIndex(x=>x.slot===it.slot),r=a.reserve[k];if(!r||r.l<it.l){if(r){a.reserve[k]=it;kwSimDispose(p,r);return}else if(kwSimInventorySlots(p)<kwSimInventoryCap(p)){a.reserve.push(it);return}}}

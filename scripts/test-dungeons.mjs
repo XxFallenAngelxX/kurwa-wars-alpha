@@ -76,7 +76,7 @@ assert.doesNotMatch(previews.kwDungeonActions('tower','Kampf starten'),/kwDungeo
 
 // Recover previously cleared bosses from the profile-scoped Codex after loading an older roster.
 const persistenceSource=read('src/engine/core/03-profiles-saves-gm.js');
-const persist=new Function('zones',persistenceSource.slice(persistenceSource.indexOf('function kwRestoreDungeonProgress('),persistenceSource.indexOf('function fresh()'))+'return {kwRestoreDungeonProgress,kwRecordDungeonVictory}') (zones);
+const persist=new Function('zones',persistenceSource.slice(persistenceSource.indexOf('function kwRestoreDungeonProgress('),persistenceSource.indexOf('function fresh()'))+'return {kwRestoreDungeonProgress,kwRecordDungeonVictory,kwBossKey}') (zones);
 const z=zones[0],known=Object.fromEntries(z[2].slice(0,8).map(b=>['boss:'+z[0]+':'+b[1],true]));
 const loaded={d:[3],keys:[true],codex:{foes:known}};
 persist.kwRestoreDungeonProgress(loaded);assert.equal(loaded.d[0],8);assert.equal(loaded.keys[0],true);
@@ -98,7 +98,7 @@ const bootHelpers=persistenceSource.slice(persistenceSource.indexOf('function kw
 const bootCodex=combat.slice(combat.indexOf('function initCodex(){'),combat.indexOf("initCodex();let codexTab"));
 const boot=new Function('zones','fullRoster','saved',bootHelpers+`
  const localStorage={getItem:k=>k==='kwars5'?JSON.stringify(saved):null};
- const key='kwars5',serverBoot=null,towerNames=[],GEAR_SLOTS=8,catalog=[];let msg='';
+ const key='kwars5',serverBoot=null,towerNames=[],GEAR_SLOTS=8,catalog=[],foeTypes=[];let msg='';
  function fresh(){throw Error('Unexpected fresh save')}
  function rememberItem(){}
  `+bootLoad+`
@@ -125,6 +125,7 @@ for(let i=0;i<zones.length;i++)for(let k=0;k<=zones[i][2].length;k++){
  bootCases++;
 }
 const allCleared=zones.map(z=>z[2].length);
+const stableIds=zones.flatMap((z,i)=>z[2].map((b,k)=>persist.kwBossKey(zones,i,k)));assert.equal(new Set(stableIds).size,stableIds.length);const renamed=zones.map(z=>[z[0]+' renamed',z[1],z[2].map(b=>[b[0],b[1]+' renamed'])]);assert.deepEqual(renamed.flatMap((z,i)=>z[2].map((b,k)=>persist.kwBossKey(renamed,i,k))),stableIds);const numericKnown=Object.fromEntries(stableIds.map(id=>[id,true]));assert.deepEqual(bootFixture(previous,numericKnown).state.d,allCleared);assert.equal(bootFixture(previous,numericKnown).state.codex.schema,2);
 const allKnown=Object.fromEntries(zones.flatMap(z=>z[2].map(b=>['boss:'+z[0]+':'+b[1],true])));
 assert.deepEqual(bootFixture(previous,allKnown).state.d,allCleared,'Recover all previously cleared extensions immediately, without fighting');
 assert.deepEqual(bootFixture(allCleared).state.d,allCleared,'Even counters without a Codex survive startup');
@@ -132,7 +133,7 @@ assert.deepEqual(bootFixture(zones.map(()=>0)).state.d,zones.map(()=>0),'Fresh s
 console.log('OK actual startup order: '+bootCases+' exact progression states, repeat reloads, full roster recovery and fresh saves');
 
 // Cosmetic aliases preserve a cleared boss even when only the old Codex title survived.
-for(const [oldTitle,newTitle] of [['Raymond Reddington – Pfandlisten-Pate','Raymond Reddington – Der Concierge'],['Dembe – Meister der Geduld','Dembe – Der Stoiker'],['Der Hotelgast ohne Check-out','John Wick – Der Exkommunizierte'],['Der Hotelgast ohne Check-out','John Slick – Der Exkommunizierte'],['Dembe – Meister der Geduld','Demba Zuno – Der Stoiker'],['Raymond Reddington – Pfandlisten-Pate','Red Raymond – Der Concierge']]){const state={d:[0],keys:[false],codex:{foes:{['boss:Alias:'+oldTitle]:true}}};persist.kwRestoreDungeonProgress(state,[['Alias',1,[[42,newTitle]]]]);assert.equal(state.d[0],1);assert.equal(state.codex.foes['boss:Alias:'+newTitle],true);}
+for(const [oldTitle,newTitle] of [['Raymond Reddington – Pfandlisten-Pate','Raymond Reddington – Der Concierge'],['Dembe – Meister der Geduld','Dembe – Der Stoiker'],['Der Hotelgast ohne Check-out','John Wick – Der Exkommunizierte'],['Der Hotelgast ohne Check-out','John Slick – Der Exkommunizierte'],['Dembe – Meister der Geduld','Demba Zuno – Der Stoiker'],['Raymond Reddington – Pfandlisten-Pate','Red Raymond – Der Concierge']]){const state={d:[0],keys:[false],codex:{foes:{['boss:Alias:'+oldTitle]:true}}};persist.kwRestoreDungeonProgress(state,[['Alias',1,[[42,newTitle]]]]);assert.equal(state.d[0],1);assert.equal(state.codex.foes['boss:0:42:0'],true);}
 
 // Entire enemy pool cycles without repeats; cooldown and rank persist across JSON round-trips.
 const extraModes=new Function('foeTypes','KW47_FOE_START','KW_ACTION26_START','setInterval','KW_HORROR26_START','hubLabel',combat.slice(combat.indexOf('const FAIRY_TITLE='),combat.indexOf('// Shared encounter preview:'))+'return {FAIRY_FLOORS,kwCycleFoe,fairyProgress,fairyLevel,kwFairyEncounter,kwVipEncounter,kwVipBegin,kwVipFinish,kwVipLeft}')(Array.from({length:400},(_,i)=>['foe '+i]),200,0,()=>{},300,(...v)=>v[0]);assert.equal(extraModes.FAIRY_FLOORS,1000);for(const count of [37,50,100,333,400]){const ids=Array.from({length:count},(_,n)=>extraModes.kwCycleFoe(n,count));assert.equal(new Set(ids).size,count);assert.notEqual(ids.at(-1),extraModes.kwCycleFoe(count,count));}assert.equal(extraModes.fairyProgress({fairyTower:100}),100);assert.equal(extraModes.kwFairyEncounter({fairyTower:999}).floor,1000);assert.equal(extraModes.kwFairyEncounter({fairyTower:1000}),null);assert.equal(extraModes.fairyLevel(100),950);const state={level:50},vip=extraModes.kwVipEncounter(3,state);assert(extraModes.kwVipBegin(vip,state,1000));assert(!extraModes.kwVipBegin(vip,state,1001));extraModes.kwVipFinish(vip,true,state,2000);const restored=JSON.parse(JSON.stringify(state));assert.equal(extraModes.kwVipLeft(3,restored,2000),600000);assert.equal(extraModes.kwVipLeft(5,restored,2000),0);assert(extraModes.kwVipEncounter(3,restored).l>vip.l);assert.equal(extraModes.kwVipEncounter(3,restored).floor,2);
