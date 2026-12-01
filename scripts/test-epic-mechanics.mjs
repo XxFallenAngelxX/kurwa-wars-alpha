@@ -68,7 +68,7 @@ for(const [id,allowed] of [[0,[2]],[2,[0]],[4,[3]],[107,[106,111]],[117,[112,113
 
 c.KW47_FOE_START=100;c.KW_ACTION26_START=20;c.KW_HORROR26_START=200;c.enemyArt=i=>'portrait:'+i;
 let swapBoss=dyn(117);swapBoss.running=true;swapBoss.turn=20;swapBoss.o.enemy='Nightmare';swapBoss.fx=[{},{}];c.battle=swapBoss;c.kwVipDynamicBefore(swapBoss,swapBoss.fx,()=>0);
-assert.equal(c.kwVipDynamicPortrait(swapBoss),'portrait:212');assert.equal(c.kwVipDynamicName(swapBoss),'Typhon · Mimic-Schwarm');assert(c.kwVipDynamicMarkup(swapBoss).includes('kwVipGuestCardPortrait'));assert(c.kwVipDynamicMarkup(swapBoss).includes('portrait:212'));
+assert.equal(c.kwVipDynamicPortrait(swapBoss),'portrait:212');assert.equal(c.kwVipDynamicName(swapBoss),'Dunkelphasenwesen – Mimic-Schwarm');assert(c.kwVipDynamicMarkup(swapBoss).includes('kwVipGuestCardPortrait'));assert(c.kwVipDynamicMarkup(swapBoss).includes('portrait:212'));
 console.log('OK shared ornate guest card composition and horror portrait lookup');
 
 // Retreat healing belongs to the saved boss and is counted once per full round.

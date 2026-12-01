@@ -767,7 +767,7 @@ function kwRedCounter(b,emit=()=>{}){
  return n;
 }
 function kwRedGuardEmit(b,event,n){
- const L=hubLabel,dembe='Dembe';
+ const L=hubLabel,dembe=L('Demba','Demba','Демба');
  if(event==='arrive'){
   kwBattleCue(b,'epic',false,0,'redArrival');
   if(n)battleLog(b,L('Dembe · Leibwächter: −30 % erlittener Schaden','Dembe · Bodyguard: −30% incoming damage','Дембе · Телохранитель: −30% входящего урона')+' · +'+num(n)+' '+L('max. LP','max HP','макс. ОЗ'),'buff');
@@ -796,7 +796,7 @@ function kwRedGuardMarkup(b,player){
  const role=L('Leibwächter','Bodyguard','Телохранитель');
  const charged=g.rechargedAt>=b.turn-1,active=charged||g.turn>=b.turn-1,state=charged?'recharge':active?g.state:g.left?'shield':'standby',max=vip?5:3;
  const status=charged?L('Konter aufgeladen','Counter recharged','Контратака заряжена'):state==='rescue'?L('Loyalität','Loyalty','Верность'):state==='last'?L('Letzte Wache','Last guard','Последний страж'):state==='counter'?L('Konter','Counter','Контратака'):state==='support'?L('Eingriff','Intervention','Вмешательство'):g.left?L('Schutz','Guard','Защита'):L('Wache','Watch','Дозор');
- return '<div class="kwRedCompanion'+(active?' kwRedCompanionPulse':'')+(vip?' kwRedCompanionVIP':'')+'" data-support-state="'+state+'" role="status" aria-label="'+logEscape('Dembe · '+role+' · '+status)+'"><div class="kwDembeArt"><img alt="" src="'+art+'"></div><span class="kwRedCompanionName"><b>Dembe</b><small>'+role+'</small></span><div class="kwRedCompanionCharges" aria-label="'+g.left+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<g.left?'on':'')+'"></i>').join('')+(vip?'<i class="kwDembeRescue'+(!g.rescue?' on':'')+'" title="'+logEscape(L('Letzte Rettung','Last rescue','Последнее спасение'))+'"></i>':'')+'</div>'+'</div>';
+ return '<div class="kwRedCompanion'+(active?' kwRedCompanionPulse':'')+(vip?' kwRedCompanionVIP':'')+'" data-support-state="'+state+'" role="status" aria-label="'+logEscape(L('Demba','Demba','Демба')+' · '+role+' · '+status)+'"><div class="kwDembeArt"><img alt="" src="'+art+'"></div><span class="kwRedCompanionName"><b>'+L('Demba','Demba','Демба')+'</b><small>'+role+'</small></span><div class="kwRedCompanionCharges" aria-label="'+g.left+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<g.left?'on':'')+'"></i>').join('')+(vip?'<i class="kwDembeRescue'+(!g.rescue?' on':'')+'" title="'+logEscape(L('Letzte Rettung','Last rescue','Последнее спасение'))+'"></i>':'')+'</div>'+'</div>';
 }
 function kwPveFoeSurvival(b,player,damage,target){
  if(player&&b.foe.shrineSurvival&&!b.foe.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.e&&b.e>0){target.shrineSurvivalUsed=true;return Math.max(0,b.e-1)}return damage;
