@@ -59,3 +59,57 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Build validated progression patch"
           git push origin "HEAD:$GITHUB_REF_NAME"
+  cleanup-obsolete-branches:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish lore rework and remove obsolete branches once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete only explicitly reviewed non-main branch tips
+        shell: bash
+        run: |
+          failed=0
+          while read -r branch expected; do
+            [[ -z "$branch" ]] && continue
+            [[ "$branch" != main ]] || exit 1
+            ref="refs/heads/$branch"
+            if ! remote=$(git ls-remote --heads origin "$ref"); then failed=1; continue; fi
+            if [[ -z "$remote" ]]; then echo "Already absent: $branch"; continue; fi
+            actual=$(printf "%s" "$remote" | cut -f1)
+            if [[ "$actual" != "$expected" ]]; then echo "::warning::Changed since review: $branch"; failed=1; continue; fi
+            if git push --force-with-lease="$ref:$expected" origin ":$ref"; then echo "Deleted: $branch"; else failed=1; fi
+          done <<'BRANCH_SNAPSHOT'
+          content/horror26-portraits 6fab84f305e56a98244c572877c76e4b5970d3dd
+          development 7fd293400dbb5859e267608d571a3423046f6f0f
+          feature/v054-progression-onboarding 9bb794a84334835eff6c27217d21a39aacaee474
+          fix/activity-encounters-mobile 158f2a3a705db5b2d25830f0170f03b0d3537f73
+          fix/advanced-save-startup eea5481b156f610fd9634b1a9d2620c55cc75e60
+          fix/adventure-dialogue-pagination 5c628e4d36d7356dd0d3ff1d54e12a31c90621a4
+          fix/audio-audit-dark-mix 791b85d231e212c7c3c5a673424c7a4bfe5a4f61
+          fix/audio-cleanup-routing a3dbfa6b676397b40648714717413900252e1106
+          fix/authorized-balance-only 85b072988858228e6f15b21af2ffc97af83b9697
+          fix/commercial-feedback-foundation 9493430dc626aa6a5c105382332899a5a2e4e9fc
+          fix/core-integrity-cleanup 1cc09e2ae3680662883737b45a5bed44c682a116
+          fix/equipment-eight-slots 0fe500670e1ba36fd1c4fe37552083eedd4a762f
+          fix/gem-workbench-five-slots ed33a41bde246bdaeb8400626e56a74804608bef
+          fix/header-logo-banner a61f4f3eb949eaee4cfcb6c48cdaa6c3f2349224
+          fix/kurvflict-branding 677e39a5b853f659a68d9f8962e547a736badeef
+          fix/mission-name-redundancy dae70db73c54eb98caf083c917c7f0721cbc708e
+          fix/mission-single-name-logo-overlay 93f7bad950c2586c75980e40cc59ad58e6591ab9
+          fix/progression-audit b08b211480c2cba1f7aa0e7243b11ac72dc0318d
+          fix/progression-observability d1b35df0d01c8bb1b00bb3b12929dfcd8ed89080
+          fix/rank-profile-inspection f9dc2412c877cb5a5b4410d7fa2677d97e63a87b
+          fix/rank-simulation-layout 730a8c916ee51c0a0b833ef54863d2af27530814
+          fix/remove-vehicle-level-gates 65f33502a154fc39f28287bb7c18090f7c483c90
+          fix/single-dom-runtime 7b0e47406c1e19a519aa8b4c47419adc52725273
+          fix/startup-cache-integrity 8b17f8e1ca09692bf8b33ff99a87a0fdd8572010
+          fix/universal-modal-backdrop a73a637cc838c3793e62bdd0b1f7545b86685f6c
+          fix/vip-annihilation-cards 68096d859aed64d892ffb0a30a8b85f9b5cb68b4
+          fix/vip-card-compositor 27a14cd4f255b69e2fc0f7e4e2e25a3a6a955982
+          fix/vip-status-guide-speech 2df6ae1227a680d49a846a66192a15e48da4635d
+          fix/virtual-player-simulation 0bd6f3697926767e25cd15f2573f70c571085a6a
+          gm c9566e2926acc9b68b4cbaa45fadb6b78c84472b
+          rework/character-item-lore eb634a9bef4ac9f0316bf1714f8ac39e3ad4a1ed
+          vip-annihilation-cards 6d78d464a7171e7b5d2e63f3302a026584592bd8
+          BRANCH_SNAPSHOT
+          exit "$failed"
