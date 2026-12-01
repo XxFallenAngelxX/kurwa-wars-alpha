@@ -83,5 +83,69 @@ function kwTrainGain(){return 1}
 function kwTrainingPurchases(i,state=s){const recorded=state.trainingPurchases?.[i];if(Number.isFinite(recorded))return Math.max(0,Math.floor(recorded));return Math.max(0,Number(state.training?.[i])||0,Math.max(0,state.stats[i]-10)-Math.max(0,state.level-1))}
 function trainCost(i,state=s){const trained=kwTrainingPurchases(i,state);return Math.max(1,Math.ceil(.70*(90+12*Math.pow(trained+1,1.45)+16*Math.pow(trained+1,1.65))*(1-roomBonus(5,state.rooms[5]))))}
 function kwTrainAttribute(i,state=s){const cost=trainCost(i,state);if(!Number.isInteger(i)||i<0||i>=5||state.gold<cost)return 0;state.training??=Array(5).fill(0);state.trainingPurchases??=Array.from({length:5},(_,j)=>kwTrainingPurchases(j,state));const gain=kwTrainGain(state.level);state.gold-=cost;state.stats[i]+=gain;state.training[i]+=gain;state.trainingPurchases[i]++;return gain}
-function upgrade(i){if(s.gold>=trainCost(i)){if(typeof kwActivityTick==='function')kwActivityTick();const gain=kwTrainAttribute(i,s);if(!gain)return;AudioGame.fx('training');note(attrs[i]+' +'+gain+' · Basiswert '+s.stats[i]);render()}}
+function upgrade(i,n=1){
+ if(!Number.isInteger(i)||i<0||i>=5||!(n===Infinity||Number.isSafeInteger(n)&&n>0)||s.gold<trainCost(i))return 0;
+ if(typeof kwActivityTick==='function')kwActivityTick();
+ const quote=kwTrainQuote(i,n,s);
+ if(!quote.count||!quote.affordable)return 0;
+ let gain=0;
+ for(let j=0;j<quote.count;j++){const point=kwTrainAttribute(i,s);if(!point)break;gain+=point}
+ if(gain){AudioGame.fx('training');note(attrs[i]+' +'+gain+' · Basiswert '+s.stats[i]);render()}
+ return gain;
+}
+const KW_TRAIN_AMOUNTS=[1,5,10,100,Infinity];
+const kwTrainModes=Array(5).fill(0);
+function kwTrainQuote(i,n,state=s){
+ if(!Number.isInteger(i)||i<0||i>=5||!(n===Infinity||Number.isSafeInteger(n)&&n>0)||!Number.isFinite(state.gold))return {count:0,cost:0,affordable:false};
+ const shadow={...state,trainingPurchases:Array.from({length:5},(_,j)=>kwTrainingPurchases(j,state))};
+ let count=0,cost=0,remaining=state.gold;
+ while(count<n){
+  const next=trainCost(i,shadow);
+  if(!Number.isFinite(next)||next<1||n===Infinity&&(next>remaining||remaining-next===remaining))break;
+  cost+=next;remaining-=next;shadow.trainingPurchases[i]++;count++;
+ }
+ return {count,cost,affordable:count>0&&(n===Infinity||count===n&&remaining>=0)};
+}
+function kwTrainButton(i,a){
+ const n=KW_TRAIN_AMOUNTS[kwTrainModes[i]],q=kwTrainQuote(i,n),label=n===Infinity?'+Max':'+'+n,price='$'+fmt(q.cost);
+ const hint=hubLabel('Nach links: mehr · nach rechts: weniger · halten: wiederholen','Swipe left: more · right: less · hold: repeat','Влево: больше · вправо: меньше · удерживать: повтор');
+ return '<button type="button" class="statUpgrade" aria-label="'+a+' · '+label+' · '+price+'" title="'+hint+'" aria-disabled="'+(!q.affordable)+'" onpointerdown="kwTrainPointerDown(event,'+i+')" onclick="if(event.detail===0)kwTrainSelected('+i+')" onkeydown="kwTrainKey(event,'+i+')" oncontextmenu="event.preventDefault()"><span>'+label+'</span><small>'+price+'</small></button>';
+}
+function kwTrainSelected(i){return upgrade(i,KW_TRAIN_AMOUNTS[kwTrainModes[i]])}
+function kwTrainShift(i,dir){kwTrainModes[i]=Math.max(0,Math.min(KW_TRAIN_AMOUNTS.length-1,kwTrainModes[i]+dir));render()}
+function kwTrainKey(e,i){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();kwTrainShift(i,e.key==='ArrowLeft'?1:-1);$('screen').querySelectorAll('.statUpgrade')[i]?.focus()}}
+let kwTrainGesture=null;
+function kwTrainPointerDown(e,i){
+ if(e.button!==0||e.isPrimary===false||kwTrainGesture||page!=='Held'||battle?.running||!$('modal').hidden)return;
+ const target=$('screen'),id=e.pointerId,state=s,g={x:e.clientX,y:e.clientY,start:Date.now(),timer:null,held:false,swipe:0,cancelled:false};
+ kwTrainGesture=g;
+ const valid=()=>kwTrainGesture===g&&s===state&&page==='Held'&&!battle?.running&&$('modal').hidden&&!document.hidden;
+ const clear=()=>{clearTimeout(g.timer);target.removeEventListener('pointermove',move);target.removeEventListener('pointerup',up);target.removeEventListener('pointercancel',cancel);target.removeEventListener('lostpointercapture',cancel);window.removeEventListener('blur',abort);if(kwTrainGesture===g)kwTrainGesture=null;if(target.hasPointerCapture(id))target.releasePointerCapture(id)};
+ const abort=()=>clear();
+ const cancel=ev=>{if(ev.pointerId===id)clear()};
+ const move=ev=>{
+  if(ev.pointerId!==id)return;
+  const dx=ev.clientX-g.x,dy=ev.clientY-g.y;
+  if(g.held){if(Math.abs(dx)>24||Math.abs(dy)>24){g.cancelled=true;clearTimeout(g.timer)}return}
+  if(Math.abs(dy)>18&&Math.abs(dy)>Math.abs(dx)){g.cancelled=true;clearTimeout(g.timer);return}
+  if(!g.cancelled&&Math.abs(dx)>=24&&Math.abs(dx)>Math.abs(dy)){g.swipe=dx<0?1:-1;clearTimeout(g.timer)}
+ };
+ const up=ev=>{
+  if(ev.pointerId!==id)return;
+  move(ev);const allowed=valid(),dir=g.swipe,held=g.held,cancelled=g.cancelled;clear();
+  if(!allowed||cancelled||held)return;
+  if(dir)kwTrainShift(i,dir);else kwTrainSelected(i);
+ };
+ const repeat=()=>{
+  if(!valid()||g.cancelled||g.swipe){clear();return}
+  g.held=true;
+  const n=KW_TRAIN_AMOUNTS[kwTrainModes[i]];
+  if(!kwTrainSelected(i)||n===Infinity)return;
+  const elapsed=Date.now()-g.start;
+  g.timer=setTimeout(repeat,elapsed<1200?240:elapsed<2500?140:elapsed<4000?85:60);
+ };
+ target.addEventListener('pointermove',move);target.addEventListener('pointerup',up);target.addEventListener('pointercancel',cancel);target.addEventListener('lostpointercapture',cancel);window.addEventListener('blur',abort);
+ try{target.setPointerCapture(id)}catch{clear();return}
+ g.timer=setTimeout(repeat,400);
+}
 

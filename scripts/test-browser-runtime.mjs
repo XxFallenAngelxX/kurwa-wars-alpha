@@ -105,6 +105,41 @@ try{
  assert.deepEqual(await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)})),advanced);
  console.log('OK advanced mythic/set character offline reload');
  assert.equal(await page.locator('.hero .gearpair').count(),8);
+
+ // Attribute swipe selects only; tap/hold uses the existing per-point escalating prices.
+ const trainBefore=await page.evaluate(()=>{
+  const backup={gold:s.gold,stats:s.stats.slice(),training:s.training?.slice(),trainingPurchases:s.trainingPurchases?.slice()};
+  window.__kwTrainTestBackup=backup;s.gold=1000000000;kwTrainModes.fill(0);render();
+  return {stat:s.stats[0],gold:s.gold};
+ });
+ try{
+  const button=page.locator('.statUpgrade').first();
+  const swipe=async dir=>{const b=await button.boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dir*36,y,{steps:4});await page.mouse.up()};
+  await swipe(-1);assert.equal(await button.locator('span').textContent(),'+5');
+  await swipe(-1);assert.equal(await button.locator('span').textContent(),'+10');
+  await swipe(-1);assert.equal(await button.locator('span').textContent(),'+100');
+  await swipe(-1);assert.equal(await button.locator('span').textContent(),'+Max');
+  await swipe(1);await swipe(1);await swipe(1);assert.equal(await button.locator('span').textContent(),'+5');
+  assert.equal(await page.evaluate(()=>s.stats[0]),trainBefore.stat);
+  const quote=await page.evaluate(()=>kwTrainQuote(0,5));
+  const b=await button.boundingBox();await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);
+  assert.equal(await page.evaluate(()=>s.stats[0]),trainBefore.stat+5);
+  assert.equal(await page.evaluate(()=>s.gold),trainBefore.gold-quote.cost);
+  await swipe(1);assert.equal(await button.locator('span').textContent(),'+1');
+  const h=await button.boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.waitForTimeout(1000);await page.mouse.up();
+  const held=await page.evaluate(()=>s.stats[0]);assert(held>=trainBefore.stat+7,'Hold must repeat after 400ms even when render replaces the button');
+  await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>s.stats[0]),held,'Release must stop all repeats');
+  const stashAudit=await page.evaluate(()=>{
+   const oldBag=s.bag,oldPage=page,oldSide=warehouseSide,oldWarehousePage=warehousePage;
+   try{s.bag=[make(0,Math.max(1,s.level),2)];page='Lagerhalle';warehouseSide='bag';warehousePage=0;render();
+    const cells=[...document.querySelectorAll('.hqInventoryCell')],boxes=cells.map(c=>c.querySelector('.slot').getBoundingClientRect());
+    return {count:cells.length,uniform:boxes.length===12&&boxes.every((r,i)=>Math.abs(r.width-boxes[0].width)<1&&Math.abs(r.height-boxes[0].height)<1&&Math.abs(r.top-boxes[Math.floor(i/4)*4].top)<1)};
+   }finally{s.bag=oldBag;page=oldPage;warehouseSide=oldSide;warehousePage=oldWarehousePage;render()}
+  });
+  assert.equal(stashAudit.count,12);assert(stashAudit.uniform,'Occupied and empty stash slots must align in each row');
+ }finally{await page.evaluate(()=>{const q=window.__kwTrainTestBackup;s.gold=q.gold;s.stats=q.stats;s.training=q.training;s.trainingPurchases=q.trainingPurchases;kwTrainModes.fill(0);delete window.__kwTrainTestBackup;render()})}
+ console.log('OK training swipe, touch purchase, accelerated hold/release, and stash alignment');
+
  // Ensure the rarity effect is separate from the item and the frame remains fixed.
  const rarityFX=await page.evaluate(async()=>{
   const slots=[...document.querySelectorAll('.slot.kw47-set,.slot.kw47-myth')];

@@ -381,3 +381,8 @@
 #app main:has(>.hero) .statDerived .statValue+button{border-left:1px solid #594451;border-radius:0}
 
 #app .fightEffects .kwEffectCount{min-width:12px;color:#ffe9b8;font-variant-numeric:tabular-nums}#app .fightEffects .kwEffectCount.cooling{color:#c9b8ac}#app .arena .fightEffects{width:100%;max-height:64px;overflow:auto;align-content:flex-start;justify-content:center;scrollbar-width:thin}
+
+/* Attribute upgrade gestures: horizontal selection, vertical page scroll, keyboard access. */
+#app main:has(>.hero) .stat .statUpgrade{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"]{background:#28232a;border-color:#65515a;opacity:.75}
+#app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"] small{color:#e5a19b}
