@@ -139,6 +139,26 @@ try{
   assert.equal(stashAudit.count,12);assert(stashAudit.uniform,'Occupied and empty stash slots must align in each row');
  }finally{await page.evaluate(()=>{const q=window.__kwTrainTestBackup;s.gold=q.gold;s.stats=q.stats;s.training=q.training;s.trainingPurchases=q.trainingPurchases;kwTrainModes.fill(0);delete window.__kwTrainTestBackup;render()})}
  console.log('OK training swipe, touch purchase, accelerated hold/release, and stash alignment');
+ // Switching vehicles must not move or resize artwork, description or bonus rows.
+ const fleetGeometry=await page.evaluate(()=>{
+  const previous=page,language=s.lang;
+  try{
+   page='Fuhrpark';render();
+   const result=[];
+   for(let i=0;i<5;i++){
+    browseRide(i);
+    const card=document.querySelector('.fleetCard');
+    const rect=sel=>{const r=card.querySelector(sel).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};
+    result.push({art:rect('.fleetArt'),desc:rect('.fleetDesc'),bonuses:rect('.fleetBonuses'),count:card.querySelectorAll('.fleetBonuses>div').length});
+   }
+   return result;
+  }finally{page=previous;render()}
+ });
+ assert.equal(fleetGeometry.length,5);assert.equal(fleetGeometry[0].count,5);
+ assert(fleetGeometry[0].art[2]>0&&fleetGeometry[0].art[3]>0,'Fleet artwork must remain visible');
+ for(const geometry of fleetGeometry)assert.deepEqual(geometry,fleetGeometry[0],'Vehicle selection must preserve fleet card geometry');
+ console.log('OK all five fleet cards share stable artwork and bonus layout');
+
 
  // Ensure the rarity effect is separate from the item and the frame remains fixed.
  const rarityFX=await page.evaluate(async()=>{
