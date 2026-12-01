@@ -126,6 +126,7 @@ for(let i=0;i<zones.length;i++)for(let k=0;k<=zones[i][2].length;k++){
 }
 const allCleared=zones.map(z=>z[2].length);
 const stableIds=zones.flatMap((z,i)=>z[2].map((b,k)=>persist.kwBossKey(zones,i,k)));assert.equal(new Set(stableIds).size,stableIds.length);const renamed=zones.map(z=>[z[0]+' renamed',z[1],z[2].map(b=>[b[0],b[1]+' renamed'])]);assert.deepEqual(renamed.flatMap((z,i)=>z[2].map((b,k)=>persist.kwBossKey(renamed,i,k))),stableIds);const numericKnown=Object.fromEntries(stableIds.map(id=>[id,true]));assert.deepEqual(bootFixture(previous,numericKnown).state.d,allCleared);assert.equal(bootFixture(previous,numericKnown).state.codex.schema,2);
+const duplicate= [["zone",1,[[4,"first"],[4,"second"]]]];assert.notEqual(persist.kwBossKey(duplicate,0,0),persist.kwBossKey(duplicate,0,1));const inserted=[["renamed",1,[[99,"new"],...duplicate[0][2]]]];assert.equal(persist.kwBossKey(inserted,0,2),persist.kwBossKey(duplicate,0,1));
 const allKnown=Object.fromEntries(zones.flatMap(z=>z[2].map(b=>['boss:'+z[0]+':'+b[1],true])));
 assert.deepEqual(bootFixture(previous,allKnown).state.d,allCleared,'Recover all previously cleared extensions immediately, without fighting');
 assert.deepEqual(bootFixture(allCleared).state.d,allCleared,'Even counters without a Codex survive startup');

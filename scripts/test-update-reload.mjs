@@ -70,7 +70,7 @@ assert.doesNotMatch(bridgeSource,/\bkwStorageOK\b/);
 assert(browserUiSource.includes('window.kwPresentGame='));
 console.log('OK response handling no longer references removed storage probe');
 
-// Strict current-save loading: no recovery from a different key and no fresh replacement of corrupt data.
+// Strict validation and profile-local recovery: invalid data must be archived before replacement.
 const profileSource=readFileSync(new URL('../src/engine/core/03-profiles-saves-gm.js',import.meta.url),'utf8');
 const loadCode=profileSource.slice(profileSource.indexOf('function kwReclassifyStoredItems('),profileSource.indexOf('kwSavedRaw=serverBoot?'));
 let freshCalls=0;const load=new Function('fresh','const GEAR_SLOTS=8,catalog=[["test",0]];'+loadCode+'return {load:kwLoadCurrentState,validate:kwValidateCurrentState,recover:kwRecoverLocalState}')(()=>{freshCalls++;return {new:true}});
@@ -92,7 +92,7 @@ saveContext.s.gold++;assert.equal(saveContext.save(),true);assert.equal(writes,1
 raw=JSON.stringify({...valid,gold:saveContext.s.gold+1});saveContext.s.gold++;assert.equal(saveContext.save(),true,'Identical already-persisted state is not a conflict');assert.equal(writes,1);
 raw='newer-tab-save';assert.equal(saveContext.save(),false);assert.equal(raw,'newer-tab-save');assert.equal(writes,1);
 saveContext.kwSaveWritable=false;assert.equal(saveContext.save(),false);assert.equal(writes,1);
-console.log('OK current saves only, corruption rejection, duplicate writes and stale-tab protection');
+console.log('OK current saves, profile-local corruption archive/recovery, duplicate writes and stale-tab protection');
 const direct=readFileSync(new URL('../src/engine/features/04-interface-updates.js',import.meta.url),'utf8');
 for(const text of [direct,browserUiSource,bridgeSource])for(const retired of ['__snapshot','__act(','kwFrame.contentWindow','localApi(','kwComparableMarkup','/api/game/poll'])assert(!text.includes(retired),'Retired rendering transport: '+retired);
 assert(direct.includes('function kwPresent()'));assert(bridgeSource.includes("script.src='./generated/engine-template.js'"));
