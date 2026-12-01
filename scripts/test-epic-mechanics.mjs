@@ -36,7 +36,7 @@ a=make('none');b=vip(10);for(let t=1;t<=3;t++)assert.equal(c.kwEpicGuard(a,b,100
 a=vip(2,600);b=make('none');c.kwEpicStart(a,b,1,emit);assert.equal(a.hp,750);a.hp=250;c.kwEpicStart(a,b,3,emit);assert.equal(a.hp,500);a.hp=200;c.kwEpicStart(a,b,5,emit);assert.equal(a.hp,200);
 a=make('none');b=vip(7,100);assert.equal(c.kwEpicGuard(a,b,150,1,emit),0);assert.equal(b.hp,300);assert.equal(c.kwEpicGuard(a,b,500,3,emit),500);c.kwEpicHit(b,a,100,false,4,emit);c.kwEpicHit(b,a,100,false,6,emit);assert.equal(a.hp,880);
 a=make('none');b=vip(12);for(let t=1;t<=3;t++)assert.equal(c.kwEpicGuard(a,b,100,t,emit),t===3?25:100);c.kwEpicHit(b,a,100,false,4,emit);assert.equal(a.hp,900);
-a=vip(6,300);b=make('none');c.kwEpicHit(a,b,100,false,1,emit);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(a.hp,420);assert.equal(b.hp,960);
+a=vip(6,300);b=make('none');c.kwEpicHit(a,b,100,false,1,emit);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(a.hp,420);assert.equal(b.hp,940);
 a=vip(8);b=make('none');c.kwEpicHit(a,b,100,true,1,emit);c.kwEpicHit(a,b,100,true,3,emit);assert.equal(b.hp,900);assert.equal(b.weaponFx.epicSilence.turns,2);
 a=vip(107);b=make('none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,860);
 a=vip(117);b=make('none');for(let t=1;t<=5;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,940);assert.equal(b.weaponFx.epicSilence.turns,2);assert.equal(b.weaponFx.epicCurse.turns,2);
@@ -84,3 +84,7 @@ for(const scenario of ['duration','early','cap']){
 console.log('OK withdrawn VIP recovery, full rounds, early guest defeat, cap and duplicate protection');
 
 assert(vipVisualCore.includes('kwVipEventFace'));assert(vipVisualCore.includes('kwVipEventCaption'));assert(vipVisualCore.includes('kwVipEventDuration'));assert(vipVisualCore.includes('KW_VIP_CARD_SUMMARY'));assert(shell.includes('grid-template-rows:minmax(0,1fr) 64px'));console.log('OK uniform VIP card face and fixed caption geometry');
+
+// Balance pass: early John Rage, low-HP Nightmare resonance, unchanged standard rage.
+a=vip(5,400);a.stats.wickRage=true;b=make('none');events=[];c.kwEpicHit(a,b,100,false,1,emit);assert.equal(b.hp,835);assert.equal(c.kwPveBossPhase({e:400,eh:1000,foe:a.stats}),2);assert.equal(c.kwPveBossPhase({e:401,eh:1000,foe:a.stats}),1);assert.equal(c.kwPveBossPhase({e:400,eh:1000,foe:{vipMechanic:4}}),1);
+a=vip(117,350);b=make('none');c.kwEpicHit(a,b,100,false,1,emit);assert.equal(b.hp,1000);c.kwEpicHit(a,b,100,false,3,emit);assert.equal(b.hp,940);assert.equal(b.weaponFx.epicSilence.turns,2);console.log('OK John early rage and Nightmare low-HP acceleration');
