@@ -72,7 +72,7 @@ try{
   return {missing,reviewed:Object.keys(KW_COMBAT_PORTRAIT_FACING).length,goat:kwCombatPortraitMirror('./assets/portraits/kw_poland_foe_04.webp.webp?v=1'),dembe:kwCombatPortraitMirror('./assets/portraits/kw_action26_enemy_04.webp.webp'),right:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_00.webp.webp?v=1'),left:kwCombatPortraitMirror('./assets/raw/images/kw_horror26_enemy_00.webp'),front:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_10.webp.webp'),unknown:kwCombatPortraitMirror('./assets/new.webp')};
  });
  assert.deepEqual(facingAudit.missing,[],'Every combat portrait must have a reviewed facing entry');
- assert.equal(facingAudit.reviewed,385);assert(facingAudit.right);assert(!facingAudit.goat&&!facingAudit.dembe&&!facingAudit.left&&!facingAudit.front&&!facingAudit.unknown);
+ assert.equal(facingAudit.reviewed,403);assert(facingAudit.right);assert(!facingAudit.goat&&!facingAudit.dembe&&!facingAudit.left&&!facingAudit.front&&!facingAudit.unknown);
  console.log('OK full combat portrait facing audit',facingAudit.reviewed);
 
 
