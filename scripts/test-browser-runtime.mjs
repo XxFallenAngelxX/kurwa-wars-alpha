@@ -154,10 +154,18 @@ try{
    return result;
   }finally{page=previous;render()}
  });
- assert.equal(fleetGeometry.length,5);assert.equal(fleetGeometry[0].count,5);
+ assert.equal(fleetGeometry.length,5);assert.equal(fleetGeometry[0].count,6);
  assert(fleetGeometry[0].art[2]>0&&fleetGeometry[0].art[3]>0,'Fleet artwork must remain visible');
  for(const geometry of fleetGeometry)assert.deepEqual(geometry,fleetGeometry[0],'Vehicle selection must preserve fleet card geometry');
  console.log('OK all five fleet cards share stable artwork and bonus layout');
+ const fleetRules=await page.evaluate(()=>{
+  const t=window.kwFleetTest,at=l=>({fleet:{levels:Array(5).fill(l)}}),base=Array.from({length:5},(_,i)=>t.rideStats(i,at(0))),max=Array.from({length:5},(_,i)=>t.rideStats(i,at(100)));
+  return {base:base.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),max:max.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),cost:t.rideEnergyCost(15,max[0]),free:t.rideEnergyRoll(15,max[0],()=>0),xp:t.rideXpReward(100,max[1],()=>0),snap:t.rideSnapshot(max[2]),rarity:max[3].rarityBoost,crystal:max[4].crystalExtra,legacy:t.rideStats(0,at(150)).energy};
+ });
+ assert.deepEqual(fleetRules.base,[[.05,.10,0,0,0,0],[.15,0,.25,0,0,0],[.10,0,0,.35,0,0],[.20,0,0,0,.15,0],[.40,0,0,0,0,.08]]);
+ assert(fleetRules.cost<15&&fleetRules.free===0&&fleetRules.xp>150&&fleetRules.snap.rideMaterialDouble>0&&fleetRules.rarity>0&&fleetRules.crystal>0);
+ assert.equal(fleetRules.legacy,fleetRules.max[0][1]);console.log('OK vehicle specializations, mastery and snapshotted reward rules');
+
 
 
  // Ensure the rarity effect is separate from the item and the frame remains fixed.

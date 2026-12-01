@@ -363,3 +363,8 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwCharacterDeltas{display:grid;gap:0;padding:2px 4px}
 #app .kwCharacterDelta{display:flex;justify-content:space-between;gap:6px;font-size:11px;line-height:1.2;padding:2px 0;border-bottom:1px solid var(--item-rule)}
 #app .kwCharacterDelta:last-child{border:0}
+
+/* Six stable, accessible bonus cells; explanations open without resizing the artwork. */
+#app .fleetBonuses .fleetBonusInfo{display:grid;align-content:center;gap:1px;min-width:0;width:100%;height:100%;padding:0;border:0;background:none;box-shadow:none;text-align:center}
+#app .fleetBonuses .fleetBonusInfo>small,#app .fleetBonuses .fleetBonusInfo>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .fleetCard>.fleetBonuses>div.fleetBonusEmpty b{color:var(--mut)}

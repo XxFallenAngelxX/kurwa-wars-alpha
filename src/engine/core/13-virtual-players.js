@@ -225,12 +225,12 @@ function kwSimFleet(p,now,manage=false){
  if(f.job&&f.job.end<=now){f.levels[f.job.i]++;f.job=null;kwSimCount(p,'fleetUpgrades')}
  if(manage){
   // A preference policy, not a level gate: all actual contracts are currency-only.
-  let order=p.style===4?[2,3,1,0]:p.style===2?[4,3,1,0]:[1,2,0];
+  let preferred=[1,3,4,0,2][p.style]??1,order=[preferred,...[0,1,2,3,4].filter(i=>i!==preferred)];
   if(q.vehicle<0||f.until[q.vehicle]<now+3600000){
    for(const i of order){let price=rules.price(i);if(q.gold<price.gold*2||q.premium<price.gems)continue;q.gold-=price.gold;kwSimCount(p,'cashSpent',price.gold);kwSimCount(p,'fleetCash',price.gold);q.premium-=price.gems;f.until[i]=Math.max(now,f.until[i])+rules.duration;q.vehicle=i;kwSimCount(p,'rentals');break}
    rules.init(q,now);
   }
-  if(q.vehicle>=0&&!f.job){let i=q.vehicle,r=rules.upgrade(i,q);if(q.gold>=r.gold*3&&q.premium>=r.gems&&kwSimConsume(p,r.req)){q.gold-=r.gold;kwSimCount(p,'cashSpent',r.gold);kwSimCount(p,'fleetCash',r.gold);q.premium-=r.gems;f.job={i,end:now+r.duration};}}
+  if(q.vehicle>=0&&!f.job&&f.levels[q.vehicle]<100){let i=q.vehicle,r=rules.upgrade(i,q);if(q.gold>=r.gold*3&&q.premium>=r.gems&&kwSimConsume(p,r.req)){q.gold-=r.gold;kwSimCount(p,'cashSpent',r.gold);kwSimCount(p,'fleetCash',r.gold);q.premium-=r.gems;f.job={i,end:now+r.duration};}}
  }
  return rules.stats(q.vehicle,q);
 }
@@ -381,9 +381,9 @@ function kwSimDrops(p,o,result){
   let l=o.fairy?Math.min(o.l,Math.floor(result.level/.85)-2):o.l+(o.d!==undefined?1:0),min=typeof bossLootMinimum==='function'?bossLootMinimum(o,q):0;
   let it=kwGenerateGear(Math.max(1,l),result.level,o,min,1);if(typeof lootSpecial47==='function')it=lootSpecial47(it,it.l,o,Math.random,result.level,1);kwSimGear(p,it);kwSimCount(p,'gearDrops')
  }
- if(roll((o.d!==undefined||o.tower?.35:.20)+roomBonus(4,q.rooms[4])+(o.rideGems||0))){let n=1+rand(3);q.premium+=n;kwSimCount(p,'crystals',n)}
- if(typeof materialPool==='function'&&roll(kwBattleMaterialChance(o))){
-  let pool=materialPool(o.l);if(pool.length){const m=pick(pool);if(kwMaterialDropAccepted(m.id)){let n=kwSimMat(p,m.id,o.d!==undefined?1+rand(3):o.cost===15?1+rand(2):1);kwSimCount(p,'materials',n)}}
+ if(roll((o.d!==undefined||o.tower?.35:.20)+roomBonus(4,q.rooms[4])+(o.rideGems||0))){let n=1+rand(3);if(o.rideCrystalDouble&&Math.random()<o.rideCrystalDouble)n*=2;if(o.rideCrystalExtra&&Math.random()<o.rideCrystalExtra)n++;q.premium+=n;kwSimCount(p,'crystals',n)}
+ if(typeof materialPool==='function'&&roll(kwBattleMaterialChance(o)+(o.rideMaterialChance||0))){
+  let pool=materialPool(o.l);if(pool.length){const m=pick(pool);if(kwMaterialDropAccepted(m.id)){let qty=o.d!==undefined?1+rand(3):o.cost===15?1+rand(2):1;if(o.rideMaterialDouble&&Math.random()<o.rideMaterialDouble)qty*=2;let n=kwSimMat(p,m.id,qty);kwSimCount(p,'materials',n)}}
  }
  if(q.level>=20&&typeof GEM_FAMILIES!=='undefined'&&roll(o.d!==undefined?.25:o.tower?.10:o.cost===15?.16:o.cost===10?.10:.06)){let k=gemId(pick(GEM_FAMILIES).id,gemDropTier(Math.min(o.l,result.level)));kwSimCount(p,'gemDrops',kwSimMat(p,k,1))}
 }
@@ -392,14 +392,14 @@ function kwSimNextKey(p){
  if(k>=0&&(++q.keyPity>=3||Math.random()<.30)){q.keys[k]=true;q.keyPity=0;kwSimCount(p,'keys')}
 }
 function kwSimOfferMission(p,ride){
- let q=p.state,options=[0,1,2].map(i=>kwMissionTerms(q.level,i,q.rooms)).filter(o=>q.energy>=o.cost);
+ let q=p.state,rules=typeof window!=='undefined'?window.kwSimFleetRules:null,options=[0,1,2].map(i=>kwMissionTerms(q.level,i,q.rooms)).filter(o=>q.energy>=(rules?.energyCost?rules.energyCost(o.cost,ride):o.cost));
  if(!options.length)return null;
  // Players trade reward efficiency against risk; no perfect pre-fight oracle.
  let a=kwSimModel(p),target=p.style===4?0:a.difficulty;
  let o=options.reduce((best,x)=>x.cost/5-1<=target?x:best,options[0]);
  // An occasional harder attempt after successes; repeated failures teach the NPC to back off.
  if(p.style!==4&&a.missionStreak>=3&&Math.random()<.12)o=options[Math.min(options.length-1,options.indexOf(o)+1)];
- o.tier=o.cost/5-1;o.type=rand(typeof KW_HORROR26_START==='number'&&q.level<15?KW_HORROR26_START:foeTypes.length);o.g=Math.round(o.g*(1+ride.gold));o.x=Math.round(o.x*(1+ride.xp));o.rideDrop=ride.drop;o.rideGems=ride.gems;
+ o.tier=o.cost/5-1;o.type=rand(typeof KW_HORROR26_START==='number'&&q.level<15?KW_HORROR26_START:foeTypes.length);o.g=Math.round(o.g*(1+ride.gold));o.x=rules?.xpReward?rules.xpReward(o.x,ride):Math.round(o.x*(1+ride.xp));Object.assign(o,rules?.snapshot?rules.snapshot(ride):{rideDrop:ride.drop,rideGems:ride.gems});o.energyCost=rules?.energyRoll?rules.energyRoll(o.cost,ride):o.cost;
  o.duration=Math.max(1000,Math.round((o.duration||10000)*(1-roomBonus(6,q.rooms[6]))*(kwSimStats(p).shrineTravel?.8:1)*(1-ride.speed)/1000)*1000);return o;
 }
 function kwSimSideOffer(p,now){
@@ -492,7 +492,7 @@ function kwSimSession(p,style,start,end,w,used,lastSlot=false){
   }
   if(a.travel){t=Math.min(end,Math.max(t+KW_SIM_ACTION_MS,a.travel.ready));continue}
   if(q.shift){if(q.shift.end<=t){q.gold+=q.shift.pay;kwSimCount(p,'cashEarned',q.shift.pay);kwSimCount(p,'shiftCash',q.shift.pay);q.shift=null;kwSimCount(p,'shifts')}else break}
-  let o=kwSimOfferMission(p,ride);if(!o||!kwSimSpend(p,o.cost,t))break;
+  let o=kwSimOfferMission(p,ride);if(!o||!kwSimSpend(p,o.energyCost??o.cost,t))break;
   a.travel={kind:'travel',o,ready:t+o.duration+KW_SIM_ACTION_MS};t+=KW_SIM_ACTION_MS;kwSimCount(p,'travelStarted');
  }
  a.engagedMs+=Math.max(0,Math.min(end,t)-start);if(!a.pending)kwSimBoard(p,Math.floor(start/KW_SIM_DAY));
