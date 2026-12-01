@@ -25,6 +25,7 @@ jobs:
       - run: npm run build
       - run: node scripts/test-production-audio.mjs
       - run: node scripts/test-activities.mjs
+      - run: node scripts/test-gm-sandbox.mjs
       - run: node scripts/test-virtual-players.mjs
       - run: node scripts/test-combat-stats.mjs
       - run: node scripts/test-gear-progression.mjs

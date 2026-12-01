@@ -61,7 +61,7 @@ function expeditionRoutesView(x){
  const L=hubLabel;
  return `<small>${L('LP bleiben erhalten, Rasten heilt.','HP carries over; resting heals.','Здоровье сохраняется, отдых лечит.')}</small>
  <div class="expRouteList grow">${KW_EXP_ROUTES.map((route,i)=>{
-   const locked=s.level<route.level,tired=s.energy<route.cost;
+   const locked=s.level<route.level,tired=!kwCanSpendEnergy(route.cost);
    const action=locked?L('Ab Level ','Unlocks at level ','Откроется на уровне ')+route.level:tired?L('Zu wenig Ausdauer','Not enough stamina','Мало выносливости'):L('Expedition starten','Start expedition','Начать экспедицию')+' · ⚡ '+route.cost;
    return `<article class="panel expRouteCard"><img src="${kwActivityArt(route.art)}" alt="">
     <div class="expRouteDetails"><h3>${L(...route.name)}</h3>

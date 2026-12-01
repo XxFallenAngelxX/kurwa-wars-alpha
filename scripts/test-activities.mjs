@@ -12,6 +12,7 @@ let rng=.99; Math.random=()=>rng;let forceEncounter=false,started=0;const foeTyp
 function setInterval(){}
 function save(){} function render(){} function hubLabel(de){return de}
 function rand(n){return Math.floor(rng*n)} function fmt(n){return String(n)} function logEscape(t){return t} const parent={location:{href:'https://example.test/game/index.html'}};
+function kwCanSpendEnergy(n){return s.energy>=n}
 function spendEnergy(n){if(s.energy<n)return false;s.energy-=n;return true}
 const MATERIAL_GATES={scrap:1,bolts:1,rubber:1,tape:1,oil:8,wire:8,electronics:8,precision:25};
 function materialPool(level){return Object.keys(MATERIAL_GATES).filter(k=>MATERIAL_GATES[k]<=level).map(id=>({id}))}
