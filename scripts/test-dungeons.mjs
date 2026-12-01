@@ -139,7 +139,7 @@ const extraModes=new Function('foeTypes','KW47_FOE_START','KW_ACTION26_START','s
 
 assert.equal(world.KW_HORROR26_FOES.length,30);assert.equal(world.KW_HORROR26_START,world.KW_ANIMAL26_START+world.KW_ANIMAL26_FOES.length);for(const [i,r] of world.KW_HORROR26_FOES.entries()){assert.equal(r.length,8);assert.equal(world.foes[world.KW_HORROR26_START+i][1],r[6]);assert.equal(world.dungeonBossFlavor(world.KW_HORROR26_START+i,'en'),r[4])}console.log('OK 30 appended horror enemy IDs and dedicated portraits');
 
-const isaac=extraModes.kwVipEncounter(118,{level:50});assert.equal(isaac.type,318);assert.match(isaac.enemy,/Isaac Clarke/);assert.equal(extraModes.kwVipEncounter(128,{level:50}).type,328);assert.equal(extraModes.kwVipEncounter(3,restored).floor,2);
+const isaac=extraModes.kwVipEncounter(118,{level:50});assert.equal(isaac.type,318);assert.match(isaac.enemy,/Isaac Klempke/);assert.equal(extraModes.kwVipEncounter(128,{level:50}).type,328);assert.equal(extraModes.kwVipEncounter(3,restored).floor,2);
 
 const vipChat=read('src/engine/features/02-chat-dialogue.js');const vipData=new Function(vipChat.slice(vipChat.indexOf('const KW_UNDERWORLD_SPEECH='),vipChat.indexOf('function kwUnderworldSpeech('))+'return {kwVipDraw,KW_UNDERWORLD_SPEECH,KW_VIP_SPEECH}')();for(const rows of [...vipData.KW_UNDERWORLD_SPEECH,...Object.values(vipData.KW_VIP_SPEECH)])for(const pool of rows)assert(pool.length>=3&&pool.every(line=>line.length===3));const pool=['a','b','c','d'];let prev=null;for(let round=0;round<5;round++){const picked=Array.from({length:4},()=>vipData.kwVipDraw('test',pool,()=>.3));assert.equal(new Set(picked).size,4);assert.notEqual(picked[0],prev);prev=picked.at(-1)}
 
