@@ -146,6 +146,7 @@ function chat46Dock(){
  el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off"></div></div>';
  $('app').append(el);chat46Stamp='';return el;
 }
+function chat46LegacyName(t){return String(t??'').replace(/\bDembe\b/g,'Demba').replaceAll('Дембе','Демба')}
 function chat46Draw(){
  let el=chat46Dock(),panel=$('kwChatPanel'),toggle=$('kwChatToggle'),hidden=!!onboard52||page==='Profile'||!$('modal').hidden;
  el.hidden=hidden||!chat46Expanded;el.classList.toggle('isOpen',chat46Expanded);panel.setAttribute('aria-hidden',String(!chat46Expanded||hidden));panel.inert=!chat46Expanded||hidden;if(!toggle)return;toggle.disabled=hidden;
@@ -164,7 +165,7 @@ function chat46Draw(){
  const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||history.scrollHeight-history.clientHeight-oldTop<=24;
  history.dataset.chatFilter=chat46FilterKey;
  history.innerHTML=chat46Filtered(a,chat46FilterKey).map(r=>{
-  const kind=['combat','loot','system','dialogue','private'].includes(r.kind)?r.kind:'system',legacyName=t=>String(t||'').replace(/\bDembe\b/g,'Demba').replaceAll('Дембе','Демба'),who=r.scope==='combat'?legacyName(r.who):r.who||'',line=kind==='combat'?legacyName(chat46Compact(r.t)):r.scope==='combat'?legacyName(r.t):r.t;
+  const kind=['combat','loot','system','dialogue','private'].includes(r.kind)?r.kind:'system',who=(kind==='combat'||r.scope==='combat')?chat46LegacyName(r.who):r.who||'',line=kind==='combat'?chat46LegacyName(chat46Compact(r.t)):r.scope==='combat'?chat46LegacyName(r.t):r.t;
   const important=kind==='combat'&&!chat46Routine(r);
   return '<div class="kwChatLine '+kind+(important?' important':'')+'"><time>'+new Date(r.at).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})+'</time><div class="kwChatContent">'+(who?'<b>'+logEscape(who)+':</b> ':'')+'<span>'+logEscape(line)+'</span></div></div>';
  }).join('')||'<p class="muted">'+hubLabel('Noch keine Nachrichten.','No messages yet.','Сообщений пока нет.')+'</p>';

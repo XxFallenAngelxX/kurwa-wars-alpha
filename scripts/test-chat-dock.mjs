@@ -61,3 +61,10 @@ quietVip.turn=12;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.lengt
 quietVip.turn=35;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,2);
 quietVip.turn=36;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,3);
 console.log('OK reduced VIP cadence and actual paired speech scheduling');
+
+const legacyNameFn=new Function(part(chat,'function chat46LegacyName(','function chat46Draw(')+'return chat46LegacyName')();
+assert.equal(legacyNameFn('Dembe: Ich bin hier.'),'Demba: Ich bin hier.');
+assert.equal(legacyNameFn('Дембе · Защита'),'Демба · Защита');
+assert.equal(legacyNameFn('Demba bleibt.'),'Demba bleibt.');
+assert.match(chat,/who=\(kind==='combat'\|\|r.scope==='combat'\)\?chat46LegacyName\(r.who\)/);
+console.log('OK legacy combat display name migration');

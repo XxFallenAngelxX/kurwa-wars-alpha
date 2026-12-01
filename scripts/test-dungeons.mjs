@@ -183,4 +183,4 @@ const routeSource=vipChat.slice(vipChat.indexOf('const KW_UNDERWORLD_SPEECH='),v
 let routeRecord={attempts:1,wins:0};const route=new Function('hubLabel','kwVipRecord',routeSource+'return {kwUnderworldSpeech,kwVipBrain,KW_VIP_EXCHANGE_BANK,kwVipDuet}')((...a)=>a[0],()=>routeRecord);
 const firstVisit={o:{vip:true,vipId:3},turn:0};assert.equal(route.kwUnderworldSpeech(firstVisit,0),route.KW_VIP_EXCHANGE_BANK[3].intro[0][0]);
 const rematches=new Set();for(let attempt=2;attempt<=5;attempt++){routeRecord={attempts:attempt,wins:0,lastOutcome:'loss'};const next={o:{vip:true,vipId:3},turn:0};const line=route.kwUnderworldSpeech(next,0);rematches.add(line);if(attempt===2)assert.match(route.kwVipBrain(next).pendingPrompt,/Blacklister/);next.turn=4;const phaseLine=route.kwUnderworldSpeech(next,1);assert(route.KW_VIP_EXCHANGE_BANK[3].armor.some(r=>r[0]===phaseLine));}
-assert.equal(rematches.size,4);assert(!/\\bDembe\\b/.test(vipChat));console.log('OK actual VIP encounter routing and Demba display name');
+assert.equal(rematches.size,4);assert(!/\bDembe\b|Дембе/.test(routeSource));console.log('OK actual VIP encounter routing and Demba display name');
