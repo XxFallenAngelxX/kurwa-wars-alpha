@@ -22,11 +22,13 @@ export function template(){
  for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new Script(m[1],{filename:'engine script at '+m.index});
  return html;
 }
+export function portraitIndex(){return JSON.parse(read('assets/portrait-index.json'));}
 // Compile the existing engine into one classic script. No second document or runtime HTML transport.
 export function generated(){
+ const portraits=portraitIndex();
  const resolveAssets=text=>text.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>{
-  const portrait='assets/portraits/'+key+'.webp',raw='assets/raw/images/'+key;
-  const path=existsSync(resolve(root,portrait))?portrait:raw;
+  const portrait=portraits[key]||'assets/portraits/'+key,raw='assets/raw/images/'+key;
+  const path=Object.hasOwn(portraits,key)||existsSync(resolve(root,portrait))?portrait:raw;
   const bytes=readFileSync(resolve(root,path)),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
   return './'+path+'?v='+hash.slice(0,16);
  });

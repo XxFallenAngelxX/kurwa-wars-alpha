@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {resolve} from 'node:path';
-import {root,read} from './engine-build.mjs';
+import {root,read,portraitIndex} from './engine-build.mjs';
 
 // Git blob hashes are content identifiers, not runtime encodings.
 const blobHash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
@@ -21,9 +21,14 @@ export function assetRegistry(){
   entries.set(key,[path,hashFile(path)]);
  }
  for(const path of walk('assets/raw/images').filter(x=>image.test(x)))add(path.split('/').pop(),path);
+ const mapped=portraitIndex(),byPath=new Map();
+ for(const [key,path] of Object.entries(mapped)){
+  if(!/^assets\/portraits\/[a-z0-9-]+\.webp$/.test(path)||byPath.has(path))throw Error('Invalid or duplicate portrait index path '+path);
+  byPath.set(path,key);add(key,path);
+ }
  for(const path of walk('assets/portraits').filter(x=>image.test(x))){
-  if(!path.endsWith('.webp'))throw Error('Invalid portrait '+path);
-  add(path.split('/').pop().slice(0,-5),path);
+  if(!/^assets\/portraits\/[a-z0-9-]+\.webp$/.test(path))throw Error('Invalid portrait '+path);
+  if(!byPath.has(path))add(path.split('/').pop(),path);
  }
  return Object.fromEntries([...entries].sort(([a],[b])=>a<b?-1:a>b?1:0));
 }

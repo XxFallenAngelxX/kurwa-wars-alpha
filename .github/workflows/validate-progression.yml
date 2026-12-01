@@ -50,7 +50,7 @@ jobs:
           node scripts/test-browser-runtime.mjs
       - name: Commit generated build on current branch
         run: |
-          git add generated/engine-template.js generated/sw-version.js assets/registry.js assets/vip/signature-icons.webp
+          git add generated/engine-template.js generated/sw-version.js assets/registry.js assets/vip/icons/signature-icons.webp
           if [ "$GITHUB_REF_NAME" = 'fix/kurvflict-branding' ]; then
             git add assets/branding/kurvflict-loading.webp assets/raw/images/7f9218e42db9bb1204b1.webp assets/icons/icon-192.png assets/icons/icon-512.png
           fi

@@ -18,6 +18,7 @@ for i, key in enumerate(KEYS):
         top = max(0,min(h-side,round(center_y-side/2)))
         icon = img.crop((left,top,left+side,top+side)).resize((TILE,TILE),Image.Resampling.LANCZOS)
         atlas.paste(icon,((i%6)*TILE,(i//6)*TILE))
-out = ROOT / "signature-icons.webp"
+out = ROOT / "icons" / "signature-icons.webp"
+out.parent.mkdir(parents=True, exist_ok=True)
 atlas.save(out, "WEBP", quality=87, method=6)
 print(f"VIP icon atlas: {len(KEYS)} icons, {atlas.size}, {out.stat().st_size} bytes")
