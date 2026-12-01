@@ -1,7 +1,7 @@
 {
   "name": "kurvflict",
   "private": true,
-  "version": "0.62.2",
+  "version": "0.62.3",
   "description": "Modular browser game sources; no external dependencies",
   "scripts": {
     "build": "node scripts/build.mjs",

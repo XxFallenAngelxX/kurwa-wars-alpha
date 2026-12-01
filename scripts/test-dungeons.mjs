@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('src/engine/core/02-content-items.js'),enemy=read('src/engine/core/05-materials-enemies.js'),combat=read('src/engine/core/06-combat-world-ui.js');
-const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,DUNGEON_STORY_COUNTS,DUNGEON_ELITE_ROSTERS,dungeonEliteRank,storyDungeonEncounter,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonKeyRequiredBosses,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,KW_HORROR26_START,KW_HORROR26_FOES,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
+const world=new Function(source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+'return {zones,DUNGEON_ORIGINAL_BOSSES,DUNGEON_EXTENSION_ROSTERS,DUNGEON_ORIGINAL_LEVELS,DUNGEON_PREVIOUS_COUNTS,DUNGEON_STORY_COUNTS,DUNGEON_ELITE_ROSTERS,dungeonEliteRank,storyDungeonEncounter,storyBossLevel,dungeonUnlocked,dungeonKeyEligible,dungeonKeyRequiredBosses,dungeonBossFlavor,KW_ANIMAL26_START,KW_ANIMAL26_FOES,KW_HORROR26_START,KW_HORROR26_FOES,KW_SCHROT_START,KW_SCHROT_FOES,kwSchrotFoe,kwSchrotFaction,foes:foeTypes.map((f,i)=>[f[0],enemyArt(i)])}')();
 const {zones,DUNGEON_ORIGINAL_BOSSES:old,DUNGEON_EXTENSION_ROSTERS:extra,DUNGEON_ORIGINAL_LEVELS:levels,DUNGEON_PREVIOUS_COUNTS:previous,storyBossLevel:level,dungeonUnlocked:unlocked,dungeonKeyEligible:eligible,foes}=world;
 assert.equal(zones.length,14);
 for(let i=0;i<zones.length;i++){const z=zones[i];assert.ok(z[2].length===previous[i]+15);assert.deepEqual(z[2].slice(0,old[i].length),old[i]);assert.equal(new Set(z[2].map(b=>b[1])).size,z[2].length);
@@ -153,3 +153,15 @@ assert.match(combat,/!vip&&!g.left&&g.turn<b.turn-1/);assert.match(combat,/class
 const gmVipState={level:50,vipLounge:{3:{wins:4,ready:600000,attempts:9,losses:5,lastOutcome:'loss'},5:{wins:2,ready:600000}}};let gmVipFactor=0;
 const gmVip=new Function('foeTypes','KW47_FOE_START','KW_ACTION26_START','setInterval','KW_HORROR26_START','hubLabel','s','gmTimeFactor',combat.slice(combat.indexOf('const FAIRY_TITLE='),combat.indexOf('// Shared encounter preview:'))+'return {kwVipEncounter,kwVipBegin,kwVipFinish,kwVipLeft,kwVipDuration,kwVipResetTimers}')(Array.from({length:400},(_,i)=>['foe '+i]),200,0,()=>{},300,(...v)=>v[0],gmVipState,k=>k==='vip'?gmVipFactor:1);
 gmVip.kwVipResetTimers(gmVipState);assert.equal(gmVip.kwVipLeft(3,gmVipState,1000),0);assert.equal(gmVip.kwVipLeft(5,gmVipState,1000),0);assert.equal(gmVipState.vipLounge[3].wins,4);assert.equal(gmVipState.vipLounge[3].attempts,9);assert.equal(gmVipState.vipLounge[3].losses,5);const gmBoss=gmVip.kwVipEncounter(3,gmVipState);assert(gmVip.kwVipBegin(gmBoss,gmVipState,1000));gmVip.kwVipFinish(gmBoss,false,gmVipState,2000);assert.equal(gmVip.kwVipLeft(3,gmVipState,2000),0);gmVipFactor=.1;assert(gmVip.kwVipBegin(gmBoss,gmVipState,3000));gmVip.kwVipFinish(gmBoss,false,gmVipState,4000);assert.equal(gmVip.kwVipLeft(3,gmVipState,4000),60000);assert.equal(gmVip.kwVipDuration({level:50}),600000);gmVipFactor=1;assert.equal(gmVip.kwVipDuration(gmVipState),600000);assert.match(read('src/engine/core/03-profiles-saves-gm.js'),/GM_TIME_KEYS=\[[^\]]*'vip'/);assert.match(read('src/engine/core/12-milestones-profiles.js'),/if\(k==='vip'\)kwVipResetTimers\(s\)/);console.log('OK GM VIP cooldown factor and cooldown-only reset');
+
+// Schrotformers are ordinary appended foes; legacy IDs and story rosters remain stable.
+assert.equal(world.KW_SCHROT_START,world.KW_HORROR26_START+world.KW_HORROR26_FOES.length);
+assert.equal(world.KW_SCHROT_FOES.length,18);
+const schrotIds=world.foes.map((_,i)=>i).filter(i=>world.kwSchrotFaction(i));
+assert.equal(schrotIds.length,20);
+assert.equal(schrotIds.filter(i=>world.kwSchrotFaction(i)==='schrottbot').length,10);
+assert.equal(schrotIds.filter(i=>world.kwSchrotFaction(i)==='defekticon').length,10);
+for(const [i,r] of world.KW_SCHROT_FOES.entries()){const id=world.KW_SCHROT_START+i;assert.equal(world.foes[id][0],r[0]);assert.equal(world.foes[id][1],r[6]);assert.equal(r.length,11);for(const [l,lang] of ['de','en','ru'].entries())assert.equal(world.dungeonBossFlavor(id,lang),r[3+l]);}
+assert.ok(world.kwSchrotFoe(world.foes.findIndex(r=>r[0]==='Optimus Schrott'))[3].includes('Megaschrott'));
+assert.equal(new Set(schrotIds.map(i=>world.foes[i][1])).size,20);
+console.log('OK: 20 Schrotformers, 18 new portraits, stable IDs and localized lore');
