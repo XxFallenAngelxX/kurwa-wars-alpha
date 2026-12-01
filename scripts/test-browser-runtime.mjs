@@ -67,12 +67,12 @@ try{
  });assert.deepEqual(cardAudit.a,cardAudit.b);assert.equal(cardAudit.a[2],64);console.log('OK fixed VIP card artwork and title sizing');
 
  const facingAudit=await page.evaluate(()=>{
-  const assets=[...new Set([...enemyImages,...Object.values(bossIdentityArt),...PROFILE_AVATARS,portrait])];
+  const assets=[...new Set([...enemyImages,...Object.values(bossIdentityArt),...PROFILE_AVATARS,portrait,battlePortrait({vip:true,vipId:200})])];
   const missing=assets.filter(src=>!Object.hasOwn(KW_COMBAT_PORTRAIT_FACING,kwCombatPortraitKey(src)));
-  return {missing,reviewed:Object.keys(KW_COMBAT_PORTRAIT_FACING).length,goat:kwCombatPortraitMirror('./assets/portraits/kw_poland_foe_04.webp.webp?v=1'),dembe:kwCombatPortraitMirror('./assets/portraits/kw_action26_enemy_04.webp.webp'),right:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_00.webp.webp?v=1'),left:kwCombatPortraitMirror('./assets/raw/images/kw_horror26_enemy_00.webp'),front:kwCombatPortraitMirror('./assets/portraits/kw_animal26_enemy_10.webp.webp'),unknown:kwCombatPortraitMirror('./assets/new.webp')};
+  return {missing,reviewed:Object.keys(KW_COMBAT_PORTRAIT_FACING).length,goat:kwCombatPortraitMirror('./assets/portraits/kozio-ek-mit-uhrwerk.webp?v=1'),dembe:kwCombatPortraitMirror('./assets/portraits/demba-zuno.webp'),right:kwCombatPortraitMirror('./assets/portraits/ratten-ruediger-meister-der-nebenkosten.webp?v=1'),left:kwCombatPortraitMirror('./assets/raw/images/kw_horror26_enemy_00.webp'),front:kwCombatPortraitMirror('./assets/portraits/eule-espresso-dritte-nachtschicht.webp'),unknown:kwCombatPortraitMirror('./assets/new.webp')};
  });
  assert.deepEqual(facingAudit.missing,[],'Every combat portrait must have a reviewed facing entry');
- assert.equal(facingAudit.reviewed,403);assert(facingAudit.right);assert(!facingAudit.goat&&!facingAudit.dembe&&!facingAudit.left&&!facingAudit.front&&!facingAudit.unknown);
+ assert(facingAudit.reviewed>=404,'Portrait review must include the complete existing roster and Momo');assert(facingAudit.right);assert(!facingAudit.goat&&!facingAudit.dembe&&!facingAudit.left&&!facingAudit.front&&!facingAudit.unknown);
  console.log('OK full combat portrait facing audit',facingAudit.reviewed);
 
 

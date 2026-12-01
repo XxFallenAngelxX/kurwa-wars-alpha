@@ -46,10 +46,10 @@ async function request(path,range,cache){let result;const req=new Request(new UR
  return await result;
 }
 const before=network;
-for(const path of ['', 'index.html?_reload=1','gm.html','generated/engine-template.js?v=old','src/host/asset-loader.js?v=old','world-layout.js','manifest.webmanifest','assets/ui/unknown-enemy.webp','assets/vip/signature-icons.webp?v=old']){
- const response=await request(path,undefined,'reload');assert.equal(response.status,200,path);
+for(const path of ['', 'index.html?_reload=1','gm.html','generated/engine-template.js?v=old','src/host/asset-loader.js?v=old','world-layout.js','manifest.webmanifest','assets/ui/unknown-enemy.webp','assets/vip/icons/signature-icons.webp?v=old']){
+ const response=await request(path,undefined,'reload');assert(response,`Offline route not handled: ${path}`);assert.equal(response.status,200,path);
 }
-for(const [path] of manifest){const response=await request(path+'?v=runtime');assert.equal(response.status,200,path)}
+for(const [path] of manifest){const response=await request(path+'?v=runtime');assert(response,`Manifest route not handled: ${path}`);assert.equal(response.status,200,path)}
 assert.equal(await request('api/not-a-game-page'),undefined,'Unknown requests must not receive the game HTML');
 const track=bank.music[0];
 const full=await request(track);assert.equal(full.status,200);const bytes=new Uint8Array(await full.arrayBuffer());
