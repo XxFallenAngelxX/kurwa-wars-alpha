@@ -38,3 +38,16 @@ assert.deepEqual(speech.kwFightSpeechLine(redFight,'enemy',4000),{text:greeting,
 redFight.redCompanionSpeech={red:'Dembe, du hast genug getan.',text:'Ich bleibe, Raymond.',switchAt:9000,until:12000};
 assert.equal(speech.kwFightSpeechLine(redFight,'enemy',8000).speaker,'red');assert.equal(speech.kwFightSpeechLine(redFight,'enemy',9000).speaker,'dembe');assert.equal(speech.kwFightSpeechLine(redFight,'enemy',12000),null);
 assert.match(chat,/el.dataset.speaker=d.speaker/);assert.match(chat,/f.querySelector\('\.fightSpeechSlot'\)/);assert(!/\.arena \.fightSpeech\s*\{[^}]*max-height:50px/.test(fightLayout));console.log('OK full greeting reading time and dedicated speech slot');
+
+// Context selection is event-driven and uses stable foe IDs, not names or translated combat logs.
+const reactionSource=chat.slice(chat.indexOf('// Contextual dialogue:'),chat.indexOf('const chat46OldBoss='));
+const spoken=[];const reaction=new Function('hubLabel','world45PlayerSpeech','battleLog','bossText','chat46Pick',reactionSource+'return {kwReactionBegin,kwReactionMark,kwReactionFlush,kwReactionLine,kwReactionPhase,KW_COMBAT_REACTION_POOLS,KW_COMBAT_REACTION_PROFILES}')((...x)=>x[0],(b,t)=>spoken.push(['player',t]),(b,t)=>spoken.push(['enemy',t]),()=> 'VIP phase',()=> 'fallback');
+const rb={o:{type:161,enemy:'Renamed boss'},running:true,h:100,e:100,turn:3};
+reaction.kwReactionBegin(rb);assert.equal(reaction.kwReactionFlush(rb),false);reaction.kwReactionMark(rb,'enemy','hurtCrit');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/Verkehrssicherung/);
+rb.turn=4;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),false);rb.turn=6;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/Reparaturarbeiten/);
+rb.turn=7;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','heal');assert.match(reaction.kwReactionPhase(rb,1),/doppelte Absperrung/);assert.equal(reaction.kwReactionFlush(rb),false);
+rb.turn=10;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','dodge');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/falsche Spur/);
+rb.turn=14;rb.h=0;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','hurtCrit');assert.equal(reaction.kwReactionFlush(rb),false);
+const vip={o:{vip:true,type:161},running:true,h:100,e:100,turn:9};reaction.kwReactionMark(vip,'enemy','crit');assert.equal(reaction.kwReactionFlush(vip),false);assert.equal(reaction.kwReactionPhase(vip,2),'VIP phase');
+for(const row of [...Object.values(reaction.KW_COMBAT_REACTION_POOLS).flat(),...Object.values(reaction.KW_COMBAT_REACTION_PROFILES).flatMap(Object.values)])assert(row.length===3&&row.every(x=>typeof x==='string'&&x.trim()));
+console.log('OK contextual reactions: event, actor, cooldown, phase priority, stable ID and VIP isolation');

@@ -568,7 +568,7 @@ function kwSimRank(){
 function kwSimArenaTick(b){
  kwSimCancelCatchUp(); // Never publish an older NPC snapshot over a live arena result.
  b.duel??=kwSimDuel(b.p,b.playerLevel,b.foe,b.o.l,Math.random()<.5?0:1);
- const ev=kwSimTurn(b.duel),[a,r]=b.duel.fighters;
+ const ev=kwSimTurn(b.duel),[a,r]=b.duel.fighters;if(typeof kwReactionBegin==='function')kwReactionBegin(b);
  b.turn=b.duel.turn;b.h=a.hp;b.e=r.hp;b.healPop=0;b.foeHealPop=0;
  b.effects={fury:a.fury,bleed:r.bleed,weaken:r.weaken,wound:0};
  b.hit=ev?battleAttackFeedback(b,ev.i===0,ev.damage,ev.crit,ev.dodge):null;
@@ -576,9 +576,10 @@ function kwSimArenaTick(b){
  if(ev)for(const [id,n] of ev.weaponEvents||[]){if(id==='holy'&&n>0)kwBattleCue(b,'heal',ev.i===0,b.hit?.travel??0,'holy',n);else if(id==='shrineDouble'&&n)kwBattleCue(b,'double',ev.i===0,(b.hit?.travel??0)+55,'toilet',n);else if(id==='shrineStrike'&&n)kwBattleCue(b,'flush',ev.i===0,(b.hit?.travel??0)+60,'toilet',n);else if(id==='shrineWard')kwBattleCue(b,'ward',ev.i!==0,0,'toilet');else if(id==='shrineSurvival')kwBattleCue(b,'revive',ev.i!==0,80,'toilet',1);else if(['lightning','fire','poison','frost','shadow','arcane'].includes(id))kwBattleCue(b,'proc',id==='arcane'?ev.i===0:ev.i!==0,(b.hit?.travel??0)+35,id,id==='lightning'?n:0);}
  if(ev){const actor=ev.i===0?profileName():b.o.enemy;
  battleLog(b,actor+' · '+(ev.controlled?hubLabel('Aktion verhindert','Action prevented','Действие пропущено'):ev.dodge?hubLabel('Ausgewichen','Dodged','Уклонение'):num(ev.damage)+' '+hubLabel('Schaden','damage','урон')+(ev.crit?' · CRIT':'')),ev.i===0?'outgoing':'incoming');for(const [id,n] of ev.weaponEvents||[])battleLog(b,kwWeaponEffectsLabel(id)+' · '+(id==='holy'?'+'+num(n)+' LP':n?num(n)+' '+hubLabel('Schaden','damage','урона'):hubLabel('Effekt aktiv','Effect active','Эффект активен')),id==='holy'?'healing':id==='arcane'||id==='shrineWard'?'buff':'debuff');}
+ if(ev&&typeof kwReactionMark==='function'){const actor=ev.i===0?'player':'enemy',other=ev.i===0?'enemy':'player';if(ev.controlled)kwReactionMark(b,actor,'controlled');else if(ev.dodge){kwReactionMark(b,other,'dodge');kwReactionMark(b,actor,'miss')}else if(ev.crit&&ev.damage>0){kwReactionMark(b,other,'hurtCrit');kwReactionMark(b,actor,'crit')}for(const [kind,side,n] of ev.visualEvents||[]){const who=side===0?'player':'enemy';if(kind==='reviveEpic')kwReactionMark(b,who,'revive');if(kind==='dot:bleed'&&n>0)kwReactionMark(b,who,'bleed');if(['heal','regen','recoup','leech'].includes(kind)&&n>=(side===0?b.p.hp:b.eh)*.08)kwReactionMark(b,who,'heal')}if(b.duel.winner===null)kwReactionFlush(b)}
  if(b.duel.winner!==null){
   clearInterval(timer);timer=null;b.running=false;b.win=b.duel.winner===0;b.warningUntil=0;b.dialogue45={};
-  if(b.win)b.e=0;else b.h=0;
+  if(b.win)b.e=0;else b.h=0;if(typeof kwReactionPlayer==='function')world45PlayerSpeech(b,kwReactionPlayer(b,b.win?'win':'lose',b.win));
   // Record rival result once, against its saved identity, only in this pool.
   let w=kwSimRead(),p=w?.players.find(p=>p.id===b.o.rival.id);if(p){kwSimArenaResult(p,!b.win,w.clock,false);kwSimWrite(w);}
   battleLog(b,b.win?hubLabel('Gegner besiegt!','Enemy defeated!','Противник побеждён!'):hubLabel('Du wurdest besiegt.','You were defeated.','Ты проиграл.'),b.win?'outgoing':'incoming');
