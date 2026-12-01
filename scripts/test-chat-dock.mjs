@@ -41,13 +41,23 @@ assert.match(chat,/el.dataset.speaker=d.speaker/);assert.match(chat,/f.querySele
 
 // Context selection is event-driven and uses stable foe IDs, not names or translated combat logs.
 const reactionSource=chat.slice(chat.indexOf('// Contextual dialogue:'),chat.indexOf('const chat46OldBoss='));
-const spoken=[];const reaction=new Function('hubLabel','world45PlayerSpeech','battleLog','bossText','chat46Pick',reactionSource+'return {kwReactionBegin,kwReactionMark,kwReactionFlush,kwReactionLine,kwReactionPhase,KW_COMBAT_REACTION_POOLS,KW_COMBAT_REACTION_PROFILES}')((...x)=>x[0],(b,t)=>spoken.push(['player',t]),(b,t)=>spoken.push(['enemy',t]),()=> 'VIP phase',()=> 'fallback');
-const rb={o:{type:161,enemy:'Renamed boss'},running:true,h:100,e:100,turn:3};
+const spoken=[];const reaction=new Function('hubLabel','world45PlayerSpeech','battleLog','bossText','chat46Pick','kwVipSpeakPrompt',reactionSource+'return {kwReactionBegin,kwReactionMark,kwReactionFlush,kwReactionLine,kwReactionPhase,KW_COMBAT_REACTION_POOLS,KW_COMBAT_REACTION_PROFILES}')((...x)=>x[0],(b,t)=>spoken.push(['player',t]),(b,t)=>spoken.push(['enemy',t]),()=> 'VIP phase',()=> 'fallback',()=>{});
+const rb={o:{type:161,enemy:'Renamed boss'},running:true,h:100,e:100,turn:6};
 reaction.kwReactionBegin(rb);assert.equal(reaction.kwReactionFlush(rb),false);reaction.kwReactionMark(rb,'enemy','hurtCrit');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/Verkehrssicherung/);
-rb.turn=4;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),false);rb.turn=6;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/Reparaturarbeiten/);
-rb.turn=7;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','heal');assert.match(reaction.kwReactionPhase(rb,1),/doppelte Absperrung/);assert.equal(reaction.kwReactionFlush(rb),false);
-rb.turn=10;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','dodge');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/falsche Spur/);
-rb.turn=14;rb.h=0;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','hurtCrit');assert.equal(reaction.kwReactionFlush(rb),false);
+rb.turn=7;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),false);rb.turn=12;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','curse');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/Reparaturarbeiten/);
+rb.turn=13;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','heal');assert.match(reaction.kwReactionPhase(rb,1),/doppelte Absperrung/);assert.equal(reaction.kwReactionFlush(rb),false);
+rb.turn=19;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'enemy','dodge');assert.equal(reaction.kwReactionFlush(rb),true);assert.match(spoken.at(-1)[1],/falsche Spur/);
+rb.turn=25;rb.h=0;reaction.kwReactionBegin(rb);reaction.kwReactionMark(rb,'player','hurtCrit');assert.equal(reaction.kwReactionFlush(rb),false);
 const vip={o:{vip:true,type:161},running:true,h:100,e:100,turn:9};reaction.kwReactionMark(vip,'enemy','crit');assert.equal(reaction.kwReactionFlush(vip),false);assert.equal(reaction.kwReactionPhase(vip,2),'VIP phase');
 for(const row of [...Object.values(reaction.KW_COMBAT_REACTION_POOLS).flat(),...Object.values(reaction.KW_COMBAT_REACTION_PROFILES).flatMap(Object.values)])assert(row.length===3&&row.every(x=>typeof x==='string'&&x.trim()));
 console.log('OK contextual reactions: event, actor, cooldown, phase priority, stable ID and VIP isolation');
+
+// Exercise actual VIP speech scheduling, not merely the isolated ordinary reaction adapter.
+const vipSpeechSource=chat.slice(chat.indexOf('const KW_UNDERWORLD_SPEECH='),chat.indexOf('const chat46OldBoss='));
+const vipWords=[];const vipTiming=new Function('hubLabel','kwVipRecord','skippingBattle','kwFightSpeechLine','world45PlayerSpeech','battleLog',vipSpeechSource+'return {kwVipMaybeSpeak,kwVipBrain,kwVipEvent}')((...a)=>a[0],()=>({attempts:2,wins:0}),false,()=>null,(b,t)=>vipWords.push(t),(b,t)=>vipWords.push(t));
+const quietVip={o:{vip:true,vipId:3,enemy:'Red Raymond'},running:true,h:100,e:100,eh:100,p:{hp:100},phase:0,turn:11};
+vipTiming.kwVipBrain(quietVip).lastTurn=0;vipTiming.kwVipEvent(quietVip,'critical');vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,0);
+quietVip.turn=12;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,2);
+quietVip.turn=35;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,2);
+quietVip.turn=36;vipTiming.kwVipMaybeSpeak(quietVip);assert.equal(vipWords.length,3);
+console.log('OK reduced VIP cadence and actual paired speech scheduling');
