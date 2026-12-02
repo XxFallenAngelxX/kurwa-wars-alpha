@@ -12,7 +12,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +22,47 @@ jobs:
       - name: Build shared VIP buff icon atlas
         run: python scripts/build-vip-icons.py
       - run: npm run build
+      - name: Prepare source inventory for GPU build
+        run: |
+          mkdir -p "$RUNNER_TEMP/kurvflict-audit"
+          node scripts/item-art-audit.mjs > "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json"
+      - name: Validate deterministic item atlas generator
+        run: python scripts/test-item-atlas.py
+      - name: Build and verify candidate item atlases
+        run: |
+          python scripts/build-item-atlas.py --inventory "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json" --output "$RUNNER_TEMP/kurvflict-audit/item-atlases"
+      - name: Install pinned KTX pilot toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ktx-4.4.2.tar.bz2"
+          curl --fail --location --retry 2 -o "$archive" https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2
+          echo "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/ktx-tools"
+          tar -xjf "$archive" -C "$RUNNER_TEMP/ktx-tools"
+          ktx=$(find "$RUNNER_TEMP/ktx-tools" -type f -name ktx -print -quit)
+          test -x "$ktx"
+          echo "KW_KTX=$ktx" >> "$GITHUB_ENV"
+          lib=$(find "$RUNNER_TEMP/ktx-tools" -name 'libktx.so*' -print -quit)
+          if [ -n "$lib" ]; then echo "LD_LIBRARY_PATH=$(dirname "$lib")" >> "$GITHUB_ENV"; fi
+      - name: Build native KTX2 GPU pilot
+        run: |
+          python scripts/build-gpu-pilot.py --atlas "$RUNNER_TEMP/kurvflict-audit/item-atlases" --output assets/gpu-preview --ktx "$KW_KTX"
+          cp assets/gpu-preview/manifest.json "$RUNNER_TEMP/kurvflict-audit/gpu-pilot.json"
+      - name: Build pinned CSP-safe WASM transcoder and offline pilot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch 3.1.74 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          test "$(git -C "$RUNNER_TEMP/emsdk" rev-parse HEAD)" = 3d6d8ee910466516a53e665b86458faa81dae9ba
+          "$RUNNER_TEMP/emsdk/emsdk" install 3.1.74
+          "$RUNNER_TEMP/emsdk/emsdk" activate 3.1.74
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          git clone --depth 1 --branch v1_60 https://github.com/BinomialLLC/basis_universal.git "$RUNNER_TEMP/basis"
+          test "$(git -C "$RUNNER_TEMP/basis" rev-parse HEAD)" = 323239a6a5ffa57d6570cfc403be99156e33a8b0
+          bash scripts/build-gpu-wasm.sh "$RUNNER_TEMP/basis" assets/gpu-preview assets/gpu-runtime
+      - name: Final build with verified GPU offline assets
+        run: npm run build
       - run: node scripts/test-production-audio.mjs
       - run: node scripts/test-activities.mjs
       - run: node scripts/test-gm-sandbox.mjs
@@ -48,6 +89,8 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright-core
           node scripts/test-browser-runtime.mjs
+          node scripts/test-gpu-pilot.mjs
+          node scripts/test-gpu-inventory.mjs
       - name: Verify generated runtime remains reproducible
         run: npm run check
       - name: Generate current asset audit reports
@@ -55,30 +98,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kurvflict-audit"
           node scripts/item-art-audit.mjs > "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json"
           python scripts/audit-art.py > "$RUNNER_TEMP/kurvflict-audit/image-audit.json"
-      - name: Validate deterministic item atlas generator
-        run: python scripts/test-item-atlas.py
-      - name: Build and verify candidate item atlases
-        run: |
-          python scripts/build-item-atlas.py --inventory "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json" --output "$RUNNER_TEMP/kurvflict-audit/item-atlases"
-      - name: Install pinned KTX pilot toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="$RUNNER_TEMP/ktx-4.4.2.tar.bz2"
-          curl --fail --location --retry 2 -o "$archive" https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2
-          echo "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245  $archive" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/ktx-tools"
-          tar -xjf "$archive" -C "$RUNNER_TEMP/ktx-tools"
-          ktx=$(find "$RUNNER_TEMP/ktx-tools" -type f -name ktx -print -quit)
-          test -x "$ktx"
-          echo "KW_KTX=$ktx" >> "$GITHUB_ENV"
-          lib=$(find "$RUNNER_TEMP/ktx-tools" -name 'libktx.so*' -print -quit)
-          if [ -n "$lib" ]; then echo "LD_LIBRARY_PATH=$(dirname "$lib")" >> "$GITHUB_ENV"; fi
-      - name: Build native KTX2 GPU pilot and validate in Chromium
-        run: |
-          python scripts/build-gpu-pilot.py --atlas "$RUNNER_TEMP/kurvflict-audit/item-atlases" --output assets/gpu-preview --ktx "$KW_KTX"
-          node scripts/test-gpu-pilot.mjs
-          cp assets/gpu-preview/manifest.json "$RUNNER_TEMP/kurvflict-audit/gpu-pilot.json"
       - name: Upload source-specific asset audit
         uses: actions/upload-artifact@v4
         with:

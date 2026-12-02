@@ -3,3 +3,7 @@ Thumbs.db
 *.local
 .env
 .env.*
+
+# Generated GPU pilot outputs (CI creates them before the final release build)
+/assets/gpu-preview/
+/assets/gpu-runtime/

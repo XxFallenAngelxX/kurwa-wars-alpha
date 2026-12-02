@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {readdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {readdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {resolve} from 'node:path';
 import {root,read,portraitIndex,rawIndex} from './engine-build.mjs';
@@ -40,6 +40,12 @@ export function offlineFiles(){
  const paths=['index.html','gm.html','manifest.webmanifest','world-layout.js','src/styles/shell.css','assets/registry.js','generated/engine-template.js',...host,...Object.values(assetRegistry()).map(([path])=>path)];
  for(const dir of ['assets/achievements','assets/activities','assets/codex','assets/icons','assets/ui','assets/vip'])paths.push(...walk(dir).filter(x=>image.test(x)));
  paths.push('assets/branding/kurvflict-loading.webp');
+ // Generated GPU pilot is an optional build feature, but when shipped it is
+ // fully covered by the same verified offline release as the game.
+ if(existsSync(resolve(root,'assets/gpu-runtime/manifest.json'))){
+  paths.push(...['manifest.json','basis.js','basis.wasm','items-uastc.ktx2'].map(x=>'assets/gpu-runtime/'+x));
+  paths.push(...['gpu-device.js','inventory-gpu.js','texture-client.js','texture-worker.js'].map(x=>'src/host/renderer/'+x));
+ }
  return sorted(paths).map(path=>[path,hashFile(path)]);
 }
 export function releaseVersion(){

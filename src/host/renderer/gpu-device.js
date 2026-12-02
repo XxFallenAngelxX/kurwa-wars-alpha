@@ -47,7 +47,14 @@ export class SpriteDevice{
  }
  upload(buffer){
   if(this.lost)throw Error('GPU context lost');
-  const gl=this.gl,k=parseKtx2(buffer);if(Math.max(k.width,k.height)>this.caps.maxSize)throw Error('Atlas exceeds GPU limits');
+  return this.uploadDecoded(parseKtx2(buffer));
+ }
+ uploadDecoded(k){
+  if(this.lost)throw Error('GPU context lost');
+  const gl=this.gl;
+  if(!Number.isInteger(k.width)||!Number.isInteger(k.height)||k.width<1||k.height<1||Math.max(k.width,k.height)>Math.min(4096,this.caps.maxSize))throw Error('Atlas exceeds GPU limits');
+  const expected=[37,43].includes(k.format)?k.width*k.height*4:Math.ceil(k.width/4)*Math.ceil(k.height/4)*16;
+  if(!(k.data instanceof Uint8Array)||k.data.byteLength!==expected||k.byteLength!==expected)throw Error('Invalid decoded texture size');
   const f=k.format;
   const internal=[145,146].includes(f)&&this.caps.bc7?gl.getExtension('EXT_texture_compression_bptc').COMPRESSED_RGBA_BPTC_UNORM_EXT:
    [157,158].includes(f)&&this.caps.astc?gl.getExtension('WEBGL_compressed_texture_astc').COMPRESSED_RGBA_ASTC_4x4_KHR:
