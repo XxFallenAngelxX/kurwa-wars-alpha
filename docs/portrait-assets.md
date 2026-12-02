@@ -1,6 +1,14 @@
 # Portraits, WebP und Asset-Pipeline
 
-Stand: 02.12.2026. Kanonische Grafiken liegen in assets/raw/images/ und assets/portraits/. assets/portrait-index.json ordnet historische Keys physischen Portrait-Dateien zu. @@LOCAL:...@@ bleibt stabil; keine Foe-IDs, Avatar-Indizes oder Save-Keys für eine Umbenennung ändern.
+Stand: 02.12.2026. Kanonische Grafiken liegen in assets/raw/images/ und assets/portraits/. assets/portrait-index.json ordnet historische Keys physischen Portrait-Dateien zu. assets/raw-index.json ordnet die 234 bestehenden Item-Grafikschlüssel sprechenden Dateinamen unter assets/raw/images/items/ zu. @@LOCAL:...@@ bleibt stabil; keine Foe-IDs, Avatar-Indizes oder Save-Keys für eine Umbenennung ändern.
+
+## Asset Intelligence – Item-Identitäten
+
+Die 327 vorhandenen Item-Katalogeinträge nutzen 234 physische Item-Grafiken. Mehrere Item-Namen können bewusst denselben Sprite verwenden. Der Dateiname verwendet in diesem Fall den ersten Katalognamen; die Zuordnung aller Namen und IDs steht im Audit. Die ursprünglichen Blob-Inhalte wurden unverändert verschoben. Alte @@LOCAL-Schlüssel, Sprite-Indizes und Item-IDs bleiben bestehen. Die Baseline in scripts/fixtures/item-art-baseline.json wird durch npm run check geprüft; neue Items können ergänzt werden, bestehende Identitäten nicht versehentlich umsortiert werden.
+
+Bei einem Bildersatz den semantischen Pfad und alten Key erhalten. Neue Grafiken mit sprechendem Dateinamen hinzufügen; bei Namenskollisionen einen explizit eindeutigen Namen verwenden. Die Registry und Engine werden aus dem Alias-Index gebaut. Unklassifizierte Raw-Grafiken bleiben unangetastet und erscheinen als raw-review im Bericht. Eine Kategorie ist keine automatische visuelle Freigabe.
+
+Bei jedem validierten CI-Lauf entstehen source-spezifische Audit-Artefakte (Asset-Inventar mit Katalogzuordnung, Byte-Größen und Bild-Audit mit Decode/Alpha/Maßen). Lokal: npm run build; node scripts/item-art-audit.mjs > asset-inventory.json; python scripts/audit-art.py > image-audit.json. Keine Reports in den Runtime-Cache aufnehmen. Der nächste Schritt ist Atlas-Generierung, nicht Bestandteil dieser Migration.
 
 ## Format und Produktion
 

@@ -50,6 +50,18 @@ jobs:
           node scripts/test-browser-runtime.mjs
       - name: Verify generated runtime remains reproducible
         run: npm run check
+      - name: Generate current asset audit reports
+        run: |
+          mkdir -p "$RUNNER_TEMP/kurvflict-audit"
+          node scripts/item-art-audit.mjs > "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json"
+          python scripts/audit-art.py > "$RUNNER_TEMP/kurvflict-audit/image-audit.json"
+      - name: Upload source-specific asset audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: asset-audit-${{ github.sha }}
+          path: ${{ runner.temp }}/kurvflict-audit
+          retention-days: 7
+          if-no-files-found: error
       - name: Stage validated site
         shell: bash
         run: |

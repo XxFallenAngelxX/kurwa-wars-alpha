@@ -23,12 +23,21 @@ export function template(){
  return html;
 }
 export function portraitIndex(){return JSON.parse(read('assets/portrait-index.json'));}
+export function rawIndex(){
+ const mapped=JSON.parse(read('assets/raw-index.json'));
+ const used=new Set();
+ for(const [key,path] of Object.entries(mapped)){
+  if(!/^[A-Za-z0-9_.-]+\.webp$/.test(key)||!/^assets\/raw\/images\/items\/[a-z0-9-]+\.webp$/.test(path)||used.has(path))throw Error('Invalid raw asset alias '+key);
+  used.add(path);
+ }
+ return mapped;
+}
 // Compile the existing engine into one classic script. No second document or runtime HTML transport.
 export function generated(){
- const portraits=portraitIndex();
+ const portraits=portraitIndex(),rawAliases=rawIndex();
  const resolveAssets=text=>text.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>{
   const portrait=portraits[key]||'assets/portraits/'+key,raw='assets/raw/images/'+key;
-  const path=Object.hasOwn(portraits,key)||existsSync(resolve(root,portrait))?portrait:raw;
+  const path=Object.hasOwn(rawAliases,key)?rawAliases[key]:Object.hasOwn(portraits,key)||existsSync(resolve(root,portrait))?portrait:raw;
   const bytes=readFileSync(resolve(root,path)),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
   return './'+path+'?v='+hash.slice(0,16);
  });

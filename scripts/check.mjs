@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {Script,runInNewContext} from 'node:vm';
 import {root,read,template,generated} from './engine-build.mjs';
 import assert from 'node:assert/strict';
+import {verifyItemArtIdentity} from './item-art-audit.mjs';
 import {releaseVersion,assetRegistry,registrySource,offlineFiles} from './release-version.mjs';
 assert.equal(read('assets/registry.js'),registrySource(),'Generated asset registry is outdated; run npm run build');
 assert.equal(read('generated/sw-version.js'),releaseVersion(),'Generated release version is outdated; run npm run build');
@@ -34,6 +35,8 @@ for(const page of ['index.html','gm.html']){
 for(const p of paths){assert(existsSync(resolve(root,p)), 'Missing '+p);new Script(read(p),{filename:p});}
 assert(!existsSync(resolve(root,'assets/packs')),'Legacy asset packs must not be shipped');
 const registry=assetRegistry(),assetKeys=new Set(Object.keys(registry));
+const itemArtIdentities=verifyItemArtIdentity(registry);
+console.log('OK: '+itemArtIdentities.length+' catalog item art identities');
 const portraitIndex=JSON.parse(read('assets/portrait-index.json'));
 assert.equal(new Set(Object.values(portraitIndex)).size,Object.keys(portraitIndex).length,'Duplicate named portrait path');
 for(const [key,path] of Object.entries(portraitIndex)){assert.equal(registry[key]?.[0],path,'Portrait alias mismatch '+key);assert.match(path,/^assets\/portraits\/[a-z0-9-]+\.webp$/);}

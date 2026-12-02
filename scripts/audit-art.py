@@ -6,6 +6,7 @@ Opaque images are flagged for review, not automatically classified as placeholde
 import hashlib
 import json
 import re
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -49,9 +50,11 @@ images = []
 errors = []
 for key, (path, version) in REGISTRY.items():
     registered.add(key)
-    row = {"key": key, "path": path, "references": sorted(refs[key])}
+    row = {"key": key, "path": path, "references": sorted(refs[key]), "category": "item" if path.startswith("assets/raw/images/items/") else "portrait" if path.startswith("assets/portraits/") else "raw-review"}
     try:
         data = (ROOT / path).read_bytes()
+        row['bytes'] = len(data)
+        row['git_blob_hash'] = version
         duplicates[hashlib.sha256(data).hexdigest()].append(key)
         with Image.open(ROOT / path) as im:
             im.load()
@@ -95,6 +98,7 @@ for row in known:
     row["resolved"] = key in registered and key in refs
 
 print(json.dumps({
+    "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
     "known_provisional_art": [r for r in known if not r["resolved"]],
     "replaced_provisional_art": [r for r in known if r["resolved"]],
     "svg_source_locations": svg_sources,

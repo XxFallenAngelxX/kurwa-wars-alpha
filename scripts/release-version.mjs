@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {resolve} from 'node:path';
-import {root,read,portraitIndex} from './engine-build.mjs';
+import {root,read,portraitIndex,rawIndex} from './engine-build.mjs';
 
 // Git blob hashes are content identifiers, not runtime encodings.
 const blobHash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
@@ -20,7 +20,9 @@ export function assetRegistry(){
   if(entries.has(key))throw Error('Duplicate canonical image '+key);
   entries.set(key,[path,hashFile(path)]);
  }
- for(const path of walk('assets/raw/images').filter(x=>image.test(x)))add(path.split('/').pop(),path);
+ const raw=rawIndex(),rawPaths=new Set(Object.values(raw));
+ for(const [key,path] of Object.entries(raw))add(key,path);
+ for(const path of walk('assets/raw/images').filter(x=>image.test(x)))if(!rawPaths.has(path))add(path.split('/').pop(),path);
  const mapped=portraitIndex(),byPath=new Map();
  for(const [key,path] of Object.entries(mapped)){
   if(!/^assets\/portraits\/[a-z0-9-]+\.webp$/.test(path)||byPath.has(path))throw Error('Invalid or duplicate portrait index path '+path);

@@ -87,7 +87,7 @@ Weitere Details: [Build und Betrieb](docs/build-pipeline.md).
 
 ## WebP, Assets und Offline-Auslieferung
 
-Ein Asset-Key verweist auf genau eine kanonische Datei. Neue Portraits erhalten beschreibende, eindeutige WebP-Dateinamen; historische Schlüssel bleiben über `assets/portrait-index.json` stabil. Einzelbilder werden nicht als Base64-Grafikpakete ausgeliefert. Der Build erstellt die Registry und die Inhalts-Hashes. Spezialbilder unter VIP, UI, Aktivitäten, Codex, Achievements, Icons sowie Ladebild haben eigene Offline-Einträge; optionale Verzeichnisse sind nicht automatisch offline.
+Ein Asset-Key verweist auf genau eine kanonische Datei. Historische Portrait-Schlüssel bleiben über `assets/portrait-index.json` stabil; Item-Schlüssel über `assets/raw-index.json`. Die 234 vorhandenen Item-Grafiken liegen unter sprechenden Namen in `assets/raw/images/items/`. Der CI-Lauf erzeugt commitbezogene Asset-Audits. Einzelbilder werden nicht als Base64-Grafikpakete ausgeliefert. Der Build erstellt die Registry und die Inhalts-Hashes. Spezialbilder unter VIP, UI, Aktivitäten, Codex, Achievements, Icons sowie Ladebild haben eigene Offline-Einträge; optionale Verzeichnisse sind nicht automatisch offline.
 
 WebP-Produktion, Größen, Atlas-Konventionen und Read-only-Audit: [Portraits und Grafik-Workflow](docs/portrait-assets.md). Optionale Reisekulissen: [Forge](docs/forge-assets.md). Branding: [Import](assets/branding/README.md).
 
