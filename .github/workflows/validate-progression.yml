@@ -125,7 +125,7 @@ jobs:
           mkdir -p "$site"
           cp -a index.html gm.html gpu-preview.html manifest.webmanifest sw.js world-layout.js .nojekyll assets generated src "$site/"
           node --input-type=module - "$site" <<'JS'
-          import { readFileSync } from 'node:fs';
+          import { readFileSync, writeFileSync } from 'node:fs';
           import { resolve } from 'node:path';
           import { createHash } from 'node:crypto';
           import { runInNewContext } from 'node:vm';
@@ -143,6 +143,9 @@ jobs:
           const audio = runInNewContext(readFileSync(resolve(site,'src/host/audio-bank.js'),'utf8')+'\nKW_AUDIO_BANK.files');
           for (const path of audio) assert(readFileSync(resolve(site,path)).length > 0,`Empty audio: ${path}`);
           console.log(`Verified ${files.length} staged files; ${audio.length} audio files present; release ${ctx.self.KW_RELEASE}`);
+          // Public, non-sensitive provenance for independent deployment verification.
+          assert.match(process.env.GITHUB_SHA ?? '', /^[0-9a-f]{40}$/);
+          writeFileSync(resolve(site,'release.json'), JSON.stringify({sourceCommit:process.env.GITHUB_SHA,release:ctx.self.KW_RELEASE,workflowRun:process.env.GITHUB_RUN_ID})+'\n');
           JS
       - name: Upload validated Pages artifact
         uses: actions/upload-pages-artifact@v3
