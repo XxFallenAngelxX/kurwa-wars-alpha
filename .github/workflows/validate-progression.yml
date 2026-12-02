@@ -1,11 +1,16 @@
-name: Validate progression patch
+name: Validate and deploy KurvFlict
 on:
   push:
-    branches: ['main', 'fix/**']
+    branches: [main]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: kurvflict-production-pages
+  cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -13,12 +18,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Import selected KURVFLICT branding
-        if: github.ref == 'refs/heads/fix/kurvflict-branding'
-        run: |
-          test -f assets/branding/kurvflict-source.webp
-          python -m pip install Pillow
-          python scripts/import-branding.py
       - run: python -m pip install Pillow==11.3.0
       - name: Build shared VIP buff icon atlas
         run: python scripts/build-vip-icons.py
@@ -43,19 +42,64 @@ jobs:
       - run: npm run test:offline-audio
       - run: npm run test:update
       - run: npm run test:vip-signatures
+      - run: node scripts/test-marker-encounter.mjs
       - run: npm run check
       - name: Real browser regression (mobile viewport, offline restart, GM editor)
         run: |
           npm install --no-save --package-lock=false playwright-core
           node scripts/test-browser-runtime.mjs
-      - name: Commit generated build on current branch
+      - name: Verify generated runtime remains reproducible
+        run: npm run check
+      - name: Stage validated site
+        shell: bash
         run: |
-          git add generated/engine-template.js generated/sw-version.js assets/registry.js assets/vip/icons/signature-icons.webp
-          if [ "$GITHUB_REF_NAME" = 'fix/kurvflict-branding' ]; then
-            git add assets/branding/kurvflict-loading.webp assets/raw/images/7f9218e42db9bb1204b1.webp assets/icons/icon-192.png assets/icons/icon-512.png
-          fi
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Build validated progression patch"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          set -euo pipefail
+          site="$RUNNER_TEMP/kurvflict-pages"
+          mkdir -p "$site"
+          cp -a index.html gm.html manifest.webmanifest sw.js world-layout.js .nojekyll assets generated src "$site/"
+          node --input-type=module - "$site" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { resolve } from 'node:path';
+          import { createHash } from 'node:crypto';
+          import { runInNewContext } from 'node:vm';
+          import assert from 'node:assert/strict';
+          const site = process.argv[2];
+          const ctx = {self:{}};
+          runInNewContext(readFileSync(resolve(site,'generated/sw-version.js'),'utf8'),ctx);
+          const files = ctx.self.KW_OFFLINE_FILES;
+          assert(Array.isArray(files) && files.length > 0);
+          for (const [path, expected] of files) {
+            const bytes = readFileSync(resolve(site,path));
+            const actual = createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+            assert.equal(actual,expected,`Staged asset mismatch: ${path}`);
+          }
+          const audio = runInNewContext(readFileSync(resolve(site,'src/host/audio-bank.js'),'utf8')+'\nKW_AUDIO_BANK.files');
+          for (const path of audio) assert(readFileSync(resolve(site,path)).length > 0,`Empty audio: ${path}`);
+          console.log(`Verified ${files.length} staged files; ${audio.length} audio files present; release ${ctx.self.KW_RELEASE}`);
+          JS
+      - name: Upload validated Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/kurvflict-pages
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Reject stale source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
+          test -n "$latest"
+          test "$latest" = "$GITHUB_SHA" || { echo 'A newer main revision exists; refusing stale deploy.'; exit 1; }
+      - name: Deploy validated artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

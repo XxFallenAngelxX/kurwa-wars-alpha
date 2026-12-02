@@ -39,7 +39,7 @@ Die Nummernbereiche sind eine vorgeschlagene Projektkonvention und kein allgemei
 
 ## Offene technische Punkte
 
-- Pages kann unabhängig von der Validierung veröffentlichen; finalen generierten Commit prüfen. Marker-Spezialtest ist nicht direkt im CI-Workflow eingetragen.
+- CI-Konfiguration: Pages-Artefakt erst nach erfolgreicher Validierung; Marker-Spezialtest explizit enthalten. Die erstmalige erfolgreiche Ausführung und Pages-Quelle GitHub Actions prüfen. Historische Auditbasis df6971d bleibt für unveränderte Spielsysteme maßgeblich.
 - Keine vollständige Playwright-/Geräteabnahme auf iOS/Safari oder allen Android-WebViews behaupten. Nativer Store-Build nicht vorhanden.
 - Kein echter Server-Multiplayer, Cloud-Save, Anti-Cheat, bezahlter Shop oder Werbenetzwerk. Solche Features sind nur Release-Blocker, wenn sie Teil des verabschiedeten 1.0-Scope werden.
 - Aktive Sound-Zuordnung, visuelle Asset-Konsistenz, Lizenzrechte an Drittmaterial und Referenzfiguren, Performance und Balance anhand echter Tests prüfen.

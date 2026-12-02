@@ -74,16 +74,16 @@ Quellen / Assets
        -> assets/registry.js
        -> generated/sw-version.js
     -> automatisierte Tests + npm run check + Chromium
-    -> generierte Dateien im selben Branch committen
-    -> GitHub Pages (main / root)
+    -> geprüftes Pages-Artefakt hochladen
+    -> GitHub Pages (Actions-Deploy, nur nach Erfolg)
     -> Service Worker lädt und prüft neue Inhaltsrevision
 ```
 
-Die bestehende CI-Datei `.github/workflows/validate-progression.yml` läuft bei Push auf `main` und `fix/**` (Ubuntu, Node 22, Pillow, maximal 10 Minuten). Sie baut den VIP-Atlas, kompiliert, prüft Kampf, Progression, Aktivitäten, GM, NPCs, Dungeons, Chat, Assets, Audio, Offline-Updates und Browserlaufzeit. Bei Erfolg schreibt sie geänderte generierte Dateien in denselben Branch zurück (Commit „Build validated progression patch“); die Spielversion wird vom Workflow nicht erhöht. GitHub Pages ist ein eigener Deployment-Lauf und nicht an das erfolgreiche Ende der Validierung gekoppelt. Deshalb beide Läufe prüfen, insbesondere die Veröffentlichung des nachfolgenden generierten Commits. Der erste Pages-Lauf nach einem Quellen-Push kann noch das vorherige Bundle enthalten. Ein grüner Pages-Status allein belegt keinen erfolgreichen Spieltest.
+Die CI-Datei `.github/workflows/validate-progression.yml` baut und prüft bei Push auf `main` (oder manuellem Lauf auf main) mit Ubuntu, Node 22 und Pillow. Alle bisherigen 21 Testskripte bleiben erhalten; hinzu kommt der Marker-Encounter-Test. Nach Browser-Regression und erneutem Build-Check werden die Laufzeitdateien in einem Pages-Artefakt gesammelt und gegen das Offline-Manifest geprüft. Der Deploy-Job benötigt einen erfolgreichen Build und prüft den aktuellen main-HEAD. Produktionsläufe werden serialisiert. Pages muss als Quelle GitHub Actions verwenden; Branch-Publishing darf nicht parallel aktiv sein. Fehlgeschlagene Validierung löst keinen Deploy aus.
 
-Manuell: Quellen und alle veränderten generierten Dateien zusammen committen, auf main pushen; alternativ den bestehenden CI-Build erzeugen lassen. Keine zusätzliche Pipeline anlegen, keine Tests entfernen, keine Produktionsdateien direkt im Bundle reparieren. Änderungen an `world-layout.js` benötigen ebenfalls einen Build. LF für Text, Binärdateien gemäß .gitattributes.
+Der Workflow schreibt keine generierten Dateien mehr ins Repository zurück. Für lokale statische Builds `npm run build` ausführen; der veröffentlichte Stand wird im Workflow frisch erzeugt und ist durch Quell-SHA und KW_RELEASE identifizierbar. Keine zusätzliche Pipeline, keine Tests entfernen, keine Produktionsdateien direkt im Bundle reparieren. Änderungen an `world-layout.js` benötigen ebenfalls einen Build. LF für Text, Binärdateien gemäß .gitattributes.
 
-Weitere Details, Testbefehle und bekannte CI-Lücke: [Build und Betrieb](docs/build-pipeline.md).
+Weitere Details: [Build und Betrieb](docs/build-pipeline.md).
 
 ## WebP, Assets und Offline-Auslieferung
 
@@ -113,7 +113,7 @@ Die Rangliste umfasst standardmäßig 100 gekennzeichnete NPCs, die ab Level 1 m
 
 ## Hosting, Feedback und Grenzen
 
-Aktuelle Veröffentlichung: GitHub Pages aus main/root, keine serverseitigen Spielfunktionen. Cloudflare Pages oder ein anderer statischer HTTPS-Host sind mögliche Alternativen, sofern der vollständige generierte Stand einschließlich .nojekyll/Service Worker und relativer Pfade bereitgestellt wird. Ein anderer Origin hat eigene Saves und Cache.
+Veröffentlichung: GitHub Pages über den validierten Actions-Workflow auf main, keine serverseitigen Spielfunktionen. Cloudflare Pages oder ein anderer statischer HTTPS-Host sind mögliche Alternativen, sofern der vollständige generierte Stand einschließlich .nojekyll/Service Worker und relativer Pfade bereitgestellt wird. Ein anderer Origin hat eigene Saves und Cache.
 
 Feedback öffnet einen öffentlichen GitHub-Issue-Entwurf (Anmeldung/Absenden durch Nutzer); kopieren oder herunterladen ist offline möglich. Technische Angaben optional, keine automatische Übertragung von Save-Dateien oder Konto-IDs. Kein privater Feedback-Endpunkt konfiguriert. Sponsorflächen für breite Desktop-Ansichten sind vorbereitet, standardmäßig leer; kein Tracking, Werbenetzwerk, Echtgeldkauf oder native Anzeigen-SDK aktiv. Konfiguration: `src/host/commercial-config.js`. Vor kommerzieller Aktivierung Hosting-Bedingungen, Datenschutz, Rechte und Plattformvorgaben prüfen.
 

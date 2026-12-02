@@ -15,22 +15,22 @@ Node 22 ist die CI-Referenz. Python 3 + Pillow 11.3.0 nur für Bildwerkzeuge, Ch
 
 Spielversion (0.6.2), Git-Commit, KW_RELEASE und KW_AUDIO_RELEASE sind vier unterschiedliche Identitäten. Kein Versionsbump erforderlich, wenn Inhalte geändert werden. Dokumentation-only Änderungen ändern den Laufzeit-Hash normalerweise nicht. Save-Schema ist separat.
 
-## Vorhandene CI-Pipeline
+## CI-Pipeline und Deployment-Gate
 
-Datei: .github/workflows/validate-progression.yml; Workflow „Validate progression patch“. Push-Trigger main, fix/**. Ubuntu-latest, Node 22, 10-Minuten-Timeout, contents:write zum Rückschreiben des generierten Builds.
+Datei: .github/workflows/validate-progression.yml; Workflow „Validate and deploy KurvFlict“. Push auf main oder manuelle Ausführung auf main. Ubuntu-latest, Node 22, 10-Minuten-Timeout für den Build, contents:read; separate Pages-/OIDC-Berechtigungen für den Deploy-Job. Kein generierter Bot-Commit.
 
 | Reihenfolge | Schritt |
 | --- | --- |
-| 1 | Checkout, Node-Setup |
-| 2 | Branding-Import ausschließlich fix/kurvflict-branding (wenn der definierte Quellpfad existiert) |
-| 3 | Pillow 11.3.0, scripts/build-vip-icons.py |
-| 4 | npm run build |
-| 5 | 20 automatisierte Testbefehle: Production-Audio, Activities, GM-Sandbox, Virtual Players, Combat Stats, Gear Progression, Combat FX, Combat Audio, Shrine Chamber, Forge Assets, Loot Reveal, Revive Set, Epic Mechanics, Dungeons, Codex Speed, Chat Dock, Guide Art, Offline Audio, Update Reload, VIP Signatures |
-| 6 | npm run check |
-| 7 | playwright-core temporär installieren; scripts/test-browser-runtime.mjs mit vorhandenem Chromium ausführen |
-| 8 | Bei Erfolg geänderte Artefakte (Engine, SW-Version, Registry, VIP-Atlas; auf Branding-Branch zusätzliche Branding-Dateien) im selben Branch committen/pushen |
+| 1 | Checkout, Node-Setup, Pillow 11.3.0 |
+| 2 | scripts/build-vip-icons.py und npm run build |
+| 3 | Alle bisherigen 20 Nicht-Browser-Suiten plus Marker-Encounter |
+| 4 | npm run check |
+| 5 | Temporäres playwright-core; Browser-Regression mit Chromium |
+| 6 | Erneuter Build-Check; Staging und Offline-Manifest-Hashprüfung; aktive Audio-Dateien auf Existenz prüfen |
+| 7 | Geprüftes Pages-Artefakt hochladen |
+| 8 | Deploy-Job nur nach Build-Erfolg und aktuellem main-HEAD |
 
-Die Marker-Encounter-Spezialsuite `node scripts/test-marker-encounter.mjs` existiert, ist aber im Workflow nicht als eigener Schritt eingetragen. Bei Isaac-Änderungen manuell ausführen. Das ist eine dokumentierte CI-Abdeckungslücke, keine in diesem Dokumentationspatch vorgenommene Pipelineänderung.
+22 Testskripte einschließlich Browser-Regression; npm run check zusätzlich. Einmalige Branding-Importlogik für den ehemaligen fix-Branch entfällt; bei Bedarf lokal scripts/import-branding.py verwenden. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs; GitHub kann ältere wartende Läufe ersetzen.
 
 Lokal vollständige Vorbereitung:
 
@@ -51,7 +51,7 @@ Für die übrigen Node-Suites siehe Workflow. Browser-Test startet selbst einen 
 
 ## GitHub Pages
 
-Aktuelle Pages-Veröffentlichung erfolgt aus main/root. GitHub Actions und Pages sind separate Läufe. Der Quellen-Push kann zuerst Pages auslösen, bevor der CI-Bot den neu generierten Stand committed. Deshalb den finalen Git-Stand, den erfolgreichen Validierungsrun und das Pages-Deployment des generierten Commits kontrollieren. Kein Build-Gate zwischen den beiden Workflows behaupten. Bei CI-Fehler Ursache beheben, Tests nicht zur Umgehung löschen. Branch nicht force-pushen. Bei konkurrierenden Commits neuen HEAD prüfen und Änderungen zusammenführen.
+Pages-Publishing-Source muss in Settings > Pages auf GitHub Actions stehen. Das Deployment nutzt das im erfolgreichen Build erzeugte Artefakt, nicht den ungeprüften main/root-Dateibaum. Bei CI-Fehler bleibt der vorherige veröffentlichte Build erhalten. Der Deploy-Job verweigert einen bereits veralteten main-Stand beim HEAD-Check. Ein neuer Push während eines laufenden Deployments kann naturgemäß erst im nächsten erfolgreichen Lauf veröffentlicht werden. Nach einem Push Build- und Deploy-Job sowie veröffentlichte KW_RELEASE prüfen. Die erstmalige erfolgreiche Ausführung dieser Umstellung ist separat zu verifizieren. Kein Force-Push, keine Tests entfernen.
 
 Alternativ statisch nach erfolgreichem Build auf HTTPS-Hosting ausliefern; keine Node-API auf Pages. Keine native Android-Paketpipeline im Repo.
 
