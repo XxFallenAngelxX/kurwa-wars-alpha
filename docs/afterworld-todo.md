@@ -11,4 +11,7 @@ Nicht Teil des aktuellen Offline-Alpha-Migrationsumfangs. Kein Server vorausgese
 
 Die plattformübergreifende Abnahme verfolgt Paket 06. Der [Integrationsstand](asset-pipeline-2.md) dokumentiert GPU-, Canvas-2D- und Cache-Regressionen sowie ausstehende Hardwaremessungen.
 
+- GitHub meldet für `actions/checkout@v4`, `actions/setup-node@v4` und `actions/upload-artifact@v4` die erzwungene Umstellung ihrer Node-20-Action-Runtime auf Node 24. Action-Versionen in einer eigenen Pipeline-Wartung prüfen. [CI-Hinweis in Run 46944681028](https://github.com/XxFallenAngelxX/kurwa-wars-alpha/actions/runs/46944681028)
+- Beim Live-Kaltstart wurde vor dem Offline-Download kurz „Programmdateien 16/15 geladen“ angezeigt. Die angezeigte Gesamtzahl der Boot-Skripte aus den tatsächlichen Tags ableiten.
+
 - Vor Entfernen von Item-WebP aus dem Runtime-Artefakt: vollständiger Verbraucheraudit (direkte URLs, dynamische itemArt()/sprites[]-Aufrufe, Material-Fallback), visuelle Parität aller Oberflächen, vollständiger Offline-Start und Kontextwiederherstellung ohne Netzwerk. Diese Abnahme ist Teil der aktuellen Migration, nicht vom späteren Server abhängig.
