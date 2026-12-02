@@ -1,5 +1,44 @@
-# Portraits and VIP artwork
+# Portraits, WebP und Asset-Pipeline
 
-`assets/portraits/` contains descriptive, single-extension WebP filenames. `assets/portrait-index.json` maps stable historical asset keys to their physical files. Existing `@@LOCAL:...@@` references remain valid. New portraits use a unique descriptive `.webp` basename; no repeated image extensions. The build and asset registry share the same index. Do not change foe IDs or profile avatar indices to rename artwork.
+Stand: 02.12.2026. Kanonische Grafiken liegen in assets/raw/images/ und assets/portraits/. assets/portrait-index.json ordnet historische Keys physischen Portrait-Dateien zu. @@LOCAL:...@@ bleibt stabil; keine Foe-IDs, Avatar-Indizes oder Save-Keys für eine Umbenennung ändern.
 
-`assets/vip/signature/` contains full-size signature cards; `assets/vip/icons/` contains individual status icons and the generated shared atlas. `scripts/build-vip-icons.py` generates the atlas in the existing validation workflow. No separate pipeline.
+## Format und Produktion
+
+WebP ist das bevorzugte Rasterformat für Spielgrafiken (gute Kompression, Alpha möglich). PNG bleibt für PWA-Icons und gegebenenfalls Quellgrafiken. Keine Base64-Bildpakete. Nicht jede Grafik benötigt dasselbe Seitenverhältnis. Bei neuen Portraits/Items quadratische Referenz und konsistente sichtbare Motivfläche bevorzugen; 240×240 ist ein verbreitetes Zielmaß der Einzelbilder, keine Pflicht für Szenen oder Karten. Für Portraits eindeutige beschreibende Dateinamen mit genau einer .webp-Endung, Kleinbuchstaben/Ziffern/Bindestriche. Bei transparenten Motiven Ränder und Alpha prüfen; Szenen dürfen vollständig deckend sein.
+
+Beispiel für lokale Konvertierung mit Pillow (Motiv/Qualität visuell kontrollieren; keine pauschale Rekodierung vorhandener Assets):
+
+```python
+from PIL import Image, ImageOps
+im = Image.open("source.png").convert("RGBA")
+im = ImageOps.contain(im, (240, 240), Image.Resampling.LANCZOS)
+canvas = Image.new("RGBA", (240, 240))
+canvas.paste(im, ((240-im.width)//2, (240-im.height)//2))
+canvas.save("portrait.webp", "WEBP", quality=87, method=6)
+```
+
+Dies ist eine Empfehlung für neue Portraits, kein vorhandener automatischer Import aller Texturen. Für full-bleed Szenen das passende Zielseitenverhältnis wählen; nicht unnötig beschneiden oder strecken.
+
+## Atlanten und Spezialgrafiken
+
+| Kategorie | Pfad / Verfahren |
+| --- | --- |
+| Kanonische Einzelbilder | assets/raw/images/, assets/portraits/; Registry automatisch |
+| Achievements | assets/achievements/atlas.webp, 10×10, CSS-Sprite-Positionen, 100 Erfolge |
+| VIP-Karten | assets/vip/signature/; einzelne Portraitformat-WebPs, bestehende Kartenlayouts erhalten |
+| VIP-Status | assets/vip/icons/; gemeinsamer 6×5-Atlas (96 px pro Tile, 576×480, 29 befüllte Tiles), zusätzliche Standalone-Icons |
+| VIP-Szenen | assets/vip/; eigene Backdrops und Nicole-Portrait, separate Runtime-Referenzen |
+| Branding | assets/branding/; Import erzeugt Ladebild, Headergrafik, 192/512 PNG-Icons |
+| Andere Spezialbilder | assets/activities/, assets/codex/, assets/ui/, assets/icons/; separate Offline-Liste |
+
+Der bestehende Atlas-Generator scripts/build-vip-icons.py liest 29 vorhandene Karten, schneidet einen motivzentrierten Bereich aus, skaliert auf 96×96 und speichert signature-icons.webp mit quality=87/method=6. Zusätzliche Karten können einzelne Icons verwenden, ohne bestehende Atlas-Koordinaten zu verschieben. Nicht alle Bilder sind Teil eines Atlas; keine neue Atlas-Pipeline ohne eigenständige Designentscheidung.
+
+## Einbindung und Prüfung
+
+1. Neue Grafik als kanonische Datei speichern. Bestehende Keys bei Ersatz beibehalten; bei historischen Portrait-Keys portrait-index.json anpassen.
+2. Referenz in der zuständigen Content-Datei oder Spezial-Registry hinzufügen; keine unnötigen Duplikate oder alten Produktionskopien behalten.
+3. Für VIP-Atlas bei betroffenen Karten python scripts/build-vip-icons.py.
+4. npm run build erzeugt assets/registry.js, löst URLs in generated/engine-template.js auf und aktualisiert generated/sw-version.js. npm run check kontrolliert Existenz, Registry, Hashes und Offline-Abdeckung.
+5. Optional `python scripts/audit-art.py > art-audit.json` (Pillow). Read-only: Decode, Maße, Alpha, sichtbarer Begrenzungsrahmen, identische SHA-256-Gruppen, fehlende Referenzen und SVG-Fundstellen. Flags für undurchsichtige/nichtquadratische Bilder sind Prüfhinweise, nicht automatisch Platzhalter. Report nicht ungeprüft als Produktionsasset committen.
+
+Die Runtime verwendet einzelne versionierte URLs und den Service Worker. Registry und Offline-Liste werden nicht von Hand bearbeitet. Bei Grafikänderungen gleiche Spielversion, neuer Inhalts-Hash. Vor Veröffentlichung auf Zielgeräten prüfen: Motivgröße, Crop, Transparenz, Lesbarkeit, Decoding, Offline-Verfügbarkeit. Herkunft und Nutzungsrechte separat dokumentieren.

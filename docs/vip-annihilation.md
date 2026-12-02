@@ -1,43 +1,63 @@
-# VIP Annihilation – deck and reinforcement revision
+# VIP-Lounge – Decks, Begegnungen und Marker
 
-14 VIPs; 29 signature cards (including Isaac's three new cards) and three existing John-specific cards (32 unique card artwork files). Existing WebP cards and portrait assets are reused where appropriate. Other VIPs have three signature cards; the first two may recur, at most five total casts. Isaac has five unique signature cards with no recasts and a low-HP gate for Convergence. Cards are non-overlapping; two rounds of recovery except a three-prediction acceleration. Earlier cards may trigger from 80% HP. John retains Continental, Rage and Overdrive; his previous unrelated crossover guests are removed. No base-stat increase was applied.
+Stand 02.12.2026. Ist-Zustand in src/engine/core/06-combat-world-ui.js und src/engine/features/02-chat-dialogue.js; Mechaniken werden nicht durch dieses Dokument verändert.
 
-Temporary reinforcement uses the existing swap compositor, one per fight, only between signature cards. T-800/T-1000 are depicted as aligned Skynet variants in this game's alternate setting; Dembe can call Raymond without a bodyguard; Yautja scout or honor guard, Typhon Mimic/Phantom/Weaver and Nekromorph Slasher/Infector are faction-compatible. Red's permanent Dembe system remains exclusive. No guest has a bodyguard or can call additional guests. Isaac and the remaining solo characters use their deck, not unrelated summons.
+## Roster
 
-Shared cards have the same effects and art regardless of user; dialogue is boss-specific, original game dialogue, not canonical quotations. The Game Guide and combat tooltips use the same registry. All modifiers run in existing live/headless combat hooks. Bounded stored damage, echo, regeneration, control immunity and recasts avoid runaway loops. Balancing changes require live playtesting; automated tests cover deterministic phases and restoration.
+15 einzigartige VIPs, in der tatsächlichen Freischaltreihenfolge (stabile IDs):
 
-The guest swap uses the existing cinematic card flip, a reusable card face with the source signature card's border and the actual guest portrait. It does not introduce separate guest art files or change the original icon atlas. The active guest has a timed, inspectable buff. Shared-card dialogue uses the current boss's reaction pool, not the original card owner's voice.
+| Rang | ID | Name |
+| --- | --- | --- |
+| 1 | 200 | Momo Doublé |
+| 2 | 8 | Marius Cobran |
+| 3 | 6 | Ron Ramlow |
+| 4 | 7 | Rocco Balbon |
+| 5 | 128 | Restkörper |
+| 6 | 0 | B-800 |
+| 7 | 107 | Kodexjäger |
+| 8 | 10 | Charles Nuss |
+| 9 | 2 | B-1000 |
+| 10 | 12 | Bruce Lenz |
+| 11 | 117 | Dunkelphasenwesen |
+| 12 | 118 | Isaac Klempke |
+| 13 | 4 | Demba Zuno |
+| 14 | 5 | John Slick |
+| 15 | 3 | Red Raymond |
 
-## Retreat recovery and Isaac follow-up
+VIP-Lounge ab Spielerlevel 50. Ein Sieg schaltet den nächsten Rang frei; bisherige Freischaltungen bleiben erhalten. Cooldown regulär zehn Minuten nach Abschluss, GM-Zeitfaktor separat. Bosslevel skaliert mit eigenen Siegen (65 + 8w + 4w^1.2, gerundet). Kein Austausch von IDs/Save-Records für Art- oder Namensänderungen.
 
-The saved VIP heals 10% maximum HP once per completed two-action round during a guest swap. Healing is capped at maximum HP and does not affect the guest. Early guest defeat restores the accumulated healing. Both visible and headless combat share the same hook. The battle log, card caption and effect tooltip describe the recovery. Isaac remains a solo encounter; Nicole is a Marker hallucination, not a bodyguard.
+## Signaturen und visuelle Darstellung
 
-### Isaac signature expansion (source and assets implemented; release validation pending)
+KW_VIP_SIGNATURES enthält 54 registrierte Karten mit eigenen Art-Pfaden (20 universelle, 34 native). KW_VIP_SIGNATURE_ROSTER weist jedem VIP fünf Karten zu, einschließlich John und Momo. Die ersten fünf Slots werden höchstens einmal je Kampf in Reihenfolge aktiviert; keine normalen Kartenrecasts. Keine zweite gleichzeitige Signaturkarte; Marker oder aktive Gäste blockieren neue Aktivierung. Regulär zwei Runden Erholung; Prediction-Beschleunigung und Isaacs kürzere Zwischenfenster gemäß Hook. Isaac: eine Runde zwischen noch nicht ausgeschöpften Karten, danach normaler Recovery-Mechanismus; Momo-Finalkarte bei höchstens 30% LP, Isaac-Finalkarte bei höchstens 25%. Auslösezeit/HP-Gates werden im Quellcode geprüft.
 
-Retain Make Us Whole and Stasis Overload. Replace the shared Last Resolve slot and expand Isaac's deck with three native cards; other VIPs retain their existing three-card deck and five-cast ceiling. Isaac should use five distinct cards once each, with the final card gated to low HP and a two-round recovery window. No simultaneous signature cards.
+John besitzt zusätzlich Continental Ground, Rage und Overdrive; 54 Karten zählen diese drei separaten Mechaniken nicht mit. Kartenbeschreibungen, Tooltips und Guide werden aus denselben Runtime-Registern gespeist. Kartenart liegt als einzelne WebP vor; gemeinsame Statusicons im 6×5-Atlas (29 Tiles), weitere Standalone-Icons. Keine Spieler-Karteninventarmechanik.
 
-- RIG Emergency Protocol: three rounds; 55% direct damage absorption, cleanse once, 8% max HP recovery per own action. Existing guard, cleanse and healing hooks; separate card asset and buff icon.
-- Kinesis – Return to Sender: four rounds; store 40% incoming direct damage capped at one base attack, release only on the next successful direct action. No recursive damage or stored damage after card expiry.
-- The Marker – Convergence: five rounds, once at or below 25% HP; alternate healing curse, delayed echo and stasis through existing control immunity; guaranteed recovery window after expiry. Nicole dialogue is a hallucination and does not spawn an ally.
+Host-Kompositor: unabhängige pointer-transparente Ebene über dem Porträtband; keine zusätzliche Kampf-Grid-Zeile. Reguläre Kartenanimation 3,4 s normal/2,1 s schnell, 7 s Acknowledgement-Deadline; Marker-Encounter-Karte 2,0/1,2 s. Die Halluzinationssequenz ist davon getrennt. Skip und reduzierte Bewegung unterstützt. Technische Details/Visuals siehe [Asset-Pipeline](portrait-assets.md).
 
-Use the existing 338x550 WebP signature-card format and consistent ornate frame; use three new card assets and three standalone 96x96 WebP icons without moving existing atlas tiles, update registry and guide, keep offline precache and release version generated by the normal build. New original in-character lines are offline-safe in German, English and Russian; no fabricated game quotations. Add deterministic card-order, duration, cap, death, immunity, live/headless parity and offline-asset tests. Balance against representative high-end builds before deployment. The three card mechanics are implemented in the shared signature hooks and isolated logic checks passed. Three card WebPs (338x550) and three standalone icon WebPs (96x96) are committed, with verified Git content hashes in the source. The full build/check remains required before deployment.
+## Dynamic Encounter
 
-The current Isaac deck is Make Us Whole → Stasis Overload → RIG Emergency Protocol → Kinesis → Marker Convergence. RIG cleanses weapon and control effects once while preserving control immunity. Kinesis absorbs only the amount actually stored. Convergence cycles curse/echo/stasis/curse/echo on own actions; echo only follows a successful previous hit. Low-HP gate is checked after the other cards, not a death-prevention shield. No stat or base passive changes.
+KW_VIP_DYNAMIC: John würfelt nach 3–5 Runden (sofern keine Signatur aktiv) 45% Continental, 55% Overdrive; kein Crossover-Gast und keine 40%-Leerrunde mehr. Continental fünf Runden, normale John-Aktionen pausieren, reflektiert 65% des eingehenden Schadens, Heilung = 20% der Reflexion (LP-begrenzt). Overdrive ermöglicht einmal sechs statt drei Rage-Zusatztreffer.
 
-## Universal VIP cards
+Temporäre Verstärkung einmal pro Kampf, zwischen Signaturen: B-800/B-1000 gegenseitig; Demba kann Red ohne Bodyguard rufen; Kodexjäger Kundschafter/Ehrenwache, Dunkelphasenwesen Mimic/Phantom/Weber, Restkörper Slasher/Infektor. Auslösefenster 4–6 Runden (Demba 5–7); Gastdauer 3–5 Runden oder bis Gast besiegt wird. Gastwerte begrenzt; keine Gastkette und keine separate Sieg-/Lootabrechnung. Während Rückzug regeneriert ursprünglicher VIP 10% seiner Max-LP pro vollendeter Runde, gedeckelt; Rückkehr stellt dessen gespeicherten Zustand einschließlich Regeneration wieder her. Red allein besitzt das permanente Demba-Leibwächter-System. Isaac besitzt keinen echten Begleiter.
 
-20 new cards use the previous legacy-de artwork temporarily. All existing signature cards are exclusive to their original owner. Each VIP receives five different cards; Isaac retains his five native cards, John retains his three separate cinematic mechanics. The universal deck is curated per VIP, no player card inventory is introduced. Card titles and mechanic descriptions use DE/EN/RU runtime data; German words baked into temporary artwork remain until replacement.
+Headless PvE nutzt dieselben Kampf-Hooks; der NPC-Planer plant VIP-Herausforderungen nicht als Aktivität. Visuelle Abnahme und Endgame-Balance separat.
 
-## Isaac Marker encounter – v0.62.7
+## Isaac Klempke – fünf reguläre Signaturen
 
-Isaac (VIP 118) retains his five-card deck and rank. The independent, encounter-local Marker resource starts at zero. Landed direct hits add 4%, own crits add 8% more, incoming direct crits add 5%, successful stasis adds 15%, and a Kinesis discharge adds 10%. At 25% the regular stasis follow-up gains 25 percentage points; at 50% the storage cap rises to 150% of base attack; at 75% regular Marker echoes gain 30 percentage points and Isaac's HP is obscured only in the presentation. At 100% the next action opens the Nicole hallucination. The visual-only sequence does not consume combat actions or gameplay RNG. Skip and headless simulation bypass its presentation, not its mechanics.
+| Karte | Dauer | Regel |
+| --- | --- | --- |
+| Make Us Whole | 4 Runden | Treffer halbieren gegnerische Heilung für zwei Aktionen, +30% Zusatzschaden, Isaac heilt 3,5% Max-LP |
+| Stasis Overload | 3 Runden | Jeder zweite Treffer versucht Freeze (eine Aktion), sonst Slow; Treffer +45% Schaden, Kontrollimmunität gilt |
+| RIG Emergency Protocol | 3 Runden | 55% weniger direkter Schaden, 8% Max-LP Heilung je eigener Aktion, einmalige Entfernung von Waffen-DOT und Kontroll-Debuffs unter Erhalt der Immunität |
+| Kinesis – Return to Sender | 4 Runden | Speichert bis 40% eingehenden direkten Schadens, maximal Basisangriff bzw. 150% ab 50 Resonanz; nur gespeicherten Schaden verhindern; Entladung auf erfolgreichem eigenen Treffer, Verfall am Kartenende |
+| Marker – Convergence | 5 Runden | Einmalig nach vorigen Karten bei ≤25% LP: Runde 1/4 Heilungsfluch und Treffer-Echo speichern (60% bzw. 90% ab 75 Resonanz); 2/5 Echo; 3 Staseversuch |
 
-The encounter suspends the regular signature card and resumes it after five full two-action rounds. Infection affects the player's attack damage (×0.75), healing (×0.50), dodge (×0.70), and incoming damage (×1.15). The five relative rounds begin at the next action, regardless of action parity. R2 attempts stasis through the existing control-immunity rules and adds 60% damage to a successful direct attack; R3 stores up to 40% of incoming direct damage, capped at 150% of base attack; R4 releases it on a successful direct hit (otherwise the unused charge expires); R5 adds a 90% echo. Stored damage and echoes do not initiate further procs. After the fifth round, clear infection and reset resonance, then wait eight full rounds before building again. Existing revive HP floors remain unchanged.
+## Separater Marker-Encounter
 
-The new Marker meter, background, distortion and portrait/HUD overlays share the existing fight renderer. Nicole is a presentation-only image, not a combatant, and never modifies the profile. The encounter card animation reuses the existing large Make Us Whole artwork with a distinct encounter label. Three new WebP files are derived from the existing Marker Convergence artwork/icon; bespoke Nicole and industrial scene illustrations are not included. CSS provides the remaining atmosphere and reduced-motion behavior.
+Marker Resonance 0–100 ist kampfintern, unabhängig vom regulären Deck. +4 erfolgreicher eigener Treffer, zusätzlich +8 eigener Krit, +5 empfangener direkter Krit, +15 erfolgreiche Stase und +10 bei Kinesis-Entladung. Ab 25% regulärer Stase-Folgeangriff +25 Prozentpunkte (90→115%), ab 50% Speicherkapazität 150% statt 100% Basisangriff, ab 75% reguläres Echo +30 Prozentpunkte und Isaacs LP ausschließlich visuell verschleiert.
 
-Install the replacement ZIP over a clean v0.62.6 repository (`c4fa5b8`) and retain its relative directories. Generated engine and service-worker version are included. Run `npm run build`, `npm run check` and `node scripts/test-vip-signatures.mjs` before publishing. The browser-runtime test needs an accessible local browser/dev server; visual verification on real mobile/desktop browsers and live deployment remain required.
+Bei 100% vor der nächsten Aktion Nicole-Halluzination (5,15 s nominal in fünf Stufen: 500/1300/1500/1250/600 ms, abhängig vom Render-Tick). Beide Kämpfer pausieren, keine Kampfaktionen oder RNG; eigenes Nicole-WebP ersetzt temporär das Spielerporträt, ohne Profiländerung. Dedicated Nicole-Portrait statt früherem Karten-Crop; bestehende Industrial-Horror-Szene wird weiterverwendet und bleibt fünf Overload-Runden aktiv. Die separaten Overlays, Resonanzleiste, Stase, Phasenzähler und verzerrte LP-Darstellung ändern keine Kampfwerte.
 
-### Isaac presentation polish (0.62.8)
+Nach Cinematic startet Make Us Whole (Encounter, nicht gleichnamige reguläre Karte). Reguläre Signatur wird für zehn Aktionen suspendiert. Infektion fünf Runden: Spielerangriff ×0.75, Heilung ×0.50, Ausweichen relativ ×0.70, erlittener Schaden ×1.15. Runde 1 Infektion; 2 Staseversuch und +60% Zusatzschaden auf erfolgreichen direkten Treffer; 3 bis 40% direkter Schaden gespeichert, Cap 150% Basisangriff; 4 Entladung auf erfolgreichen direkten Treffer (bei Miss ungenutzt); 5 +90% Schadensecho. Keine rekursiven Procs. Danach Resonanz auf 0, acht Runden Cooldown, suspendierte Karte wieder aufnehmen. Bestehende Revive-Regeln bleiben. Headless/Skip überspringen nur Präsentation. Protokoll meldet Infektion, Phasen, Stase und Ende im bestehenden Format; keine LP-Vorher-/Nachher-Zeilen.
 
-Nicole now uses a dedicated generated WebP portrait; the industrial scene reuses the existing encounter art and stays in the Marker layer throughout all five Overload rounds. The portal uses Nicole rather than the regular signature image. The visible phase counter, stronger stasis frame, larger meter and shorter cinematic are presentation-only. Reduced motion remains supported.
+Tests: node scripts/test-vip-signatures.mjs, node scripts/test-marker-encounter.mjs, node scripts/test-epic-mechanics.mjs, node scripts/test-virtual-players.mjs, Browser-Regression. Marker-Spezialtest ist aktuell nicht separat in CI eingetragen. Die alte ZIP-Installationsanleitung und veraltete Release-Pending-Hinweise sind nicht mehr der aktuelle Arbeitsablauf; bestehende Build-/Deploy-Pipeline verwenden. Spielbalance und visuelle Abnahme bleiben Alpha-Aufgaben.
