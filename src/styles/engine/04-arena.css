@@ -160,3 +160,13 @@
 /* The shared bubble stays still; only its speaker pointer changes. */
 #app .arena .fighter.foe:has(.fightPortraitRow) .fightSpeech[data-speaker="red"]{--kw-speech-tail-x:27%}
 #app .arena .fighter.foe:has(.fightPortraitRow) .fightSpeech[data-speaker="dembe"]{--kw-speech-tail-x:77%}
+
+/* Combat-log filters only: keep the original header and battle panel geometry. */
+#app .raidLogHead{flex-wrap:nowrap;min-width:0;gap:3px}
+#app .raidLogHead>b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .raidLogHead>.row,#app .raidLogHead>.close{flex:none}
+#app .kwFightLogTabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
+#app .kwFightLogTabs>button{flex:none;white-space:nowrap;padding-inline:3px}
+#app :is(.raidRecent,.raidArchive)[data-log-filter="dialogue"]>.raidLine:not([data-log-group="dialogue"]),
+#app :is(.raidRecent,.raidArchive)[data-log-filter="combat"]>.raidLine:not([data-log-group="combat"]),
+#app :is(.raidRecent,.raidArchive)[data-log-filter="effects"]>.raidLine:not([data-log-group="effects"]){display:none}

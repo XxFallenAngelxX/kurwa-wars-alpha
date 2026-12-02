@@ -182,7 +182,7 @@ render=function(){
  const screen=$('screen'),before=page,nav=$('nav'),navLeft=nav.querySelector('.kwNavStrip')?.scrollLeft||0;
  const oldHeading=screen.querySelector('h2')?.textContent,world=screen.querySelector('.worldViewport'),worldLeft=world?.scrollLeft||0;
  const scrolls=[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid,.gemChoices')].map(e=>e.scrollTop);
- const scrollTop=screen.scrollTop,log=screen.querySelector('.raidRecent'),logTop=log?.scrollTop||0,follow=!log||log.scrollHeight-log.clientHeight-logTop<=24;
+ const scrollTop=screen.scrollTop,log=screen.querySelector('.raidRecent'),logTop=log?.scrollTop||0,follow=!battle?.logReading&&(!log||log.scrollHeight-log.clientHeight-logTop<=1);
  const encounter=screen.querySelector('.arena')?.dataset.kwFxEncounter;
  kwDirectRender();
  const strip=nav.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;

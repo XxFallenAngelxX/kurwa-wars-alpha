@@ -143,7 +143,7 @@ function chat46Compact(t){return kwCombatLogText(t)}
 function chat46Filtered(a,k){return a.filter(r=>k==='all'||k==='overview'||r.kind===k).slice(-150)}
 function chat46Dock(){
  let el=$('kwChatDock');if(el)return el;
- el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off"></div></div>';
+ el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off" onwheel="this.dataset.reading=1" ontouchstart="this.dataset.reading=1" onpointerdown="this.dataset.reading=1"></div></div>';
  $('app').append(el);chat46Stamp='';return el;
 }
 function chat46LegacyName(t){return String(t??'').replace(/\bDembe\b/g,'Demba').replaceAll('Дембе','Демба')}
@@ -162,7 +162,10 @@ function chat46Draw(){
  let a=chat46Entries(),last=a.at(-1),stamp=chat46FilterKey+'|'+s.lang+'|'+a.length+'|'+(last?.at||0)+'|'+(last?.t||'');
  if(stamp===chat46Stamp)return;chat46Stamp=stamp;
  let lang=s.lang==='ru'?'ru-RU':s.lang==='en'?'en-GB':'de-DE',history=panel.querySelector('.kwChatHistory');
- const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||history.scrollHeight-history.clientHeight-oldTop<=24;
+ const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||(!history.dataset.reading&&history.scrollHeight-history.clientHeight-oldTop<=1);
+ if(oldFilter!==chat46FilterKey)delete history.dataset.reading;
+ const first=!follow&&oldFilter===chat46FilterKey?Array.from(history.children).find(el=>el.offsetTop+el.offsetHeight>oldTop):null;
+ const anchor=first?.textContent,offset=first?first.offsetTop-oldTop:0;
  history.dataset.chatFilter=chat46FilterKey;
  history.innerHTML=chat46Filtered(a,chat46FilterKey).map(r=>{
   const kind=['combat','loot','system','dialogue','private'].includes(r.kind)?r.kind:'system',who=(kind==='combat'||r.scope==='combat')?chat46LegacyName(r.who):r.who||'',line=kind==='combat'?chat46LegacyName(chat46Compact(r.t)):r.scope==='combat'?chat46LegacyName(r.t):r.t;
@@ -170,9 +173,10 @@ function chat46Draw(){
   return '<div class="kwChatLine '+kind+(important?' important':'')+'"><time>'+new Date(r.at).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'})+'</time><div class="kwChatContent">'+(who?'<b>'+logEscape(who)+':</b> ':'')+'<span>'+logEscape(line)+'</span></div></div>';
  }).join('')||'<p class="muted">'+hubLabel('Noch keine Nachrichten.','No messages yet.','Сообщений пока нет.')+'</p>';
  history.scrollTop=follow?history.scrollHeight:oldTop;
+ if(anchor){const match=Array.from(history.children).find(el=>el.textContent===anchor);if(match)history.scrollTop=match.offsetTop-offset}
 }
 function chat46Sync(){
- if(chat46SeenState!==s){chat46SeenState=s;chat46SeenMsg=String(msg||'');chat46Stamp='';chat46Expanded=false;chat46FilterKey='all';let h=$('kwChatPanel')?.querySelector('.kwChatHistory');if(h)h.innerHTML=''}
+ if(chat46SeenState!==s){chat46SeenState=s;chat46SeenMsg=String(msg||'');chat46Stamp='';chat46Expanded=false;chat46FilterKey='all';let h=$('kwChatPanel')?.querySelector('.kwChatHistory');if(h){h.innerHTML='';delete h.dataset.reading}}
  else if(String(msg||'')!==chat46SeenMsg){chat46SeenMsg=String(msg||'');if(msg)chat46Add('system','',chat46Translate(msg))}
  if(chat46Expanded&&$('modal').hidden&&s.chat46Unread){s.chat46Unread=0;save()}
  chat46Draw();

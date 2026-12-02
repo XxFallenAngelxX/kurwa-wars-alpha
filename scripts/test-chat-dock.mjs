@@ -68,3 +68,18 @@ assert.equal(legacyNameFn('Дембе · Защита'),'Демба · Защи�
 assert.equal(legacyNameFn('Demba bleibt.'),'Demba bleibt.');
 assert.match(chat,/who=\(kind==='combat'\|\|r.scope==='combat'\)\?chat46LegacyName\(r.who\)/);
 console.log('OK legacy combat display name migration');
+
+const groups=new Function(part(combatSource,'function kwFightLogGroup(','function kwFightLogFilter(')+'return kwFightLogGroup')();
+assert.equal(groups({kind:'speech',t:'Nicole: hi'}),'dialogue');
+assert.equal(groups({kind:'critical',t:'Isaac trifft Held: 20346 Schaden (Krit)'}),'combat');
+assert.equal(groups({kind:'critical',t:'Marker · Stase-Folgeangriff · −9898 LP'}),'effects');
+assert.equal(groups({kind:'healing',t:'Regeneration: +200 LP'}),'effects');
+assert.equal(groups({kind:'incoming',t:'Isaac trifft Held'}),'combat');
+const pveTick=part(combatSource,'function tick(){','function speed(){');
+assert(pveTick.indexOf("battleLog(b,actor+hubLabel(' trifft '")<pveTick.indexOf("kwEpicLive(b,player,'hit',damage,crit)"));
+assert.match(combatSource,/follow=!battle\?\.logReading/);
+assert.match(read('src/engine/features/06-placement-tutorial-runtime.js'),/follow=!battle\?\.logReading/);
+assert.match(chat,/!history\.dataset\.reading&&/);
+assert.match(combatSource,/data-log-group="\$\{kwFightLogGroup\(r\)\}"/);
+assert.match(arenaCss,/data-log-filter="dialogue"/);
+console.log('OK combat log: filters, chronological direct hit before hit effects, manual scroll lock');
