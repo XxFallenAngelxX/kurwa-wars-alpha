@@ -89,8 +89,10 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright-core
           node scripts/test-browser-runtime.mjs
-          node scripts/test-gpu-pilot.mjs
-          node scripts/test-gpu-inventory.mjs
+      - name: Native GPU KTX2 regression
+        run: node scripts/test-gpu-pilot.mjs
+      - name: WASM inventory offline and context recovery regression
+        run: node scripts/test-gpu-inventory.mjs
       - name: Verify generated runtime remains reproducible
         run: npm run check
       - name: Generate current asset audit reports

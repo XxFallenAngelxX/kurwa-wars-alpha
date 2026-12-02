@@ -15,6 +15,19 @@ try{
  await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
  const wait=async()=>{await page.waitForFunction(()=>['ready','fallback'].includes(window.kwGpuInventory?.state),{},{timeout:45000});const st=await page.evaluate(()=>window.kwGpuInventory);assert.equal(st.state,'ready',st.error);return st};
  await wait();
+ // A fresh context starts in mandatory profile onboarding. Use the same
+ // genuine profile creation/reload path as the main browser regression.
+ await page.locator('button[onclick="profileCreateDialog()"]').click();
+ await page.locator('#profileInput').fill('GPU Browser Test');
+ await page.locator('button[onclick="submitProfile()"]').click();
+ await page.waitForFunction(()=>window.kwBoot?.finished===true&&typeof activeProfile!=='undefined'&&activeProfile.name==='GPU Browser Test'&&!onboard52,{},{timeout:90000});
+ assert(new URL(page.url()).searchParams.get('gpu')==='1','GPU opt-in lost on profile reload');
+ await wait();
+ const rendered=async(timeout=45000)=>{
+  try{await page.waitForFunction(()=>window.kwGpuInventory?.rendered>0||window.kwGpuInventory?.state==='fallback',{},{timeout})}
+  catch(e){console.error('GPU inventory diagnostic',await page.evaluate(()=>({gpu:window.kwGpuInventory,page,onboard52,grid:!!document.querySelector('#screen>.baggrid'),slots:[...document.querySelectorAll('#screen>.baggrid>button.slot.filled')].map(x=>({class:x.className,art:x.querySelector('img')?.src}))})));throw e}
+  const st=await page.evaluate(()=>window.kwGpuInventory);assert(st.rendered>0,JSON.stringify(st));
+ };
  const targets=await page.evaluate(async()=>{
   const {fetchPilotManifest,fetchUniversal,transcodeUniversal}=await import('./src/host/renderer/texture-client.js');
   const m=await fetchPilotManifest(),out={};
@@ -30,14 +43,18 @@ try{
   const id=catalog.findIndex((_,i)=>paths.has(new URL(itemArt({a:i}),document.baseURI).pathname.slice(1)));
   if(id<0)throw Error('No catalog item on pilot page');
   s.bag=[make(id,Math.max(1,s.level),0)];s.tutorial55=99;closeItem();go('Held');save();
+  if(page!=='Held'||onboard52||!document.querySelector('#screen>.baggrid>button.slot.filled'))throw Error('Inventory fixture did not enter Held');
   return {id,item:s.bag[0].id};
  });
- await page.waitForFunction(()=>window.kwGpuInventory?.rendered>0,{},{timeout:15000});
+ await rendered(15000);
  const slot=page.locator('#screen>.baggrid>button.slot.filled').first();
  assert.equal(await slot.locator('img').first().evaluate(x=>getComputedStyle(x).visibility),'hidden');
+ assert.deepEqual(await slot.evaluate(x=>({isolation:getComputedStyle(x).isolation,rank:getComputedStyle(x.querySelector('.rank')).zIndex,canvas:getComputedStyle(document.querySelector('canvas[data-kw-gpu-inventory]')).zIndex})),{isolation:'auto',rank:'5',canvas:'1'});
  await slot.click();await page.waitForSelector('#modal:not([hidden])');
+ await page.waitForFunction(()=>!document.querySelector('canvas[data-kw-gpu-inventory]'));
+ assert.equal(await slot.evaluate(x=>getComputedStyle(x).isolation),'isolate');
  await page.evaluate(()=>closeItem());
- await page.waitForFunction(()=>window.kwGpuInventory?.rendered>0);
+ await rendered();
  const loss=await page.evaluate(()=>{
   const canvas=document.querySelector('canvas[data-kw-gpu-inventory]'),gl=canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_lose_context');
   if(!ext)return false;window.__testRestoreGpu=()=>ext.restoreContext();ext.loseContext();return true;
@@ -45,12 +62,13 @@ try{
  assert(loss,'Context-loss extension unavailable');
  await page.waitForFunction(()=>window.kwGpuInventory?.state==='lost');
  assert.notEqual(await slot.locator('img').first().evaluate(x=>getComputedStyle(x).visibility),'hidden');
+ assert.equal(await slot.evaluate(x=>getComputedStyle(x).isolation),'isolate');
  await page.evaluate(()=>window.__testRestoreGpu());
- await page.waitForFunction(()=>window.kwGpuInventory?.rendered>0,{},{timeout:45000});
+ await rendered();
  await context.setOffline(true);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
- await wait();await page.waitForFunction(()=>window.kwGpuInventory?.rendered>0,{},{timeout:45000});
+ await wait();await page.evaluate(()=>{closeItem();go('Held')});await rendered();
  assert(await page.evaluate(item=>s.bag.some(x=>x.id===item),chosen.item));
  assert.deepEqual(errors,[]);
  console.log('GPU inventory offline/recovery:',JSON.stringify(await page.evaluate(()=>window.kwGpuInventory)),JSON.stringify(targets));

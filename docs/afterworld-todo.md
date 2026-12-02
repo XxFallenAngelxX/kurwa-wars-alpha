@@ -10,3 +10,5 @@ Nicht Teil des aktuellen Offline-Alpha-Migrationsumfangs. Kein Server vorausgese
 - CI: Dependency-Pins, Lizenzhinweise, Buildzeit und Artefaktgröße überwachen; Produktionsasset- und Debug-/Preview-Artefakte trennen.
 
 Aktuell priorisiert: 04b WASM/Inventar, 05 Texture Streaming & Cache offline, 06 plattformübergreifende Abnahme. Ungeprüfte Hardware- und Performance-Annahmen nicht als abgeschlossen markieren.
+
+- Vor Entfernen von Item-WebP aus dem Runtime-Artefakt: vollständiger Verbraucheraudit (direkte URLs, dynamische itemArt()/sprites[]-Aufrufe, Material-Fallback), visuelle Parität aller Oberflächen, vollständiger Offline-Start und Kontextwiederherstellung ohne Netzwerk. Diese Abnahme ist Teil der aktuellen Migration, nicht vom späteren Server abhängig.
