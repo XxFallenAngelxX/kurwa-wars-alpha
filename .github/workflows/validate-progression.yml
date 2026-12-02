@@ -145,7 +145,7 @@ jobs:
             assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sourceHash);
             unlinkSync(path);
           }
-          for (const [path, expected] of files) {
+          for (const [path, expected] of [...files,...ctx.self.KW_OPTIONAL_FILES]) {
             const bytes = readFileSync(resolve(site,path));
             const actual = createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
             assert.equal(actual,expected,`Staged asset mismatch: ${path}`);

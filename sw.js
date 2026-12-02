@@ -5,8 +5,13 @@ const root=new URL(self.registration.scope);
 const CACHE='kwars-offline-shell-v2-'+self.KW_RELEASE+'-'+root.href;
 const ASSETS='kwars-offline-art-v2-'+root.href;
 const AUDIO='kwars-offline-audio-v4-'+self.KW_AUDIO_RELEASE+'-'+root.href;
+const OPTIONAL='kwars-offline-optional-v1-'+root.href;
+const ATLAS_RELEASES='kwars-offline-atlas-receipt-v1-'+root.href;
 const audioFiles=KW_AUDIO_BANK.files;
 const files=new Map(self.KW_OFFLINE_FILES||[]);
+const core=new Set((self.KW_CORE_FILES||[]).map(([path])=>path));
+const optional=new Map(self.KW_OPTIONAL_FILES||[]);
+const texture=path=>/^assets\/gpu-runtime\/items-\d+-\d{3}\.ktx2$/.test(path);
 const artwork=path=>path.startsWith('assets/')&&path!=='assets/registry.js';
 const urlFor=(path,version)=>{const u=new URL(path,root);if(version)u.searchParams.set('v',version);return u.href};
 const keyFor=(path,version)=>urlFor(path,artwork(path)?version:null);
@@ -60,6 +65,15 @@ async function precache(cache,key,url,version,previous=[],activity=()=>{}){
  // Commit only complete, verified files. Successful downloads survive interruption.
  await cache.put(key,response);
 }
+const downloads=new Map();
+function ensureCached(cache,key,url,version,previous,activity){
+ let job=downloads.get(key);
+ if(!job){
+  job=precache(cache,key,url,version,previous,activity).finally(()=>downloads.delete(key));
+  downloads.set(key,job);
+ }
+ return job;
+}
 // One inventory for installation, startup verification and repair.
 let releaseCheck;
 async function ensureRelease(progress){
@@ -79,18 +93,19 @@ async function ensureRelease(progress){
    const present=existing.has(key);
    if(present&&(cache!==shell||await matchesBlob(await cache.match(key),version))){done++;continue}
    if(cache===shell)repairedShell.push(path);
-   jobs.push(()=>precache(cache,key,url,version,cache===shell?previousShells:[],activity));
+   jobs.push({priority:core.has(path)?0:1,run:()=>ensureCached(cache,key,url,version,cache===shell?previousShells:[],activity)});
   }
  }
  progress(done,total);
  // Refill each lane immediately; one slow file no longer blocks the next batch.
  // Stop assigning work on failure, but let in-flight writes finish before rejecting.
  const concurrency=6;
+ jobs.sort((a,b)=>a.priority-b.priority);
  let nextJob=0,failed=false,failure,lastReported=done;
  async function lane(){
   while(!failed&&nextJob<jobs.length){
    const job=jobs[nextJob++];
-   try{await job()}catch(error){if(!failed){failed=true;failure=error}return}
+   try{await job.run()}catch(error){if(!failed){failed=true;failure=error}return}
    done++;
    if(done>lastReported){lastReported=done;progress(done,total)}
   }
@@ -128,8 +143,22 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  }
  const art=await caches.open(ASSETS);
  const current=new Set(Array.from(files,([path,version])=>artwork(path)?keyFor(path,version):null).filter(Boolean));
+ // An open game may defer reload during combat. Keep its exact KTX2 pages
+ // through one completed transition, using content-versioned texture URLs.
+ const receipt=urlFor('__kw_atlas_release__');
+ try{
+  const history=await caches.open(ATLAS_RELEASES),last=await history.match(receipt);
+  if(last){
+   for(const [path,version] of await last.json())if(texture(path)&&/^[a-f0-9]{40}$/.test(version))current.add(keyFor(path,version));
+  }
+  await history.put(receipt,new Response(JSON.stringify([...files].filter(([path])=>texture(path)))));
+ }catch{}
  // Remove obsolete artwork versions only after the new release is complete.
  try{for(const key of await art.keys())if(!current.has(key.url))await art.delete(key)}catch{}
+ if((await caches.keys()).includes(OPTIONAL)){
+  const cache=await caches.open(OPTIONAL),keys=new Set(Array.from(optional,([path,version])=>urlFor(path,version)));
+  try{for(const key of await cache.keys())if(!keys.has(key.url))await cache.delete(key)}catch{}
+ }
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{
@@ -159,18 +188,25 @@ self.addEventListener('fetch',e=>{
  let path=u.pathname.slice(root.pathname.length);
  if(path.startsWith('assets/audio/')||req.headers.has('range'))return;
  if(path==='')path='index.html';
+ const versionHint=u.searchParams.get('v');
+ if(texture(path)&&/^[a-f0-9]{40}$/.test(versionHint)&&versionHint!==files.get(path)){
+  e.respondWith((async()=>await (await caches.open(ASSETS)).match(keyFor(path,versionHint))||Response.error())());
+  return;
+ }
  // Never serve index.html for an unrelated URL or optional API request.
- if(!files.has(path))return;
- const version=files.get(path),key=keyFor(path,version);
+ const isOptional=!files.has(path)&&optional.has(path);
+ if(!files.has(path)&&!isOptional)return;
+ const version=isOptional?optional.get(path):files.get(path);
+ const key=isOptional?urlFor(path,version):keyFor(path,version);
  e.respondWith((async()=>{
-  const cache=await caches.open(artwork(path)?ASSETS:CACHE);
+  const cache=await caches.open(isOptional?OPTIONAL:artwork(path)?ASSETS:CACHE);
   const cached=await cache.match(key);
   // Serve one consistent release, including on reload. Updates are handled by the worker.
-  if(cached)return cached;
+  const repair=texture(path)&&req.cache==='reload';
+  if(cached&&!repair)return cached;
   try{
-   const response=await fetch(urlFor(path,version),{cache:'reload'});
-   if(response.ok&&response.status===200){if(!await matchesBlob(response.clone(),version))return Response.error();try{await cache.put(key,response.clone())}catch{}}
-   return response;
+   await ensureCached(cache,key,urlFor(path,version),version);
+   return await cache.match(key)||Response.error();
   }catch{return Response.error()}
  })());
 });

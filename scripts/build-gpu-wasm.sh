@@ -26,6 +26,7 @@ for page in m["pages"]:
     data=file.read_bytes()
     if len(data)!=page["bytes"] or hashlib.sha256(data).hexdigest()!=page["sha256"]:
         raise ValueError(f"Atlas integrity mismatch: {file}")
+    page["blobHash"]=hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
     shutil.copyfile(file,out/file.name)
 result={"schema":2,"pages":m["pages"],"sprites":m["sprites"]}
 (out/"manifest.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")

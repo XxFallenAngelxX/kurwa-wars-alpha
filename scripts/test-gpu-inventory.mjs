@@ -178,8 +178,13 @@ try{
  await wait();await page.evaluate(()=>{closeItem();go('Held')});await rendered();
  await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
  assert(await page.evaluate(items=>items.every(id=>s.bag.some(x=>x.id===id)),chosen));
+ await page.evaluate(()=>go('Garage'));
+ await page.waitForFunction(()=>window.kwGpuInventory?.residentPages===0&&window.kwGpuInventory?.textureBytes===0,{},{timeout:38000});
+ await page.evaluate(()=>go('Held'));
+ await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
+ assert(await page.evaluate(items=>items.every(id=>s.bag.some(x=>x.id===id)),chosen));
  assert.deepEqual(errors,[]);
- console.log('GPU inventory offline/recovery:',JSON.stringify(await page.evaluate(()=>window.kwGpuInventory)),JSON.stringify(targets));
+ console.log('GPU inventory offline/recovery/residency:',JSON.stringify(await page.evaluate(()=>window.kwGpuInventory)),JSON.stringify(targets));
  await context.close();
  const software=await browser.newContext({viewport:{width:1280,height:720}});
  await software.addInitScript(()=>{

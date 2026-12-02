@@ -1,7 +1,8 @@
 import {SpriteDevice,selectFormat} from './gpu-device.js';
-import {fetchAtlasManifest,fetchUniversal,transcodeUniversal} from './texture-client.js';
+import {fetchAtlasManifest,fetchUniversal,createTextureTranscoder} from './texture-client.js';
 import {createDomItemArt} from './dom-item-art.js';
 const textureBudget=format=>(format==='rgba'?48:16)*1024*1024;
+const textureIdleMs=30000;
 export async function startInventoryGpu(){
  await window.kwOfflineReady;
  const m=await fetchAtlasManifest(),base=new URL('../../../',import.meta.url);
@@ -17,9 +18,9 @@ export async function startInventoryGpu(){
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
  let device,initialError;
  try{device=new SpriteDevice(canvas)}catch(error){initialError=error}
- const hidden=new Map();
+ const hidden=new Map(),transcoder=createTextureTranscoder();
  const mount=document.getElementById('mount'),domArt=createDomItemArt(mount,schedule);
- let frame=0,grid=null,position='',generation=0,format=device?selectFormat(device.caps):'rgba',stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set(),domPages=new Map();
+ let frame=0,reclaimTimer=0,grid=null,position='',generation=0,format=device?selectFormat(device.caps):'rgba',stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set(),domPages=new Map();
  const hasGpu=()=>!!device&&!disabled&&!device.lost;
  const resize=new ResizeObserver(schedule);
  const observe=new MutationObserver(schedule);
@@ -31,12 +32,25 @@ export async function startInventoryGpu(){
   reveal();canvas.remove();if(grid){resize.unobserve(grid);if(grid.style.position==='relative'&&position!==null)grid.style.position=position;grid=null}
  }
  function schedule(){if(!stopped&&!frame)frame=requestAnimationFrame(draw)}
+ function touch(file){residency.delete(file);residency.set(file,performance.now())}
+ function retainWanted(){
+  clearTimeout(reclaimTimer);
+  const now=performance.now();
+  let next=Infinity;
+  for(const [file,lastUsed] of residency){
+   if(wantedPages.has(file))continue;
+   const remaining=lastUsed+textureIdleMs-now;
+   if(remaining>0){next=Math.min(next,remaining);continue}
+   device.release(file);residency.delete(file);
+  }
+  if(Number.isFinite(next))reclaimTimer=setTimeout(()=>{retainWanted();schedule()},Math.ceil(next));
+ }
  function draw(){
   frame=0;if(stopped){detach();return}
   const modal=!!mount.querySelector('#modal:not([hidden])');
   const target=hasGpu()&&!modal?mount.querySelector('#screen>.baggrid:not(.grow)'):null;
   diagnostics={grid:!!target,hidden:document.hidden,modal,eligible:0,unmapped:0,style:0,geometry:0};
-  if(document.hidden){wantedPages.clear();domPages.clear();detach();return}
+  if(document.hidden){wantedPages.clear();domPages.clear();detach();retainWanted();return}
   if(target!==grid){
    detach();grid=target;
    if(grid){
@@ -60,7 +74,7 @@ export async function startInventoryGpu(){
    const scale=Math.min(q.width/rect.width,q.height/rect.height),w=rect.width*scale,h=rect.height*scale;
    wantedPages.add(rect.page);overlay.add(img);
    if(!residency.has(rect.page))continue;
-   residency.delete(rect.page);residency.set(rect.page,true);
+   touch(rect.page);
    if(!batches.has(rect.page))batches.set(rect.page,[]);
    batches.get(rect.page).push({x:q.left-b.left+(q.width-w)/2,y:q.top-b.top+(q.height-h)/2,w,h,rect});images.push({img,slot});
   }
@@ -75,10 +89,11 @@ export async function startInventoryGpu(){
    }
    if(captures.length&&!dom.encoding){
     const [file,rects]=captures[0];
-    residency.delete(file);residency.set(file,true);
+    touch(file);
     domArt.capture(device,pages.get(file),rects);
    }
    if(grid&&b.width>0&&b.height>0&&residency.size&&!device.render([...batches.values()].flat(),b.width,b.height,devicePixelRatio))throw Error('GPU draw unavailable');
+   retainWanted();
    // Slots normally create isolated stacking contexts. Only migrated slots
    // release isolation so their z-index 2+ frames/badges paint above the
    // shared z-index 1 canvas, rather than disappearing behind it.
@@ -90,7 +105,7 @@ export async function startInventoryGpu(){
   }catch(e){fallback(e)}
  }
  function fallback(e){
-  disabled=true;generation++;detach();
+  disabled=true;generation++;clearTimeout(reclaimTimer);detach();
   for(const file of residency.keys())device.release(file);
   residency.clear();format='rgba';initialError=e;state('software',0,e);schedule();
  }
@@ -109,7 +124,7 @@ export async function startInventoryGpu(){
   try{
    const buffer=await fetchUniversal(page);
    if(stopped||id!==generation||!wantedPages.has(file))return;
-   const decoded=await transcodeUniversal(buffer,target);
+   const decoded=await transcoder.transcode(buffer,target);
    if(stopped||id!==generation||!wantedPages.has(file)||!canFit(file))return;
    if(decoded.width!==page.width||decoded.height!==page.height||decoded.byteLength!==page.width*page.height*(target==='rgba'?4:1))throw Error('Transcoded atlas page dimensions mismatch');
    if(!hasGpu()){
@@ -122,12 +137,12 @@ export async function startInventoryGpu(){
     if(wantedPages.has(resident))continue;
     device.release(resident);residency.delete(resident);
    }
-   try{device.uploadDecoded(decoded,file);residency.set(file,true)}catch(e){fallback(e)}
+   try{device.uploadDecoded(decoded,file);touch(file)}catch(e){fallback(e)}
   }catch(e){if(id===generation)failed.set(file,e)}
   finally{pending=false;schedule()}
  }
  if(device)device.onChange=(s,e)=>{
-  if(s==='lost'){generation++;residency.clear();detach();format='rgba';state('lost');schedule()}
+  if(s==='lost'){generation++;clearTimeout(reclaimTimer);residency.clear();detach();format='rgba';state('lost');schedule()}
   else if(s==='restored'){generation++;disabled=false;initialError=undefined;failed.clear();format=selectFormat(device.caps);schedule()}else fallback(e)
  };
  observe.observe(mount,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','src']});
@@ -135,7 +150,7 @@ export async function startInventoryGpu(){
  window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);
  window.addEventListener('pagehide',e=>{
   if(e.persisted)return;
-  stopped=true;generation++;if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device?.dispose();domArt.dispose();
+  stopped=true;generation++;clearTimeout(reclaimTimer);if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device?.dispose();domArt.dispose();transcoder.dispose();
   mount.removeEventListener('load',schedule,true);
   window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);
  });

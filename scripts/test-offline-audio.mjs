@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {webcrypto} from 'node:crypto';
+import {createHash,webcrypto} from 'node:crypto';
 import {Script,createContext,runInNewContext} from 'node:vm';
 import {releaseVersion,offlineFiles} from './release-version.mjs';
 
@@ -16,11 +16,20 @@ const base='https://example.test/game/';
 const bankSource=await readFile(new URL('src/host/audio-bank.js',root),'utf8');
 const bank=runInNewContext(bankSource+'\nKW_AUDIO_BANK');
 const manifest=offlineFiles(),versionSource=releaseVersion();
+const tierContext={self:{}};
+runInNewContext(versionSource,tierContext);
+const tiers=tierContext.self;
+const requiredPaths=new Set(manifest.map(([path])=>path));
+assert.equal(tiers.KW_CORE_FILES.length+tiers.KW_BACKGROUND_FILES.length,requiredPaths.size);
+assert(tiers.KW_CORE_FILES.some(([path])=>path==='generated/engine-template.js'));
+assert(tiers.KW_BACKGROUND_FILES.some(([path])=>path.startsWith('assets/portraits/')));
+assert(tiers.KW_OPTIONAL_FILES.every(([path])=>!requiredPaths.has(path)));
+const networkPaths=[];
 const context=createContext({URL,Request,Response,Headers,Promise,Array,Number,String,Math,Error,AbortController,setTimeout,clearTimeout,crypto:webcrypto,TextEncoder,importScripts(path){
  new Script(path.includes('audio-bank')?bankSource:versionSource).runInContext(context);
  },self:{registration:{scope:base},navigator:{get onLine(){return online}},skipWaiting:async()=>{skipped++},clients:{claim:async()=>{claimed++}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}},
  caches:{open:async name=>cacheFor(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)},
- fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));if(path===failPath)return new Response(null,{status:503});if(path===transientPath&&transientFailures>0){transientFailures--;return new Response(null,{status:503})}if(path===wrongPath)return new Response('const KW_TEMPLATE="old iframe engine";');
+ fetch:async url=>{network++;if(!online)throw Error('offline');const path=decodeURIComponent(new URL(url).pathname.slice('/game/'.length));networkPaths.push(path);if(path===failPath)return new Response(null,{status:503});if(path===transientPath&&transientFailures>0){transientFailures--;return new Response(null,{status:503})}if(path===wrongPath)return new Response('const KW_TEMPLATE="old iframe engine";');
   return new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':path.endsWith('.mp3')?'audio/mpeg':'application/octet-stream'}})}
 });
 new Script(await readFile(new URL('sw.js',root),'utf8')).runInContext(context);
@@ -40,6 +49,9 @@ const art=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-ar
 const audio=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-audio-v4-'))[1];
 assert.equal(shell.size+art.size,manifest.length,'All runtime files must be precached');
 assert.equal(audio.size,bank.files.length,'All audio files must be precached');
+const firstBackground=networkPaths.findIndex(path=>tiers.KW_BACKGROUND_FILES.some(([p])=>p===path));
+for(const [path] of tiers.KW_CORE_FILES)assert(networkPaths.indexOf(path)>=0&&networkPaths.indexOf(path)<firstBackground,`Core asset should start before background: ${path}`);
+assert(!networkPaths.includes('gpu-preview.html'),'Optional preview must never block installation');
 online=false;
 async function request(path,range,cache){let result;const req=new Request(new URL(path,base),{...(range?{headers:{Range:range}}:{}),...(cache?{cache}:{})});
  for(const handler of handlers.fetch)handler({request:req,respondWith(p){assert(!result,'Multiple fetch handlers responded');result=p},waitUntil(){}});
@@ -75,3 +87,38 @@ const recovered=await gate();assert.equal(recovered.at(-1).type,'ready');assert.
 assert.equal(network,beforeRepair+1,'Repair exactly one stale engine file');
 assert.deepEqual(shell.get(engineKey).body,engineEntry.body);
 console.log('OK stale engine response rejected; mixed cached release repaired without downloading artwork');
+
+const beforeOptional=network;
+const previews=await Promise.all([request('gpu-preview.html'),request('gpu-preview.html?duplicate=1')]);
+assert(previews.every(response=>response.status===200));
+assert.equal(network,beforeOptional+1,'Coalesce concurrent downloads of the same optional asset');
+online=false;
+assert.equal((await request('gpu-preview.html')).status,200,'Previously visited optional page can be reused offline');
+assert.equal(network,beforeOptional+1);
+online=true;
+const atlasPage=manifest.find(([path])=>path.startsWith('assets/gpu-runtime/')&&path.endsWith('.ktx2'));
+if(atlasPage){
+ const [path,version]=atlasPage,key=base+path+'?v='+version,expected=art.get(key);
+ art.set(key,{...expected,body:new Uint8Array([0])});
+ const beforeAtlas=network;
+ const responses=await Promise.all([request(path,undefined,'reload'),request(path,undefined,'reload')]);
+ for(const response of responses)assert.deepEqual(new Uint8Array(await response.arrayBuffer()),expected.body);
+ assert.equal(network,beforeAtlas+1,'Repair a damaged KTX2 page once');
+ assert.deepEqual(art.get(key).body,expected.body);
+ const [,otherVersion]=manifest.find(([p])=>p!==path&&p.startsWith('assets/gpu-runtime/')&&p.endsWith('.ktx2'));
+ const previousEntry=[...art.entries()].find(([url])=>url.endsWith('?v='+otherVersion))[1];
+ const previousVersion=createHash('sha1').update('blob '+previousEntry.body.length+'\0').update(previousEntry.body).digest('hex');
+ const previousKey=base+path+'?v='+previousVersion;
+ art.set(previousKey,previousEntry);
+ const metadata=[...stores.entries()].find(([name])=>name.startsWith('kwars-offline-atlas-receipt-v1-'))[1];
+ const receipt=base+'__kw_atlas_release__';
+ metadata.set(receipt,{body:new TextEncoder().encode(JSON.stringify([[path,previousVersion]])),status:200,headers:[]});
+ await lifecycle('activate');
+ online=false;
+ assert.deepEqual(new Uint8Array(await (await request(path+'?v='+previousVersion)).arrayBuffer()),previousEntry.body);
+ assert.deepEqual(new Uint8Array(await (await request(path+'?v='+version)).arrayBuffer()),expected.body);
+ assert.equal(network,beforeAtlas+1,'A deferred old client can reuse its own KTX2 content offline');
+ await lifecycle('activate');
+ assert(!art.has(previousKey),'A second activation prunes the superseded KTX2 version');
+}
+console.log('OK prioritized release tiers, deduplicated optional downloads and verified KTX2 repair');

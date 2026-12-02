@@ -9,6 +9,6 @@ Nicht Teil des aktuellen Offline-Alpha-Migrationsumfangs. Kein Server vorausgese
 - Serverarchitektur später separat entwerfen: Authentifizierung, Datenmodell, autoritative Spiellogik, lokale/Online-Spielstandmigration, Synchronisation, Konfliktlösung, Anti-Cheat, Datenschutz, Betriebskosten; bis dahin keine Serverabhängigkeit oder Änderung des Save-Schemas.
 - CI: Dependency-Pins, Lizenzhinweise, Buildzeit und Artefaktgröße überwachen; Produktionsasset- und Debug-/Preview-Artefakte trennen.
 
-Offen sind Paket 05 (Texture Streaming und Offline-Cache) und Paket 06 (plattformübergreifende Abnahme). Der [Integrationsstand](asset-pipeline-2.md) dokumentiert GPU- und Canvas-2D-Fallbacktests sowie ausstehende Hardwaremessungen.
+Die plattformübergreifende Abnahme verfolgt Paket 06. Der [Integrationsstand](asset-pipeline-2.md) dokumentiert GPU-, Canvas-2D- und Cache-Regressionen sowie ausstehende Hardwaremessungen.
 
 - Vor Entfernen von Item-WebP aus dem Runtime-Artefakt: vollständiger Verbraucheraudit (direkte URLs, dynamische itemArt()/sprites[]-Aufrufe, Material-Fallback), visuelle Parität aller Oberflächen, vollständiger Offline-Start und Kontextwiederherstellung ohne Netzwerk. Diese Abnahme ist Teil der aktuellen Migration, nicht vom späteren Server abhängig.

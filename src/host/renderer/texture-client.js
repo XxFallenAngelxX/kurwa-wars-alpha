@@ -8,7 +8,8 @@ export async function fetchAtlasManifest(){
  const pages=new Map();
  for(const p of m.pages){
   if(!/^items-\d+-\d{3}\.ktx2$/.test(p.file)||pages.has(p.file)||!positiveInt(p.width,2048)||!positiveInt(p.height,2048)||
-     p.width%4||p.height%4||!positiveInt(p.sprites,16)||!positiveInt(p.bytes,16*1024*1024)||p.bytes<104||!/^[a-f0-9]{64}$/.test(p.sha256))throw Error('Invalid GPU atlas page');
+     p.width%4||p.height%4||!positiveInt(p.sprites,16)||!positiveInt(p.bytes,16*1024*1024)||p.bytes<104||
+     !/^[a-f0-9]{64}$/.test(p.sha256)||!/^[a-f0-9]{40}$/.test(p.blobHash))throw Error('Invalid GPU atlas page');
   pages.set(p.file,p);
  }
  const sources=new Set(),counts=new Map();
@@ -23,21 +24,63 @@ export async function fetchAtlasManifest(){
  return m;
 }
 export async function fetchUniversal(m){
- const response=await fetch(new URL(m.file,atlasRoot),{signal:AbortSignal.timeout(30000)});
- if(!response.ok)throw Error('GPU texture missing');
- const buffer=await response.arrayBuffer(),digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))].map(x=>x.toString(16).padStart(2,'0')).join('');
- if(buffer.byteLength!==m.bytes||digest!==m.sha256)throw Error('GPU texture integrity mismatch');
- return buffer;
+ const url=new URL(m.file,atlasRoot);
+ url.searchParams.set('v',m.blobHash);
+ async function read(cache){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+  try{
+   const response=await fetch(url,{cache,signal:controller.signal});
+   if(!response.ok)throw Error('GPU texture missing');
+   return await response.arrayBuffer();
+  }finally{clearTimeout(timeout)}
+ }
+ async function valid(buffer){
+  if(buffer.byteLength!==m.bytes)return false;
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer));
+  return Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')===m.sha256;
+ }
+ const initial=await read('default');
+ if(await valid(initial))return initial;
+ if(navigator.onLine!==false){
+  const repaired=await read('reload');
+  if(await valid(repaired))return repaired;
+ }
+ throw Error('GPU texture integrity mismatch');
 }
-// Termination releases the WASM heap after each bounded request.
-export function transcodeUniversal(buffer,format){
- return new Promise((resolve,reject)=>{
-  const worker=new Worker(new URL('./texture-worker.js',import.meta.url),{type:'module'});
-  let done=false;
-  const timer=setTimeout(()=>finish(Error('WASM transcode timeout')),20000);
-  function finish(error,value){if(done)return;done=true;clearTimeout(timer);worker.terminate();error?reject(error):resolve(value)}
-  worker.onmessage=e=>{if(e.data?.id!==1)return;const {error,result}=e.data;error?finish(Error(error)):finish(null,result)};
-  worker.onerror=e=>{e.preventDefault();finish(Error(e.message||'WASM worker failed'))};
-  worker.postMessage({id:1,buffer,format},[buffer]);
- });
+export function createTextureTranscoder(){
+ let worker,pending,id=0,idle;
+ function close(){
+  clearTimeout(idle);
+  worker?.terminate();worker=undefined;
+ }
+ function finish(error,result){
+  if(!pending)return;
+  const {resolve,reject,timer}=pending;
+  pending=undefined;clearTimeout(timer);
+  if(error){close();reject(error)}
+  else{idle=setTimeout(close,3000);resolve(result)}
+ }
+ function transcode(buffer,format){
+  if(pending)return Promise.reject(Error('WASM transcoder already has a request'));
+  clearTimeout(idle);
+  return new Promise((resolve,reject)=>{
+   if(!worker){
+    worker=new Worker(new URL('./texture-worker.js',import.meta.url),{type:'module'});
+    worker.onmessage=e=>{
+     if(!pending||e.data?.id!==pending.id)return;
+     finish(e.data.error?Error(e.data.error):null,e.data.result);
+    };
+    worker.onerror=e=>{e.preventDefault();finish(Error(e.message||'WASM worker failed'))};
+    worker.onmessageerror=()=>finish(Error('WASM worker response unreadable'));
+   }
+   const message={id:++id,buffer,format};
+   pending={id,resolve,reject,timer:setTimeout(()=>finish(Error('WASM transcode timeout')),20000)};
+   try{worker.postMessage(message,[buffer])}catch(e){finish(e)}
+  });
+ }
+ return {transcode,dispose(){finish(Error('WASM transcoder disposed'));close()}};
+}
+export async function transcodeUniversal(buffer,format){
+ const transcoder=createTextureTranscoder();
+ try{return await transcoder.transcode(buffer,format)}finally{transcoder.dispose()}
 }

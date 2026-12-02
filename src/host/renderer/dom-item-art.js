@@ -22,7 +22,7 @@ export function createDomItemArt(mount,schedule){
   }
  }
  function collect(findRect,overlay){
-  const pages=new Map();
+  const pages=new Map(),priority=new Map(),modal=mount.querySelector('#modal:not([hidden])');
   visible=new Set();
   let rendered=0;
   for(const img of mount.querySelectorAll('img[src]')){
@@ -42,10 +42,13 @@ export function createDomItemArt(mount,schedule){
    }else if(!encoding.has(rect.source)&&!failed.has(rect.source)&&ctx){
     if(!pages.has(rect.page))pages.set(rect.page,new Map());
     pages.get(rect.page).set(rect.source,rect);
+    const box=img.getBoundingClientRect();
+    const rank=modal?.contains(img)?0:box.right>0&&box.bottom>0&&box.left<innerWidth&&box.top<innerHeight?1:2;
+    priority.set(rect.page,Math.min(rank,priority.get(rect.page)??2));
    }
   }
   trim();
-  return {pages,rendered,encoding:encoding.size};
+  return {pages:new Map([...pages].sort(([a],[b])=>priority.get(a)-priority.get(b))),rendered,encoding:encoding.size};
  }
  function encode(rects,paint){
   for(const rect of rects.values()){
