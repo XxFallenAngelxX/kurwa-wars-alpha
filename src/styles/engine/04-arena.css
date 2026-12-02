@@ -176,4 +176,5 @@
 #app .kwFightLogTabs>button{font-size:10px;line-height:1.1;min-height:23px;padding:3px 4px;color:#b9afb9;background:#241e28;border:1px solid #554b58;box-shadow:none}
 #app .kwFightLogTabs>button[aria-pressed="true"]{color:#fff2df;background:#59545e;border-color:#928995;box-shadow:inset 0 1px #ffffff18}
 #app .raidLogHead>b{flex:0 1 auto}
-#app .raidLine .kwLogHP{display:inline;font-size:9px;color:#bdb2c0;white-space:normal;margin-left:5px}
+/* No browser scroll anchoring; only the explicit bottom check controls following. */
+#app :is(.raidRecent,.raidArchive,.kwChatHistory){overflow-anchor:none;scroll-behavior:auto}

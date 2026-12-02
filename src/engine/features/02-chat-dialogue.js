@@ -162,7 +162,7 @@ function chat46Draw(){
  let a=chat46Entries(),last=a.at(-1),stamp=chat46FilterKey+'|'+s.lang+'|'+a.length+'|'+(last?.at||0)+'|'+(last?.t||'');
  if(stamp===chat46Stamp)return;chat46Stamp=stamp;
  let lang=s.lang==='ru'?'ru-RU':s.lang==='en'?'en-GB':'de-DE',history=panel.querySelector('.kwChatHistory');
- const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||kwFightLogAtEnd(history);
+ const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=kwFightLogAtEnd(history);
  if(oldFilter!==chat46FilterKey)delete history.dataset.reading;
  const first=!follow&&oldFilter===chat46FilterKey?Array.from(history.children).find(el=>el.offsetTop+el.offsetHeight>oldTop):null;
  const anchor=first?.textContent,offset=first?first.offsetTop-oldTop:0;

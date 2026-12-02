@@ -80,7 +80,11 @@ const pveTick=part(combatSource,'function tick(){','function speed(){');
 assert(pveTick.indexOf("battleLog(b,actor+hubLabel(' trifft '")<pveTick.indexOf("kwEpicLive(b,player,'hit',damage,crit)"));
 assert.match(combatSource,/follow=kwFightLogAtEnd\(old\)/);
 assert.match(read('src/engine/features/06-placement-tutorial-runtime.js'),/follow=kwFightLogAtEnd\(log\)/);
-assert.match(chat,/kwFightLogAtEnd\(history\)/);assert.match(chat,/world45BattleLog\(b,t,kind,reward,meta\)/);
+assert.match(chat,/follow=kwFightLogAtEnd\(history\)/);assert.match(chat,/world45BattleLog\(b,t,kind,reward,meta\)/);
 assert.match(combatSource,/data-log-group="\$\{kwFightLogGroup\(r\)\}"/);
 assert.match(arenaCss,/data-log-filter~="dialogue"/);
 console.log('OK combat log: filters, chronological direct hit before hit effects, manual scroll lock');
+
+const exactEnd=new Function(part(combatSource,'function kwFightLogAtEnd(','function kwFightLogSetFilter(')+'return kwFightLogAtEnd')();
+assert(exactEnd(null));assert(exactEnd({scrollTop:100,scrollHeight:150,clientHeight:50}));for(const gap of [.25,1,8,20])assert(!exactEnd({scrollTop:100-gap,scrollHeight:150,clientHeight:50}));
+assert(!combatSource.includes('kwLogSnapshot')&&!combatSource.includes('kwLogReconcile')&&!combatSource.includes('kwLogHP'));console.log('OK exact bottom only, no LP before/after');

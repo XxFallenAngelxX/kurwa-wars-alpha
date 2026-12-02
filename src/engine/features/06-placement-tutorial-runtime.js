@@ -183,12 +183,11 @@ render=function(){
  const oldHeading=screen.querySelector('h2')?.textContent,world=screen.querySelector('.worldViewport'),worldLeft=world?.scrollLeft||0;
  const scrolls=[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid,.gemChoices')].map(e=>e.scrollTop);
  const scrollTop=screen.scrollTop,log=screen.querySelector('.raidRecent'),logTop=log?.scrollTop||0,follow=kwFightLogAtEnd(log);
- const encounter=screen.querySelector('.arena')?.dataset.kwFxEncounter;
  kwDirectRender();
  const strip=nav.querySelector('.kwNavStrip');if(strip)strip.scrollLeft=navLeft;
  const newWorld=screen.querySelector('.worldViewport');if(newWorld&&world)newWorld.scrollLeft=worldLeft;
  if(before===page&&screen.querySelector('h2')?.textContent===oldHeading){screen.scrollTop=scrollTop;[...screen.querySelectorAll('.raidArchive,.gmTimePanel,.hqInventory,.kwAchievementList,.kwRankList,.baggrid,.gemChoices')].forEach((e,i)=>e.scrollTop=scrolls[i]||0)}
- const nextLog=screen.querySelector('.raidRecent');if(nextLog)nextLog.scrollTop=follow||encounter!==screen.querySelector('.arena')?.dataset.kwFxEncounter?nextLog.scrollHeight:logTop;
+ const nextLog=screen.querySelector('.raidRecent');if(nextLog)nextLog.scrollTop=follow?nextLog.scrollHeight:logTop;
  window.kwRequestPresentation();
 };
 const kwCss55=document.createElement('style');kwCss55.textContent='.kw55Guide{max-height:88%;overflow:auto;gap:10px;text-align:left}.kw55GuideHead{display:flex;align-items:center;gap:8px;flex-shrink:0}.kw55GuideHead h3{flex:1;margin:0}.kw55GuideIntro{display:grid;gap:9px;padding:10px;background:#302431;border-radius:8px}.kw55GuideTile{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:45px;text-align:left;flex-shrink:0}.kw55GuideArticle{padding:10px;line-height:1.5}.kw55GuideArticle h4{margin:12px 0 4px}.kw55Editing [data-map-id]{touch-action:none!important;cursor:move!important;outline:1px dashed #ffd37a}.kw55Editing .kw55MapSelected{outline:3px solid #ffe397!important}.kw55MapLocked{opacity:.55}.kw55EditToggle{flex-shrink:0}';document.head.append(kwCss55);

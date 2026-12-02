@@ -193,14 +193,15 @@ try{
    kwFightLogSetFilter('combat');kwFightLogSetFilter('effects');
    const groups=[...recent.querySelectorAll('.raidLine')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.dataset.logGroup);
    const pressed=[...el.querySelectorAll('[aria-pressed="true"]')].map(n=>n.dataset.logTab);
-   const persisted=kwFightLogFilter({}),hp=battle.records[1].hp,heal=battle.records[2].hp;
+   const persisted=kwFightLogFilter({}),noHP=battle.records.every(r=>!('hp' in r))&&!recent.querySelector('.kwLogHP');
+   const exactBottom=kwFightLogAtEnd({scrollTop:100,scrollHeight:125,clientHeight:25}),onePixelUp=!kwFightLogAtEnd({scrollTop:99,scrollHeight:125,clientHeight:25}),fractionUp=!kwFightLogAtEnd({scrollTop:99.5,scrollHeight:125,clientHeight:25});
    kwFightLogSetFilter('effects');const removed=kwFightLogFilter(battle);
    kwFightLogSetFilter('all');const all=kwFightLogFilter(battle);
-   return {groups,pressed,persisted,hp,heal,removed,all};
+   return {groups,pressed,persisted,noHP,exactBottom,onePixelUp,fractionUp,removed,all};
   }finally{battle=prior;el.remove();if(stored===null)localStorage.removeItem(KW_LOG_PREF);else localStorage.setItem(KW_LOG_PREF,stored)}
  });
- assert.deepEqual(logAudit.groups,['combat','combat','effects']);assert.deepEqual(logAudit.pressed,['combat','effects']);assert.deepEqual(logAudit.persisted,['combat','effects']);assert.deepEqual(logAudit.hp,[['h',100,80]]);assert.deepEqual(logAudit.heal,[['h',80,90]]);assert.deepEqual(logAudit.removed,['combat']);assert.equal(logAudit.all.length,4);
- console.log('OK combat-log multi-select, persistent preferences, categories and HP snapshots');
+ assert.deepEqual(logAudit.groups,['combat','combat','effects']);assert.deepEqual(logAudit.pressed,['combat','effects']);assert.deepEqual(logAudit.persisted,['combat','effects']);assert(logAudit.noHP&&logAudit.exactBottom&&logAudit.onePixelUp&&logAudit.fractionUp);assert.deepEqual(logAudit.removed,['combat']);assert.equal(logAudit.all.length,4);
+ console.log('OK combat-log multi-select, persistent preferences, categories, exact bottom and no HP snapshots');
  const fleetRules=await page.evaluate(()=>{
   const t=window.kwFleetTest,at=l=>({fleet:{levels:Array(5).fill(l)}}),base=Array.from({length:5},(_,i)=>t.rideStats(i,at(0))),max=Array.from({length:5},(_,i)=>t.rideStats(i,at(100)));
   return {base:base.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),max:max.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),cost:t.rideEnergyCost(15,max[0]),free:t.rideEnergyRoll(15,max[0],()=>0),xp:t.rideXpReward(100,max[1],()=>0),snap:t.rideSnapshot(max[2]),rarity:max[3].rarityBoost,crystal:max[4].crystalExtra,legacy:t.rideStats(0,at(150)).energy};
