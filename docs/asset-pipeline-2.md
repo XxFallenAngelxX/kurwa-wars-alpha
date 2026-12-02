@@ -4,8 +4,8 @@ Spielversion 0.6.2 Alpha, ausschließlich main. Keine Gameplay-, Audio- oder Sav
 
 - Paket 01: Validierter Actions-Direktdeploy; erfolgreich abgenommen in Run 46898238331 (90a31d3).
 - Paket 02: Item-Asset-Identitäten, semantische Pfade und automatisch erzeugte Audits. 327 Katalogeinträge, 234 Item-Quellgrafiken. Andere Raw-Dateien bleiben bis zur gesicherten Kategorisierung erhalten. Erfolgreich abgenommen in Run 46899414859 (630ab9a).
-- Paket 03: Item-Atlas-Kandidat mit stabilen 4×4-Slots, pixelgetreuer WebP-Kodierung, Hash-/Alpha-/RGB-Prüfungen und Byte-/RAM-Audit. CI-Abnahme erforderlich. Keine Runtime-Aktivierung bis Paket 04.
-- Paket 04: Gemeinsamer Sprite-Renderer; alle Item-Oberflächen und Kampf-FX prüfen.
+- Paket 03: Item-Atlas-Kandidat mit stabilen 4×4-Slots, pixelgetreuer WebP-Kodierung, Hash-/Alpha-/RGB-Prüfungen und Byte-/RAM-Audit. Erfolgreich abgenommen in Run 46911014589 (67239d7). Lossless: 12.56 MB statt 3.69 MB Originale; nicht für Produktivbetrieb aktiviert.
+- Paket 04a: WebGL2-Sprite-Backend und isolierte Online-KTX2-Preview mit echten Item-Sprites. Native BC7/ASTC/ETC2/RGBA-Pilotdateien aus einer UASTC-Quelle, keine Änderung der Spiel-UI oder des Offline-Caches. CI-Abnahme erforderlich. Paket 04b: geprüfter WASM-Transcoder (CSP ohne unsafe-eval), vollständige Atlas-Gruppierung, Inventar-Integration und GPU-Kontextwiederherstellungstests. Erst nach Benchmarks aktivieren.
 - Paket 05: Core/Background/Optional-Cache; Audio-Inhalte unverändert.
 - Paket 06: Performance- und Regressionsabnahme.
 

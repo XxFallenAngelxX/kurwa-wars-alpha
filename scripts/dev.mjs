@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,relative,isAbsolute,extname} from 'node:path';
 import {root,generated} from './engine-build.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.svg':'image/svg+xml'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.svg':'image/svg+xml','.ktx2':'image/ktx2','.wasm':'application/wasm'};
 // Optional server-side, OpenAI-compatible dialogue adapter. Never serve keys or send player identity.
 const VIP_PERSONAS={"0":"T-800, terse system reports","2":"T-1000, clinical reconstruction reports","3":"Reddington, cultivated, dry irony, loyalty to Dembe, never street slang","4":"Dembe, concise, calm, dry replies, moral compass","5":"Wick, terse, mournful, obligations and lost peace","6":"Rambo, weary veteran, survival","7":"Rocky, persevering boxer","8":"Cobretti, concise duty-focused","10":"disciplined martial artist Chuck Norris","12":"Bruce Lee, philosophical adaptability","107":"elder alien hunter, honor","117":"Typhon sensor readouts, nonverbal","118":"Isaac, engineer on Ishimura seeking Nicole, distressed by Marker","128":"Necromorph tissue diagnostics, nonverbal"};
 const dialogueEvents=['critical','dodge','ability','advantage','pressure','rematch','neutral','armor','rage'];

@@ -71,3 +71,7 @@ Registry enthält im geprüften Stand 776 kanonische Grafik-Keys; Offline-Manife
 ## Wartungsregeln
 
 Quellcode/Assets ändern, nicht generated-Dateien von Hand. Versionsnummer nicht ohne freigegebenen Meilenstein ändern. Tests und Dokumentation bei konkretem Verhaltenswechsel aktualisieren. IDs, Save-Keys und Cache-Protokoll nur mit eigener Migration ändern. Rückwärtskompatibilität von gespeicherten Profilen und realen Geräten bleibt ein eigenes Abnahmethema.
+
+## GPU-Pilot (Paket 04a)
+
+Der optionale Einstieg `gpu-preview.html` nutzt einen gemeinsamen WebGL2-Kontext, native KTX2-Texturen, einen Sprite-Batch und normale DOM-Buttons. Er liest/schreibt keine Spielstände. Die bisherige Produktions-UI und das Offline-Protokoll bleiben unverändert. CI erzeugt eine UASTC-Datei aus der ersten geprüften Item-Atlas-Seite mit KTX-Software 4.4.2 (Release-Archiv per SHA-256 geprüft) und transkodiert diese beim Build in BC7, ASTC 4x4, ETC2 RGBA und RGBA8. Der Preview lädt anhand der WebGL-Fähigkeiten genau eine native Variante, prüft deren SHA-256 und gibt die temporäre CPU-Kopie nach Upload frei. Die Dateien werden nur im optionalen Online-Pilot genutzt, nicht im Pflichtcache. Kein allgemeines unsafe-eval und keine externe Browser-CDN-Abhängigkeit. Die UASTC-Datei ist noch kein clientseitig transkodierter Runtime-Pfad. Nächste Schritte: CSP-kompatibler WASM-Transcoder, vollständige GPU-Atlas-Benchmarks, Inventar-Anbindung und Context-Recovery-Abnahme. Keine Aussage über echte Android-/Steam-GPU-Performance aus einem SwiftShader-CI-Test ableiten.

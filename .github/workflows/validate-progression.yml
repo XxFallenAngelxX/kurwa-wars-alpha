@@ -60,6 +60,25 @@ jobs:
       - name: Build and verify candidate item atlases
         run: |
           python scripts/build-item-atlas.py --inventory "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json" --output "$RUNNER_TEMP/kurvflict-audit/item-atlases"
+      - name: Install pinned KTX pilot toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ktx-4.4.2.tar.bz2"
+          curl --fail --location --retry 2 -o "$archive" https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2
+          echo "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/ktx-tools"
+          tar -xjf "$archive" -C "$RUNNER_TEMP/ktx-tools"
+          ktx=$(find "$RUNNER_TEMP/ktx-tools" -type f -name ktx -print -quit)
+          test -x "$ktx"
+          echo "KW_KTX=$ktx" >> "$GITHUB_ENV"
+          lib=$(find "$RUNNER_TEMP/ktx-tools" -name 'libktx.so*' -print -quit)
+          if [ -n "$lib" ]; then echo "LD_LIBRARY_PATH=$(dirname "$lib")" >> "$GITHUB_ENV"; fi
+      - name: Build native KTX2 GPU pilot and validate in Chromium
+        run: |
+          python scripts/build-gpu-pilot.py --atlas "$RUNNER_TEMP/kurvflict-audit/item-atlases" --output assets/gpu-preview --ktx "$KW_KTX"
+          node scripts/test-gpu-pilot.mjs
+          cp assets/gpu-preview/manifest.json "$RUNNER_TEMP/kurvflict-audit/gpu-pilot.json"
       - name: Upload source-specific asset audit
         uses: actions/upload-artifact@v4
         with:
@@ -73,7 +92,7 @@ jobs:
           set -euo pipefail
           site="$RUNNER_TEMP/kurvflict-pages"
           mkdir -p "$site"
-          cp -a index.html gm.html manifest.webmanifest sw.js world-layout.js .nojekyll assets generated src "$site/"
+          cp -a index.html gm.html gpu-preview.html manifest.webmanifest sw.js world-layout.js .nojekyll assets generated src "$site/"
           node --input-type=module - "$site" <<'JS'
           import { readFileSync } from 'node:fs';
           import { resolve } from 'node:path';
