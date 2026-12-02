@@ -183,6 +183,24 @@ try{
   }
  }finally{await page.setViewportSize(fleetViewport)}
  console.log('OK fleet: fixed art, six cells, picker and action geometry across four viewports, all vehicles, languages and contract states');
+ // Combat-log preferences must combine, survive a new battle and update both views.
+ const logAudit=await page.evaluate(()=>{
+  const prior=battle,stored=localStorage.getItem(KW_LOG_PREF);
+  const el=document.createElement('div');el.innerHTML='<div class="kwFightLogTabs"></div><div class="raidRecent" style="height:25px;overflow:auto"></div>';document.querySelector('#app').append(el);
+  try{
+   localStorage.removeItem(KW_LOG_PREF);battle={turn:2,h:100,e:200,records:[]};battleLog(battle,'Start');battle.h=80;battleLog(battle,'Attack','critical',false,{group:'combat'});battle.h=90;battleLog(battle,'Heal','healing');battleLog(battle,'Dialog','speech');battleLog(battle,'Effect','buff');
+   el.querySelector('.kwFightLogTabs').outerHTML=kwFightLogTabs(battle);const recent=el.querySelector('.raidRecent');recent.dataset.logFilter=kwFightLogFilter(battle).join(' ');recent.innerHTML=battle.records.map(logRow).join('');
+   kwFightLogSetFilter('combat');kwFightLogSetFilter('effects');
+   const groups=[...recent.querySelectorAll('.raidLine')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.dataset.logGroup);
+   const pressed=[...el.querySelectorAll('[aria-pressed="true"]')].map(n=>n.dataset.logTab);
+   const persisted=kwFightLogFilter({}),hp=battle.records[1].hp,heal=battle.records[2].hp;
+   kwFightLogSetFilter('effects');const removed=kwFightLogFilter(battle);
+   kwFightLogSetFilter('all');const all=kwFightLogFilter(battle);
+   return {groups,pressed,persisted,hp,heal,removed,all};
+  }finally{battle=prior;el.remove();if(stored===null)localStorage.removeItem(KW_LOG_PREF);else localStorage.setItem(KW_LOG_PREF,stored)}
+ });
+ assert.deepEqual(logAudit.groups,['combat','combat','effects']);assert.deepEqual(logAudit.pressed,['combat','effects']);assert.deepEqual(logAudit.persisted,['combat','effects']);assert.deepEqual(logAudit.hp,[['h',100,80]]);assert.deepEqual(logAudit.heal,[['h',80,90]]);assert.deepEqual(logAudit.removed,['combat']);assert.equal(logAudit.all.length,4);
+ console.log('OK combat-log multi-select, persistent preferences, categories and HP snapshots');
  const fleetRules=await page.evaluate(()=>{
   const t=window.kwFleetTest,at=l=>({fleet:{levels:Array(5).fill(l)}}),base=Array.from({length:5},(_,i)=>t.rideStats(i,at(0))),max=Array.from({length:5},(_,i)=>t.rideStats(i,at(100)));
   return {base:base.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),max:max.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),cost:t.rideEnergyCost(15,max[0]),free:t.rideEnergyRoll(15,max[0],()=>0),xp:t.rideXpReward(100,max[1],()=>0),snap:t.rideSnapshot(max[2]),rarity:max[3].rarityBoost,crystal:max[4].crystalExtra,legacy:t.rideStats(0,at(150)).energy};

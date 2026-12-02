@@ -167,6 +167,13 @@
 #app .raidLogHead>.row,#app .raidLogHead>.close{flex:none}
 #app .kwFightLogTabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
 #app .kwFightLogTabs>button{flex:none;white-space:nowrap;padding-inline:3px}
-#app :is(.raidRecent,.raidArchive)[data-log-filter="dialogue"]>.raidLine:not([data-log-group="dialogue"]),
-#app :is(.raidRecent,.raidArchive)[data-log-filter="combat"]>.raidLine:not([data-log-group="combat"]),
-#app :is(.raidRecent,.raidArchive)[data-log-filter="effects"]>.raidLine:not([data-log-group="effects"]){display:none}
+#app :is(.raidRecent,.raidArchive)[data-log-filter]:not([data-log-filter~="dialogue"])>.raidLine[data-log-group="dialogue"],
+#app :is(.raidRecent,.raidArchive)[data-log-filter]:not([data-log-filter~="combat"])>.raidLine[data-log-group="combat"],
+#app :is(.raidRecent,.raidArchive)[data-log-filter]:not([data-log-filter~="effects"])>.raidLine[data-log-group="effects"],
+#app :is(.raidRecent,.raidArchive)[data-log-filter]:not([data-log-filter~="healing"])>.raidLine[data-log-group="healing"]{display:none}
+
+/* Multi-select: neutral active state, no extra row or panel height. */
+#app .kwFightLogTabs>button{font-size:10px;line-height:1.1;min-height:23px;padding:3px 4px;color:#b9afb9;background:#241e28;border:1px solid #554b58;box-shadow:none}
+#app .kwFightLogTabs>button[aria-pressed="true"]{color:#fff2df;background:#59545e;border-color:#928995;box-shadow:inset 0 1px #ffffff18}
+#app .raidLogHead>b{flex:0 1 auto}
+#app .raidLine .kwLogHP{display:inline;font-size:9px;color:#bdb2c0;white-space:normal;margin-left:5px}
