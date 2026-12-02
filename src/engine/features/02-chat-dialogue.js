@@ -143,7 +143,7 @@ function chat46Compact(t){return kwCombatLogText(t)}
 function chat46Filtered(a,k){return a.filter(r=>k==='all'||k==='overview'||r.kind===k).slice(-150)}
 function chat46Dock(){
  let el=$('kwChatDock');if(el)return el;
- el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off" onwheel="this.dataset.reading=1" ontouchstart="this.dataset.reading=1" onpointerdown="this.dataset.reading=1"></div></div>';
+ el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off" onscroll="this.dataset.reading=kwFightLogAtEnd(this)?'':'1'"></div></div>';
  $('app').append(el);chat46Stamp='';return el;
 }
 function chat46LegacyName(t){return String(t??'').replace(/\bDembe\b/g,'Demba').replaceAll('Дембе','Демба')}
@@ -162,7 +162,7 @@ function chat46Draw(){
  let a=chat46Entries(),last=a.at(-1),stamp=chat46FilterKey+'|'+s.lang+'|'+a.length+'|'+(last?.at||0)+'|'+(last?.t||'');
  if(stamp===chat46Stamp)return;chat46Stamp=stamp;
  let lang=s.lang==='ru'?'ru-RU':s.lang==='en'?'en-GB':'de-DE',history=panel.querySelector('.kwChatHistory');
- const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||(!history.dataset.reading&&history.scrollHeight-history.clientHeight-oldTop<=1);
+ const oldFilter=history.dataset.chatFilter,oldTop=history.scrollTop,follow=oldFilter!==chat46FilterKey||kwFightLogAtEnd(history);
  if(oldFilter!==chat46FilterKey)delete history.dataset.reading;
  const first=!follow&&oldFilter===chat46FilterKey?Array.from(history.children).find(el=>el.offsetTop+el.offsetHeight>oldTop):null;
  const anchor=first?.textContent,offset=first?first.offsetTop-oldTop:0;
@@ -188,7 +188,7 @@ let world45BubbleCount=0;
 function kwFightSpeechDuration(text){return Math.max(2800,Math.min(9000,1000+String(text).length*55))}
 function kwFightSpeechLine(b,speaker,now=Date.now()){if(b.markerVisual){const d=b.dialogue45?.[speaker];return d?{text:d.text,speaker:d.speaker||speaker}:null}const duo=b.redCompanionSpeech;if(speaker==='enemy'&&duo&&duo.until>now){if(duo.red&&now<duo.switchAt)return {text:duo.red,speaker:'red'};return {text:duo.text,speaker:'dembe'}}const d=b.dialogue45?.[speaker];return d&&d.until>now?{text:d.text,speaker:speaker==='enemy'&&b.foe?.redGuard?'red':speaker}:null}
 function world45QueueFightSpeech(b,speaker,text){const index=world45BubbleCount++%10;if(index===2||index===5||index===8)return;b.dialogue45??={};b.dialogue45[speaker]={text,until:Date.now()+kwFightSpeechDuration(text)};}
-battleLog=function(b,t,kind='system',reward=false){world45BattleLog(b,t,kind,reward);if(kind==='speech'){b.dialogue45??={};const quoted=String(t).match(/^(.+?):\s*„([\s\S]*)“$/),who=quoted?quoted[1]:b.o.enemy,line=chat46Translate(quoted?quoted[2]:b.warning||String(t));if(b.o.vip){b.dialogue45.enemy={text:line,until:Date.now()+kwFightSpeechDuration(line)}}else world45QueueFightSpeech(b,'enemy',line);chat46Add('dialogue',kwCombatLogName(who),line,'combat')}else{const line=kwCombatLogText(chat46Translate(t)),name=b.o?.enemy,short=name?kwCombatLogName(name):'',compact=name&&short!==name?line.split(name).join(short):line,detail=chat46Routine({kind:'combat',t:compact})?'routine':'important';chat46Add('combat','',compact,'combat',detail)}};
+battleLog=function(b,t,kind='system',reward=false,meta={}){world45BattleLog(b,t,kind,reward,meta);if(kind==='speech'){b.dialogue45??={};const quoted=String(t).match(/^(.+?):\s*„([\s\S]*)“$/),who=quoted?quoted[1]:b.o.enemy,line=chat46Translate(quoted?quoted[2]:b.warning||String(t));if(b.o.vip){b.dialogue45.enemy={text:line,until:Date.now()+kwFightSpeechDuration(line)}}else world45QueueFightSpeech(b,'enemy',line);chat46Add('dialogue',kwCombatLogName(who),line,'combat')}else{const line=kwCombatLogText(chat46Translate(t)),name=b.o?.enemy,short=name?kwCombatLogName(name):'',compact=name&&short!==name?line.split(name).join(short):line,detail=chat46Routine({kind:'combat',t:compact})?'routine':'important';chat46Add('combat','',compact,'combat',detail)}};
 // Deterministic cinematic dialogue: use the same log/chat and speech slot as regular VIP dialogue.
 const KW_MARKER_DIALOGUE={1:['Nicole …?','Nicole …?','Николь …?'],2:['Mach uns ganz, Isaac.','Make us whole, Isaac.','Сделай нас единым целым, Айзек.'],3:['Nein … das kann nicht echt sein.','No … this cannot be real.','Нет … это не может быть правдой.']};
 function kwMarkerDialogue(b,stage){

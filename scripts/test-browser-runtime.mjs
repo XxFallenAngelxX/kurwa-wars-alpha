@@ -188,7 +188,7 @@ try{
   const prior=battle,stored=localStorage.getItem(KW_LOG_PREF);
   const el=document.createElement('div');el.innerHTML='<div class="kwFightLogTabs"></div><div class="raidRecent" style="height:25px;overflow:auto"></div>';document.querySelector('#app').append(el);
   try{
-   localStorage.removeItem(KW_LOG_PREF);battle={turn:2,h:100,e:200,records:[]};battleLog(battle,'Start');battle.h=80;battleLog(battle,'Attack','critical',false,{group:'combat'});battle.h=90;battleLog(battle,'Heal','healing');battleLog(battle,'Dialog','speech');battleLog(battle,'Effect','buff');
+   localStorage.removeItem(KW_LOG_PREF);battle={turn:2,h:100,e:200,records:[]};world45BattleLog(battle,'Start');battle.h=80;world45BattleLog(battle,'Attack','critical',false,{group:'combat'});battle.h=90;world45BattleLog(battle,'Heal','healing');world45BattleLog(battle,'Dialog','speech');world45BattleLog(battle,'Effect','buff');
    el.querySelector('.kwFightLogTabs').outerHTML=kwFightLogTabs(battle);const recent=el.querySelector('.raidRecent');recent.dataset.logFilter=kwFightLogFilter(battle).join(' ');recent.innerHTML=battle.records.map(logRow).join('');
    kwFightLogSetFilter('combat');kwFightLogSetFilter('effects');
    const groups=[...recent.querySelectorAll('.raidLine')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.dataset.logGroup);
