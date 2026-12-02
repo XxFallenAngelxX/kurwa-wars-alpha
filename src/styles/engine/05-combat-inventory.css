@@ -410,3 +410,30 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .arena[data-kw-marker-echo="1"] .fighter:not(.foe) .fightart::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 5px 0 #f35b6b80,inset -5px 0 #61d6f280;animation:kwMarkerEchoAfterimage .7s ease-out both}
 @keyframes kwMarkerEchoAfterimage{from{opacity:.9;transform:translateX(4px)}to{opacity:0;transform:none}}
 @media(prefers-reduced-motion:reduce){#app .arena[data-kw-marker-echo="1"] .fighter:not(.foe) .fightart::before{animation:none;opacity:.5}}
+
+/* Isaac encounter presentation: persistent scene is independent of the action-card portal. */
+#app .arena[data-kw-marker="2"],#app .arena[data-kw-marker="3"],#app .arena[data-kw-marker="4"],#app .arena[data-kw-marker-active="1"]{background:#1c0912!important}
+#app .arena[data-kw-marker]:not([data-kw-marker=""]) .kwMarkerBackground{z-index:0}
+#app .arena[data-kw-marker]:not([data-kw-marker=""]) :is(.fighter,.vs){z-index:2;position:relative}
+#app .arena[data-kw-marker]:not([data-kw-marker=""]) .battleControls{z-index:4}
+#app .arena[data-kw-marker]:not([data-kw-marker=""]) .kwMarkerIndustrial{opacity:.80;filter:saturate(1.15) brightness(.88);object-position:center}
+#app .arena[data-kw-marker="2"] .kwMarkerIndustrial{opacity:.52}
+#app .arena[data-kw-marker]:not([data-kw-marker=""]) .kwMarkerGhost{left:18%;top:37%;width:64%;height:62%;object-fit:contain;object-position:center;opacity:.40;filter:grayscale(.25) brightness(1.18) drop-shadow(0 0 12px #f88489);mask-image:radial-gradient(ellipse at 50% 43%,#000 34%,#000c 51%,transparent 77%);animation:kwNicoleDrift 4.5s ease-in-out infinite alternate}
+#app .arena[data-kw-marker="4"] .kwMarkerGhost,#app .arena[data-kw-marker-active="1"] .kwMarkerGhost{opacity:.84}
+#app .arena[data-kw-marker="4"] .kwMarkerGlyph{left:41%;top:8%;width:18%;height:34%;opacity:.48;filter:drop-shadow(0 0 8px #f75c53)}
+#app .arena[data-kw-marker="4"] .kwMarkerFog{opacity:.5;animation-duration:8s}
+#app .arena[data-kw-marker="4"] .kwMarkerDistortion{opacity:.25}
+#app .arena .fighter .kwMarkerMeter{top:calc(var(--speech-height) + var(--fighter-gap) + var(--portrait-edge) - 23px);width:var(--portrait-edge);height:23px;padding:3px 4px;gap:4px;font-size:10px;font-weight:900;border-color:var(--kw-marker-color);background:#160b13f5;box-shadow:0 0 6px var(--kw-marker-color)}
+#app .arena .kwMarkerMeterSegments{height:11px;gap:3px}
+#app .arena .kwMarkerMeterLabel{font-size:clamp(9px,2.7vw,12px);max-width:65%;overflow:hidden;text-overflow:ellipsis}
+#app .arena .kwMarkerStasis{z-index:2;border:2px solid #a9eaff;box-shadow:inset 0 0 13px #66d8ff,0 0 9px #66d8ff;background:linear-gradient(135deg,#aff2ff65 0%,transparent 24%,transparent 75%,#73ceff65 100%),repeating-linear-gradient(45deg,transparent 0 21px,#b7edff30 21px 22px);animation:kwMarkerIce 2.4s ease-in-out infinite alternate}
+#app .arena[data-kw-marker-visual="1"] .fighter:not(.foe) .fightart>img,#app .arena[data-kw-marker-visual="2"] .fighter:not(.foe) .fightart>img,#app .arena[data-kw-marker-visual="3"] .fighter:not(.foe) .fightart>img{filter:brightness(1.13) contrast(1.08) drop-shadow(2px 0 #e93855aa) drop-shadow(-2px 0 #37c6ea99)}
+#app .arena .kwMarkerSequence{z-index:3;bottom:7px;left:4%;right:4%;padding:5px 8px;line-height:1.1;background:linear-gradient(90deg,transparent,#160a11eb 12% 88%,transparent)}
+#app .arena .kwMarkerSequence b{font-size:clamp(12px,3.8vw,19px);letter-spacing:.08em}
+#app .arena .kwMarkerSequence small{font-size:clamp(9px,2.8vw,13px);margin-top:3px;color:#ffe2dc}
+#app .arena .kwMarkerPhaseSteps{display:flex;justify-content:center;gap:4px;margin:5px auto 0;width:45%}
+#app .arena .kwMarkerPhaseSteps i{height:3px;flex:1;background:#5b2838;border-radius:1px}
+#app .arena .kwMarkerPhaseSteps i.on{background:#ff7166;box-shadow:0 0 5px #f84b54}
+@keyframes kwNicoleDrift{from{transform:translateY(0) scale(.98)}to{transform:translateY(-5px) scale(1.04)}}
+@keyframes kwMarkerIce{from{box-shadow:inset 0 0 7px #66d8ff,0 0 4px #66d8ff}to{box-shadow:inset 0 0 18px #a9eaff,0 0 10px #66d8ff}}
+@media(prefers-reduced-motion:reduce){#app .arena .kwMarkerGhost,#app .arena .kwMarkerStasis{animation:none!important}}

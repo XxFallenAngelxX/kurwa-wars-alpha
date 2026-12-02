@@ -37,3 +37,7 @@ The encounter suspends the regular signature card and resumes it after five full
 The new Marker meter, background, distortion and portrait/HUD overlays share the existing fight renderer. Nicole is a presentation-only image, not a combatant, and never modifies the profile. The encounter card animation reuses the existing large Make Us Whole artwork with a distinct encounter label. Three new WebP files are derived from the existing Marker Convergence artwork/icon; bespoke Nicole and industrial scene illustrations are not included. CSS provides the remaining atmosphere and reduced-motion behavior.
 
 Install the replacement ZIP over a clean v0.62.6 repository (`c4fa5b8`) and retain its relative directories. Generated engine and service-worker version are included. Run `npm run build`, `npm run check` and `node scripts/test-vip-signatures.mjs` before publishing. The browser-runtime test needs an accessible local browser/dev server; visual verification on real mobile/desktop browsers and live deployment remain required.
+
+### Isaac presentation polish (0.62.8)
+
+Nicole now uses a dedicated generated WebP portrait; the industrial scene reuses the existing encounter art and stays in the Marker layer throughout all five Overload rounds. The portal uses Nicole rather than the regular signature image. The visible phase counter, stronger stasis frame, larger meter and shorter cinematic are presentation-only. Reduced motion remains supported.

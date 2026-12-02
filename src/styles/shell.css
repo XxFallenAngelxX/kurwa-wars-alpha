@@ -563,3 +563,7 @@ html #app .arena .fighter.kwStatus-epicFreeze .fightart:not(.struck):not(.fallen
 .kwVipGuestCard .kwVipGuestCardTitle b{font:700 11px/13px Georgia,serif;text-transform:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .kwVipGuestCard .kwVipGuestCardTitle span{font-size:clamp(16px,5vw,26px);color:#ffdc8f;text-shadow:0 0 8px #c58b33}
 .kwVipCardPortal[data-kind="marker-encounter"]{--kw-accent:#e64953;--kw-core:#ffe2dc;--kw-shadow:#8f172d}
+
+/* A distinct encounter card, not the regular Make Us Whole signature artwork. */
+.kwVipCardPortal[data-kind="marker-encounter"] .kwVipEventArt{object-fit:cover;object-position:50% 28%;border:2px solid #ed6b71;box-shadow:0 0 16px #f24758}
+.kwVipCardPortal[data-kind="marker-encounter"] .kwVipEventTitle{letter-spacing:.06em;color:#ffe2dc}
