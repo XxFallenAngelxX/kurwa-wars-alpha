@@ -45,6 +45,16 @@ jobs:
           echo "KW_KTX=$ktx" >> "$GITHUB_ENV"
           lib=$(find "$RUNNER_TEMP/ktx-tools" -name 'libktx.so*' -print -quit)
           if [ -n "$lib" ]; then echo "LD_LIBRARY_PATH=$(dirname "$lib")" >> "$GITHUB_ENV"; fi
+      - name: Build full resolution-grouped GPU atlas candidate
+        run: |
+          python scripts/build-gpu-atlas-candidate.py --inventory "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json" --output "$RUNNER_TEMP/kurvflict-audit/gpu-atlas-candidate" --ktx "$KW_KTX"
+      - name: Upload full GPU atlas candidate for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-atlas-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/kurvflict-audit/gpu-atlas-candidate
+          retention-days: 7
+          if-no-files-found: error
       - name: Build native KTX2 GPU pilot
         run: |
           python scripts/build-gpu-pilot.py --atlas "$RUNNER_TEMP/kurvflict-audit/item-atlases" --output assets/gpu-preview --ktx "$KW_KTX"

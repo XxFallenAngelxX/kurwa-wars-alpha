@@ -10,3 +10,7 @@ Spielversion 0.6.2 Alpha, ausschließlich main. Keine Gameplay-, Audio- oder Sav
 - Paket 06: Performance- und Regressionsabnahme.
 
 Verbindlich: bestehende Schlüssel, Item-IDs, Sprite-Indizes, Save-Schemata und Bildinhalte erhalten. Pro Integrationspaket ein aussagekräftiger Commit, keine Versionsbump-Automatik. Audit-Reports werden pro erfolgreichem Build anhand des tatsächlichen Quell-SHA erzeugt, nicht als alte statische Zahlen ausgegeben.
+
+### Vollständiger GPU-Atlas-Kandidat
+
+Die auflösungsgruppierte Slot-Liste deckt alle 234 Item-Grafiken ab. Der isolierte Kandidat erzeugt 18 Seiten (einschließlich der zuvor zu großen 256px-Grafiken). Lokal auf den Originaldateien aus dem veröffentlichten Artefakt 67239d7 zweimal geprüft: vollständige SHA-1-Blob-Parität, unveränderte RGBA-Pixel, identische Index-Metadaten. Die vollständige UASTC-Kodierung und Qualitäts-/Runtime-Abnahme erfolgen separat in CI. Die Einseiten-Inventarregression muss zuerst grün sein. Keine WebP-Quellen oder Runtime-Pfade entfernt.
