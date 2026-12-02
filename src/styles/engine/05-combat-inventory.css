@@ -58,66 +58,7 @@ main.gmScreen>*{flex:0 0 auto;min-height:auto}
 .worldViewport{min-height:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;border:1px solid #a47b47;border-radius:10px;scrollbar-width:thin;scrollbar-color:#a47b47 #201923;position:relative;background:#1b1520}
 .worldStrip{height:100%;display:flex;width:max-content;min-width:100%}.worldTile{height:100%;aspect-ratio:1.7775;flex:none;position:relative;background-position:center;background-size:100% 100%;background-repeat:no-repeat}.worldDistrict{position:absolute;top:8px;left:10px;background:#18131cdd;border:1px solid #a47b47;border-radius:6px;padding:5px 8px;font-weight:bold;color:#ffd58a;font-size:12px}.worldSpot{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:2px;max-width:25%;min-width:50px;background:#211923d9;border:1px solid #d7a45b;border-radius:7px;padding:5px;color:#ffe9b8;box-shadow:0 2px 8px #000a;white-space:normal;line-height:1.1;font-size:clamp(10px,3.1vw,13px);text-shadow:0 1px 2px #000;touch-action:pan-x}.worldSpot img{width:clamp(40px,15vw,78px);height:clamp(40px,15vw,78px);object-fit:contain;pointer-events:none}.worldSpot span{pointer-events:none}.worldFuture{border-style:dashed;color:#d1b9a6}.worldHint{text-align:center;flex:none;color:#d8b37f;font-size:11px}
 
-/* Fleet: reserve identical artwork, title, description and bonus geometry for every vehicle. */
-#app #screen:has(>.fleetCard) {
- overflow:hidden; gap:4px; padding:5px 6px; min-height:0;
-}
-#app #screen:has(>.fleetCard)>:not(.fleetCard) { flex:0 0 auto; }
-#app #screen>.fleetCard {
- flex:1 1 0px; min-height:0; min-width:0; justify-content:flex-start; gap:4px;
- display:grid; grid-template-rows:minmax(0,1fr) auto auto auto auto;
- align-items:center; padding:5px;
-}
-#app .fleetCard>.fleetArtSpace {
- min-width:0; min-height:0; width:100%; height:100%;
- display:grid; place-items:center; container-type:size; overflow:hidden;
-}
-#app .fleetArtSpace>.fleetArt {
- flex:none; width:100%; height:100%; max-width:320px; min-height:0;
-}
-@supports(width:1cqh) {
- #app .fleetArtSpace>.fleetArt {
-  width:min(100cqw,100cqh,320px); height:min(100cqw,100cqh,320px); aspect-ratio:1 / 1;
- }
-}
-#app .fleetArtSpace>.fleetArt>img {
- display:block; width:100%; height:100%; object-fit:contain; object-position:center;
-}
-#app .fleetArtSpace>.fleetArt>span {
- max-width:calc(50% - 7px); white-space:normal; overflow-wrap:anywhere; line-height:1.15;
-}
-#app .fleetCard>h3 { margin:0; min-width:0; overflow-wrap:anywhere; height:2.3em; line-height:1.15; display:grid; align-content:center; overflow:auto; }
-#app .fleetCard>.fleetDesc { overflow-wrap:anywhere; height:3.6em; line-height:1.2; display:block; overflow:auto; }
-#app .fleetCard>#contractLeft { height:1.3em; line-height:1.3; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-#app .fleetCard>.fleetBonuses { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:3px; }
-#app .fleetCard>.fleetBonuses>div { padding:3px 2px; min-width:0; height:36px; display:grid; align-content:center; overflow:hidden; }
-#app .fleetCard>.fleetBonuses>div>small,#app .fleetCard>.fleetBonuses>div>b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#app .fleetCard>.fleetBonuses>div.fleetBonusEmpty>b { color:var(--mut); }
-@media(max-height:570px) {
- #app #screen:has(>.fleetCard) { gap:3px; padding:3px 5px; }
- #app #screen>.fleetCard { gap:2px; padding:4px; }
- #app .fleetCard>.fleetBonuses>div { padding:2px; height:28px; }
- #app .fleetCard>.fleetBonuses small { font-size:9px; }
- #app .fleetCard>.fleetBonuses b { font-size:11px; }
- #app .fleetCard>.fleetDesc { font-size:10px; line-height:1.15; height:3.45em; }
- #app #screen:has(>.fleetCard)>.fleetPicker>button { width:min(100%,34px); }
- #app #screen:has(>.fleetCard)>.fleetButtons>button,
- #app #screen:has(>.fleetCard)>button { min-height:29px; padding:3px 5px; }
-}
-@media(max-height:470px) and (min-width:480px) {
- #app #screen>.fleetCard {
-  grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);
-  grid-template-rows:repeat(4,auto); align-content:center;
- }
- #app .fleetCard>.fleetArtSpace { grid-column:1; grid-row:1/5; }
- #app .fleetCard>h3,#app .fleetCard>.fleetDesc,#app .fleetCard>#contractLeft,#app .fleetCard>.fleetBonuses { grid-column:2; }
-}
-#app .fleetPicker>button {
- width:min(100%,clamp(34px,9dvh,64px)); height:auto; min-height:0; aspect-ratio:1 / 1; justify-self:center;
-}
-#app .fleetPicker>button>img { object-fit:contain; width:100%; height:100%; }
-#app .fleetButtons { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
-#app .fleetButtons>button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+
 
 
 /* Existing item and stat panels: wrap translated weapon scaling without a new panel. */
@@ -178,23 +119,6 @@ main.gmScreen>*{flex:0 0 auto;min-height:auto}
  .expRouteList { grid-template-columns:minmax(0,1fr); }
  .expRouteCard { display:grid; grid-template-columns:minmax(84px,31%) minmax(0,1fr); }
  .expRouteCard img { aspect-ratio:auto; height:100%; min-height:106px; }
-}
-
-/* Stable action row: changing vehicle ownership/activation never adds or removes a row. */
-#app #screen:has(>.fleetCard)>.fleetSelect {
- flex:0 0 auto; width:100%; height:36px; min-height:36px; box-sizing:border-box;
- padding:3px 5px; margin:0; font-size:12px; line-height:1.15; white-space:normal;
-}
-#app #screen:has(>.fleetCard)>.fleetSelect.active:disabled {
- opacity:1; color:#bce69a; border-color:#799c5d;
- background:linear-gradient(#3b4c35,#263227);
-}
-#app #screen:has(>.fleetCard)>.fleetButtons>button {
- height:36px; min-height:36px; box-sizing:border-box; padding:3px 5px; line-height:1.15;
-}
-@media(max-height:570px) {
- #app #screen:has(>.fleetCard)>.fleetSelect,
- #app #screen:has(>.fleetCard)>.fleetButtons>button { height:30px; min-height:30px; font-size:11px; }
 }
 
 /* Dembe companion: compact second portrait, independent from Red's main hit animation. */
@@ -437,3 +361,58 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 @keyframes kwNicoleDrift{from{transform:translateY(0) scale(.98)}to{transform:translateY(-5px) scale(1.04)}}
 @keyframes kwMarkerIce{from{box-shadow:inset 0 0 7px #66d8ff,0 0 4px #66d8ff}to{box-shadow:inset 0 0 18px #a9eaff,0 0 10px #66d8ff}}
 @media(prefers-reduced-motion:reduce){#app .arena .kwMarkerGhost,#app .arena .kwMarkerStasis{animation:none!important}}
+
+/* Fleet geometry: one explicit page grid and one explicit card grid.
+   Text, image intrinsic dimensions and ownership must never resize a track. */
+#app #screen:has(>.fleetCard){
+ --fleet-action:38px;--fleet-picker:clamp(36px,8dvh,64px);
+ --fleet-title:34px;--fleet-desc:40px;--fleet-clock:16px;--fleet-stat:36px;
+ display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:16px minmax(210px,1fr) var(--fleet-picker) var(--fleet-action) var(--fleet-action);
+ align-items:stretch;align-content:stretch;gap:4px;padding:5px 6px;min-height:0;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;
+}
+#app #screen:has(>.fleetCard)>h2,#app #screen:has(>.fleetCard)>.toast{display:none!important}
+#app #screen:has(>.fleetCard)>.fleetTop{grid-row:1;min-width:0;min-height:0;height:100%;margin:0;overflow:hidden;align-items:center}
+#app #screen>.fleetCard{
+ grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) var(--fleet-title) var(--fleet-desc) var(--fleet-clock) calc(2 * var(--fleet-stat) + 3px);
+ align-items:stretch;justify-items:stretch;gap:4px;padding:5px;min-width:0;min-height:0;margin:0;overflow:hidden;
+}
+#app .fleetCard>.fleetArtSpace{grid-column:1;grid-row:1;min-width:0;min-height:0;width:100%;height:100%;display:grid;place-items:center;container-type:size;overflow:hidden}
+#app .fleetArtSpace>.fleetArt{position:relative;min-width:0;min-height:0;width:min(100%,320px);height:100%;max-width:none;aspect-ratio:1/1;margin:0;overflow:hidden;background:#211923}
+@supports(width:1cqh){#app .fleetArtSpace>.fleetArt{width:min(100cqw,100cqh,320px);height:min(100cqw,100cqh,320px)}}
+#app .fleetArtSpace>.fleetArt>img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center}
+#app .fleetArtSpace>.fleetArt>span{z-index:1;max-width:calc(50% - 7px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+#app .fleetCard>h3,#app .fleetCard>.fleetDesc,#app .fleetCard>#contractLeft{min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;overflow:hidden;overflow-wrap:anywhere;align-content:center}
+#app .fleetCard>h3{grid-row:2;display:grid;font-size:clamp(13px,4vw,18px);line-height:1.1}
+#app .fleetCard>.fleetDesc{grid-row:3;display:block;align-content:center;font-size:11px;line-height:1.2;overflow:auto}
+#app .fleetCard>#contractLeft{grid-row:4;display:block;line-height:var(--fleet-clock);white-space:nowrap;text-overflow:ellipsis}
+#app .fleetCard>.fleetBonuses{grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,var(--fleet-stat));gap:3px;min-width:0;min-height:0;margin:0}
+#app .fleetCard>.fleetBonuses>div{display:block;min-width:0;min-height:0;width:100%;height:100%;padding:0;overflow:hidden}
+#app .fleetCard>.fleetBonuses>div>.fleetBonusInfo{display:grid;grid-template-rows:12px 15px;align-content:center;justify-items:stretch;gap:1px;width:100%;height:100%;min-width:0;min-height:0;padding:0 2px;margin:0;line-height:1;overflow:hidden}
+#app .fleetCard>.fleetBonuses .fleetBonusInfo>small{font-size:10px;line-height:12px}
+#app .fleetCard>.fleetBonuses .fleetBonusInfo>b{font-size:13px;line-height:15px;font-variant-numeric:tabular-nums}
+#app #screen:has(>.fleetCard)>.fleetPicker{grid-row:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:100%;min-height:0;gap:4px;align-items:center}
+#app #screen:has(>.fleetCard)>.fleetPicker>button{width:min(100%,var(--fleet-picker));height:auto;min-width:0;min-height:0;aspect-ratio:1;justify-self:center;padding:2px;margin:0}
+#app .fleetPicker>button>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#app #screen:has(>.fleetCard)>.fleetButtons{grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-height:0;height:100%}
+#app #screen:has(>.fleetCard)>.fleetButtons>button,#app #screen:has(>.fleetCard)>.fleetSelect{display:grid;place-items:center;min-width:0;width:100%;height:var(--fleet-action);min-height:var(--fleet-action);max-height:var(--fleet-action);box-sizing:border-box;margin:0;padding:3px 4px;font-size:12px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;overflow:hidden;text-align:center}
+#app #screen:has(>.fleetCard)>.fleetSelect{grid-row:5}
+#app #screen:has(>.fleetCard)>.fleetSelect.active:disabled{opacity:1;color:#bce69a;border-color:#799c5d;background:linear-gradient(#3b4c35,#263227)}
+@media(max-height:570px){
+ #app #screen:has(>.fleetCard){--fleet-action:32px;--fleet-picker:36px;--fleet-title:28px;--fleet-desc:35px;--fleet-clock:14px;--fleet-stat:29px;gap:3px;padding:3px 5px}
+ #app #screen>.fleetCard{gap:2px;padding:4px}
+ #app .fleetCard>.fleetDesc{font-size:10px;line-height:1.15}
+ #app .fleetCard>.fleetBonuses>div>.fleetBonusInfo{grid-template-rows:10px 12px;gap:0}
+ #app .fleetCard>.fleetBonuses .fleetBonusInfo>small{font-size:9px;line-height:10px}
+ #app .fleetCard>.fleetBonuses .fleetBonusInfo>b{font-size:11px;line-height:12px}
+ #app #screen:has(>.fleetCard)>.fleetButtons>button,#app #screen:has(>.fleetCard)>.fleetSelect{font-size:11px}
+}
+@media(max-height:470px) and (min-width:480px){
+ #app #screen:has(>.fleetCard){grid-template-rows:16px minmax(154px,1fr) var(--fleet-picker) var(--fleet-action) var(--fleet-action)}
+ #app #screen>.fleetCard{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:var(--fleet-title) var(--fleet-desc) var(--fleet-clock) calc(2 * var(--fleet-stat) + 3px);align-content:center}
+ #app .fleetCard>.fleetArtSpace{grid-column:1;grid-row:1/5}
+ #app .fleetCard>h3,#app .fleetCard>.fleetDesc,#app .fleetCard>#contractLeft,#app .fleetCard>.fleetBonuses{grid-column:2}
+ #app .fleetCard>h3{grid-row:1}#app .fleetCard>.fleetDesc{grid-row:2}#app .fleetCard>#contractLeft{grid-row:3}#app .fleetCard>.fleetBonuses{grid-row:4}
+}

@@ -139,25 +139,50 @@ try{
   assert.equal(stashAudit.count,12);assert(stashAudit.uniform,'Occupied and empty stash slots must align in each row');
  }finally{await page.evaluate(()=>{const q=window.__kwTrainTestBackup;s.gold=q.gold;s.stats=q.stats;s.training=q.training;s.trainingPurchases=q.trainingPurchases;kwTrainModes.fill(0);delete window.__kwTrainTestBackup;render()})}
  console.log('OK training swipe, touch purchase, accelerated hold/release, and stash alignment');
- // Switching vehicles must not move or resize artwork, description or bonus rows.
- const fleetGeometry=await page.evaluate(()=>{
-  const previous=page,language=s.lang;
-  try{
-   page='Fuhrpark';render();
-   const result=[];
-   for(let i=0;i<5;i++){
-    browseRide(i);
-    const card=document.querySelector('.fleetCard');
-    const rect=sel=>{const r=card.querySelector(sel).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};
-    result.push({art:rect('.fleetArt'),desc:rect('.fleetDesc'),bonuses:rect('.fleetBonuses'),count:card.querySelectorAll('.fleetBonuses>div').length});
+ // Verify the whole motor pool grid across vehicles, ownership, upgrades and languages.
+ const fleetViewport=page.viewportSize();
+ try{
+  for(const viewport of [{width:360,height:640},{width:390,height:844},{width:412,height:915},{width:844,height:390}]){
+   await page.setViewportSize(viewport);
+   const audit=await page.evaluate(async()=>{
+    const previous=page,language=s.lang,backup=JSON.parse(JSON.stringify(s.fleet)),vehicle=s.vehicle,owned=s.vehiclesOwned.slice();
+    const results=[];
+    try{
+     page='Fuhrpark';
+     for(const lang of ['de','en','ru']){
+      s.lang=lang;
+      for(const state of ['active','rented','unavailable']){
+       for(let i=0;i<5;i++){
+        s.fleet.until=Array.from({length:5},(_,k)=>state==='unavailable'&&k===i?0:Date.now()+86400000);
+        s.fleet.levels=Array.from({length:5},(_,k)=>k===i&&state==='rented'?100:0);
+        s.fleet.job=null;s.vehicle=state==='active'?i:(i+1)%5;
+        browseRide(i);render();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const screen=document.querySelector('#screen'),card=screen.querySelector('.fleetCard');
+        screen.scrollTop=0;card.querySelector('.fleetDesc').scrollTop=0;
+        const art=card.querySelector('.fleetArt>img');
+        await art.decode();
+        const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};
+        const one=sel=>rect(screen.querySelector(sel)),many=sel=>Array.from(screen.querySelectorAll(sel),rect);
+        results.push({lang,state,i,loaded:art.naturalWidth>0&&art.naturalHeight>0,fit:getComputedStyle(art).objectFit,
+         geometry:{card:rect(card),art:one('.fleetArt'),image:rect(art),title:one('.fleetCard>h3'),desc:one('.fleetDesc'),clock:one('#contractLeft'),bonuses:one('.fleetBonuses'),stats:many('.fleetBonuses>div'),info:many('.fleetBonusInfo'),values:many('.fleetBonusInfo>b'),picker:many('.fleetPicker>button'),actions:many('.fleetButtons>button'),select:one('.fleetSelect')}});
+       }
+      }
+     }
+     return results;
+    }finally{s.fleet=backup;s.vehicle=vehicle;s.vehiclesOwned=owned;s.lang=language;page=previous;render()}
+   });
+   assert.equal(audit.length,45);
+   const baseline=audit[0].geometry;
+   assert(baseline.art[2]>0&&baseline.art[3]>0,'Fleet artwork must remain visible');
+   assert.equal(baseline.stats.length,6);assert.equal(baseline.picker.length,5);assert.equal(baseline.actions.length,2);
+   for(const entry of audit){
+    assert(entry.loaded&&entry.fit==='cover','Fleet art must decode and fill the same frame');
+    assert.deepEqual(entry.geometry,baseline,'Fleet geometry shifted: '+JSON.stringify({viewport,lang:entry.lang,state:entry.state,vehicle:entry.i}));
    }
-   return result;
-  }finally{page=previous;render()}
- });
- assert.equal(fleetGeometry.length,5);assert.equal(fleetGeometry[0].count,6);
- assert(fleetGeometry[0].art[2]>0&&fleetGeometry[0].art[3]>0,'Fleet artwork must remain visible');
- for(const geometry of fleetGeometry)assert.deepEqual(geometry,fleetGeometry[0],'Vehicle selection must preserve fleet card geometry');
- console.log('OK all five fleet cards share stable artwork and bonus layout');
+  }
+ }finally{await page.setViewportSize(fleetViewport)}
+ console.log('OK fleet: fixed art, six cells, picker and action geometry across four viewports, all vehicles, languages and contract states');
  const fleetRules=await page.evaluate(()=>{
   const t=window.kwFleetTest,at=l=>({fleet:{levels:Array(5).fill(l)}}),base=Array.from({length:5},(_,i)=>t.rideStats(i,at(0))),max=Array.from({length:5},(_,i)=>t.rideStats(i,at(100)));
   return {base:base.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),max:max.map(r=>[r.speed,r.energy,r.xp,r.gold,r.drop,r.gems]),cost:t.rideEnergyCost(15,max[0]),free:t.rideEnergyRoll(15,max[0],()=>0),xp:t.rideXpReward(100,max[1],()=>0),snap:t.rideSnapshot(max[2]),rarity:max[3].rarityBoost,crystal:max[4].crystalExtra,legacy:t.rideStats(0,at(150)).energy};
