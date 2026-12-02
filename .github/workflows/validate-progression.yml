@@ -55,6 +55,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kurvflict-audit"
           node scripts/item-art-audit.mjs > "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json"
           python scripts/audit-art.py > "$RUNNER_TEMP/kurvflict-audit/image-audit.json"
+      - name: Validate deterministic item atlas generator
+        run: python scripts/test-item-atlas.py
+      - name: Build and verify candidate item atlases
+        run: |
+          python scripts/build-item-atlas.py --inventory "$RUNNER_TEMP/kurvflict-audit/asset-inventory.json" --output "$RUNNER_TEMP/kurvflict-audit/item-atlases"
       - name: Upload source-specific asset audit
         uses: actions/upload-artifact@v4
         with:

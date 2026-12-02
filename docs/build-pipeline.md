@@ -30,7 +30,7 @@ Datei: .github/workflows/validate-progression.yml; Workflow „Validate and depl
 | 7 | Geprüftes Pages-Artefakt hochladen |
 | 8 | Deploy-Job nur nach Build-Erfolg und aktuellem main-HEAD |
 
-22 Testskripte einschließlich Browser-Regression; npm run check zusätzlich. Einmalige Branding-Importlogik für den ehemaligen fix-Branch entfällt; bei Bedarf lokal scripts/import-branding.py verwenden. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs; GitHub kann ältere wartende Läufe ersetzen.
+22 bisherige Testskripte einschließlich Browser-Regression plus Python-Atlas-Regression (23); npm run check zusätzlich. Nach der Runtime-Validierung erstellt CI den commitbezogenen Asset-Audit und einen verlustfreien Item-Atlas-Kandidaten außerhalb des Pages-Stagings. Einmalige Branding-Importlogik für den ehemaligen fix-Branch entfällt; bei Bedarf lokal scripts/import-branding.py verwenden. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs; GitHub kann ältere wartende Läufe ersetzen.
 
 Lokal vollständige Vorbereitung:
 

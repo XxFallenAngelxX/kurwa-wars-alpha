@@ -8,7 +8,7 @@ Die 327 vorhandenen Item-Katalogeinträge nutzen 234 physische Item-Grafiken. Me
 
 Bei einem Bildersatz den semantischen Pfad und alten Key erhalten. Neue Grafiken mit sprechendem Dateinamen hinzufügen; bei Namenskollisionen einen explizit eindeutigen Namen verwenden. Die Registry und Engine werden aus dem Alias-Index gebaut. Unklassifizierte Raw-Grafiken bleiben unangetastet und erscheinen als raw-review im Bericht. Eine Kategorie ist keine automatische visuelle Freigabe.
 
-Bei jedem validierten CI-Lauf entstehen source-spezifische Audit-Artefakte (Asset-Inventar mit Katalogzuordnung, Byte-Größen und Bild-Audit mit Decode/Alpha/Maßen). Lokal: npm run build; node scripts/item-art-audit.mjs > asset-inventory.json; python scripts/audit-art.py > image-audit.json. Keine Reports in den Runtime-Cache aufnehmen. Der nächste Schritt ist Atlas-Generierung, nicht Bestandteil dieser Migration.
+Bei jedem validierten CI-Lauf entstehen source-spezifische Audit-Artefakte (Asset-Inventar mit Katalogzuordnung, Byte-Größen und Bild-Audit mit Decode/Alpha/Maßen). Lokal: npm run build; node scripts/item-art-audit.mjs > asset-inventory.json; python scripts/audit-art.py > image-audit.json. Keine Reports in den Runtime-Cache aufnehmen. Der Atlas-Kandidat wird jetzt separat im CI-Audit erzeugt. Die Runtime nutzt weiterhin die Originaldateien.
 
 ## Format und Produktion
 
@@ -50,3 +50,17 @@ Der bestehende Atlas-Generator scripts/build-vip-icons.py liest 29 vorhandene Ka
 5. Optional `python scripts/audit-art.py > art-audit.json` (Pillow). Read-only: Decode, Maße, Alpha, sichtbarer Begrenzungsrahmen, identische SHA-256-Gruppen, fehlende Referenzen und SVG-Fundstellen. Flags für undurchsichtige/nichtquadratische Bilder sind Prüfhinweise, nicht automatisch Platzhalter. Report nicht ungeprüft als Produktionsasset committen.
 
 Die Runtime verwendet einzelne versionierte URLs und den Service Worker. Registry und Offline-Liste werden nicht von Hand bearbeitet. Bei Grafikänderungen gleiche Spielversion, neuer Inhalts-Hash. Vor Veröffentlichung auf Zielgeräten prüfen: Motivgröße, Crop, Transparenz, Lesbarkeit, Decoding, Offline-Verfügbarkeit. Herkunft und Nutzungsrechte separat dokumentieren.
+
+## Item-Atlas-Kandidat (Paket 03)
+
+`assets/atlas-layout-items.json` ist der dauerhafte Slot-Lock. 4×4 Zellen à 256 px, 2 px extrudierte Ränder, maximal 252 px unveränderte Sprite-Kantenlänge. 1024×1024 RGBA entsprechen 4 MiB je dekodierter Seite. Die 234 ursprünglichen Item-Keys bleiben in stabilen Slots; neue Keys werden nur angehängt. Animierte, zu große oder mit Farbprofil/EXIF-Orientierung versehene Bilder bleiben Einzeldateien. Kein Resampling und keine Änderung der Quellen. Lossless WebP; sichtbares RGB und vollständiger Alpha-Kanal werden pro Sprite überprüft. Die Datei-Hashes, Byte-Größen und Fallback-Gründe stehen im generierten Index und Audit. Unveränderte Seiten können lokal anhand des Eingabe-Fingerprints und Ausgabe-Hashes wiederverwendet werden. CI generiert aus einem sauberen Arbeitsverzeichnis. Der Kandidat ist noch nicht im Runtime-Cache oder Pages-Artefakt aktiv.
+
+Lokal nach `npm run build`:
+
+```sh
+node scripts/item-art-audit.mjs > asset-inventory.json
+python scripts/test-item-atlas.py
+python scripts/build-item-atlas.py --inventory asset-inventory.json --output atlas-preview
+```
+
+Neue Item-Grafiken: nach Registry-Build und aktualisiertem Inventar einmal den Generator mit `--update-layout` ausführen und den erweiterten Slot-Lock mit dem Content-Commit speichern. CI verweigert ungeklärte neue oder verschwundene Keys, damit bestehende Slots nicht stillschweigend neu sortiert werden. Die generierten Preview-Dateien nicht in den Quellbaum committen. Eine spätere Runtime-Aktivierung hängt von tatsächlichen Größen- und Rendering-Messungen ab.
