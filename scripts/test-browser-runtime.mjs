@@ -334,7 +334,8 @@ try{
  const dp=await desktop.newPage(),desktopErrors=[];
  dp.on('pageerror',e=>desktopErrors.push(e.message));
  await dp.goto('http://127.0.0.1:8080/');
- await dp.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
+ try{await dp.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}
+ catch(error){console.error('Desktop startup:',await dp.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents(),desktopErrors);throw error}
  await dp.locator('button[onclick="profileCreateDialog()"]').click();
  await dp.locator('#profileInput').fill('Desktop Test');
  await dp.locator('button[onclick="submitProfile()"]').click();

@@ -1,0 +1,78 @@
+// Keep native <img> layout and CSS composition for animated, clipped and
+// styled surfaces. The same SpriteDevice draws the atlas pixels for these images.
+const IMAGE_BUDGET=16*1024*1024;
+
+export function createDomItemArt(mount,schedule){
+ const images=new WeakMap(),cache=new Map(),encoding=new Set(),failed=new Set();
+ const scratch=document.createElement('canvas'),ctx=scratch.getContext('2d');
+ let bytes=0,stopped=false,visible=new Set();
+
+ function original(img){
+  const entry=images.get(img);
+  return entry?.url===img.src?entry.source:img.src;
+ }
+ function trim(){
+  for(const [source,entry] of cache){
+   if(bytes<=IMAGE_BUDGET)break;
+   // Keep URLs alive while any connected image uses them, including hidden modals.
+   if(visible.has(source))continue;
+   URL.revokeObjectURL(entry.url);
+   bytes-=entry.bytes;
+   cache.delete(source);
+  }
+ }
+ function collect(byPath,overlay){
+  const pages=new Map();
+  visible=new Set();
+  let rendered=0;
+  for(const img of mount.querySelectorAll('img[src]')){
+   const source=original(img),rect=byPath.get(new URL(source,document.baseURI).pathname);
+   if(!rect)continue;
+   const displayed=img.getClientRects().length>0;
+   const entry=cache.get(rect.source),swapped=images.get(img)?.url===img.src;
+   if(displayed||swapped)visible.add(rect.source);
+   if(!displayed||overlay.has(img))continue;
+   if(entry){
+    cache.delete(rect.source);cache.set(rect.source,entry);
+    if(!swapped){
+     images.set(img,{source,url:entry.url});
+     img.src=entry.url;
+    }
+    if(img.complete&&img.naturalWidth)rendered++;
+   }else if(!encoding.has(rect.source)&&!failed.has(rect.source)&&ctx){
+    if(!pages.has(rect.page))pages.set(rect.page,new Map());
+    pages.get(rect.page).set(rect.source,rect);
+   }
+  }
+  trim();
+  return {pages,rendered,encoding:encoding.size};
+ }
+ function capture(device,page,rects){
+  const sprites=[...rects.values()].map(rect=>({x:rect.x,y:rect.y,w:rect.width,h:rect.height,rect}));
+  if(!device.render(sprites,page.width,page.height))throw Error('GPU image capture unavailable');
+  for(const {rect} of sprites){
+   const {source,x,y,width,height}=rect;
+   scratch.width=width;scratch.height=height;
+   ctx.drawImage(device.canvas,x,y,width,height,0,0,width,height);
+   encoding.add(source);
+   scratch.toBlob(blob=>{
+    encoding.delete(source);
+    if(stopped)return;
+    if(!blob){failed.add(source);schedule();return}
+    const entry={url:URL.createObjectURL(blob),bytes:blob.size+width*height*4};
+    cache.set(source,entry);bytes+=entry.bytes;
+    trim();schedule();
+   });
+  }
+ }
+ function dispose(){
+  stopped=true;
+  for(const img of mount.querySelectorAll('img[src]')){
+   const entry=images.get(img);
+   if(entry?.url===img.src)img.src=entry.source;
+  }
+  for(const entry of cache.values())URL.revokeObjectURL(entry.url);
+  cache.clear();visible.clear();bytes=0;scratch.width=0;scratch.height=0;
+ }
+ return {original,collect,capture,dispose};
+}

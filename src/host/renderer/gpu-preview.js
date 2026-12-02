@@ -3,7 +3,7 @@ const stage=document.getElementById('stage'),canvas=document.getElementById('gpu
 const base=new URL('./assets/gpu-preview/',document.baseURI);
 let device,manifest,buffer,format,generation=0,observer;
 function draw(){
- if(!device||!manifest||device.lost||!device.texture)return;
+ if(!device||!manifest||device.lost||!device.bytes)return;
  const box=stage.getBoundingClientRect(),cell=box.width/4;
  const sprites=Object.values(manifest.sprites).map(rect=>{
   const slot=rect.slot%16,w=cell*.86,h=cell*.86,scale=Math.min(w/rect.width,h/rect.height);

@@ -13,4 +13,24 @@ Verbindlich: bestehende Schlüssel, Item-IDs, Sprite-Indizes, Save-Schemata und 
 
 ### Vollständiger GPU-Atlas-Kandidat
 
-Die auflösungsgruppierte Slot-Liste deckt alle 234 Item-Grafiken ab. Der isolierte Kandidat erzeugt 18 Seiten (einschließlich der zuvor zu großen 256px-Grafiken). Lokal auf den Originaldateien aus dem veröffentlichten Artefakt 67239d7 zweimal geprüft: vollständige SHA-1-Blob-Parität, unveränderte RGBA-Pixel, identische Index-Metadaten. Die vollständige UASTC-Kodierung und Qualitäts-/Runtime-Abnahme erfolgen separat in CI. Die Einseiten-Inventarregression muss zuerst grün sein. Keine WebP-Quellen oder Runtime-Pfade entfernt.
+Die auflösungsgruppierte Slot-Liste deckt 234 Grafiken für 327 Katalogeinträge ab. Der Generator erzeugt 18 Seiten einschließlich der 256px-Grafiken. Der Build in Run 46928626309 kodierte 7.547.939 Byte UASTC bei 3.689.704 Byte Original-WebP. Die RGBA-Flächen ergeben 44.067.456 Byte und die Blockformate 11.016.864 Byte. Die größte RGBA-Seite belegt 4.326.400 Byte. Pixelparität ist für das Packen vor der verlustbehafteten Kodierung geprüft.
+
+### Multi-Page-Runtime (`?gpu=1`)
+
+Der Offline-Build übernimmt die 18 geprüften Seiten. Sichtbare Itemgrafiken bestimmen die Ladepriorität. Eine aktive, zeitbegrenzte Worker-Anfrage dekodiert jeweils eine Seite. Der gemeinsame SpriteDevice lädt eine Seite pro Kontext höchstens einmal, solange sie resident bleibt. Zugriff aktualisiert die LRU-Reihenfolge. Aktuell benötigte Seiten sind gepinnt. Das Texturbudget beträgt 16 MiB für Blockformate oder 48 MiB für RGBA. Bei Kontextverlust verwirft der Renderer die GPU-Handles und baut aktuell benötigte Seiten nach der Wiederherstellung wieder auf.
+
+Normale Rucksackplätze nutzen einen direkten Batch je benötigter Seite. Andere Bildflächen verwenden aus demselben GPU-Kontext gezeichnete Ausschnitte und behalten ihre ursprünglichen DOM-Elemente. So bleiben Bildfilter, CSS-Animationen, Slotrahmen, Itemlevel und Klickziele am jeweiligen Element. Der Renderer begrenzt die PNG-/Pixelcache-Zielgröße auf 16 MiB und hält URLs für aktive Bilder verfügbar. GPU-Ausfall oder fehlgeschlagene Dekodierung lassen in dieser Ausbaustufe die gecachten WebP-Bilder sichtbar.
+
+| Quellpfad | Geprüfte Verwendung |
+| --- | --- |
+| `slot()` | Rucksack, Ausrüstung, Altbestand, Händler, Lagerhalle, Verwertung und Setteile |
+| `kwItemHead()`, `inventoryQuantityView()` | Itemdetails, Vergleich, Händlerdetails, Mengenwahl beim Verkauf oder Einlagern |
+| `kwLootEntries()`, `kwLootReveal()`, `kwInspectLoot()` | Kampfbeute, Karten und Beuteinspektion |
+| `codexView()`, `codexDetail()` | Itemliste und Detail, einschließlich CSS-Filter für unentdeckte Einträge |
+| `fightView()` | CSS-Projektil, wenn die prozeduralen Kampfanimationen des Hosts ausfallen |
+| `pfView()` | Aufgedeckte Items über `sprites[]` |
+| `shrineView()`, `enchantOpen47()`, `enchantPick47()` | Verwertungsjobs, Verzauberungsliste und Detail |
+| `kwRankGearMarkup()` | Ranglisten- und Arena-Inspektion |
+| `materialArt()` | Atlas-Item als Ersatz für fehlendes Materialbild bei allen Materialverbrauchern |
+
+Die Badge-Zugriffe auf `sprites[]` wählen Badge-Art. Portraits, Rahmen, Spezialgrafiken und prozedurale Host-Kampfeffekte nutzen ihre eigenen Pfade. Die Browser-Regression prüft sichtbare Pixel für alle 234 Atlas-Sprites sowie die konkreten Oberflächen. SwiftShader liefert Software-Rendering und kann Messungen auf echter Hardware nicht ersetzen. Farb-, Alpha-, Framezeit- und Geräteabnahme bleiben offen.

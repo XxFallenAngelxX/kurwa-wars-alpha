@@ -17,20 +17,20 @@ Spielversion (0.6.2), Git-Commit, KW_RELEASE und KW_AUDIO_RELEASE sind vier unte
 
 ## CI-Pipeline und Deployment-Gate
 
-Datei: .github/workflows/validate-progression.yml; Workflow „Validate and deploy KurvFlict“. Push auf main oder manuelle Ausführung auf main. Ubuntu-latest, Node 22, 10-Minuten-Timeout für den Build, contents:read; separate Pages-/OIDC-Berechtigungen für den Deploy-Job. Kein generierter Bot-Commit.
+Datei: .github/workflows/validate-progression.yml; Workflow „Validate and deploy KurvFlict“. Push auf main oder manuelle Ausführung auf main. Ubuntu-latest, Node 22, 25-Minuten-Timeout für den Build, contents:read; separate Pages-/OIDC-Berechtigungen für den Deploy-Job. Kein generierter Bot-Commit.
 
 | Reihenfolge | Schritt |
 | --- | --- |
 | 1 | Checkout, Node-Setup, Pillow 11.3.0 |
 | 2 | scripts/build-vip-icons.py und npm run build |
-| 3 | Alle bisherigen 20 Nicht-Browser-Suiten plus Marker-Encounter |
-| 4 | npm run check |
-| 5 | Temporäres playwright-core; Browser-Regression mit Chromium |
-| 6 | Erneuter Build-Check; Staging und Offline-Manifest-Hashprüfung; aktive Audio-Dateien auf Existenz prüfen |
+| 3 | Item-Atlas-Regression, WebP-Audit-Atlas, KTX2-Encoding und WASM-Build, anschließend finaler Runtime-Build |
+| 4 | Nicht-Browser-Suiten und npm run check |
+| 5 | Temporäres playwright-core; Browser-Regression, native GPU-Preview und WASM-Atlas-Regression mit Chromium |
+| 6 | Erneuter Build-Check, commitbezogene Audits, Staging, Offline-Manifest-Hashprüfung, Audio-Existenzprüfung und release.json |
 | 7 | Geprüftes Pages-Artefakt hochladen |
 | 8 | Deploy-Job nur nach Build-Erfolg und aktuellem main-HEAD |
 
-22 bisherige Testskripte einschließlich Browser-Regression plus Python-Atlas-Regression (23); npm run check zusätzlich. Nach der Runtime-Validierung erstellt CI den commitbezogenen Asset-Audit und einen verlustfreien Item-Atlas-Kandidaten außerhalb des Pages-Stagings. Einmalige Branding-Importlogik für den ehemaligen fix-Branch entfällt; bei Bedarf lokal scripts/import-branding.py verwenden. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs; GitHub kann ältere wartende Läufe ersetzen.
+Der verlustfreie WebP-Audit-Atlas liegt außerhalb des Pages-Stagings. Der UASTC-Atlas wird separat als CI-Audit aufbewahrt und geht nach Prüfung seiner Seiten-Hashes in den finalen Offline-Build ein. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs. GitHub kann ältere wartende Läufe ersetzen.
 
 Lokal vollständige Vorbereitung:
 
@@ -51,7 +51,7 @@ Für die übrigen Node-Suites siehe Workflow. Browser-Test startet selbst einen 
 
 ## GitHub Pages
 
-Pages-Publishing-Source muss in Settings > Pages auf GitHub Actions stehen. Das Deployment nutzt das im erfolgreichen Build erzeugte Artefakt, nicht den ungeprüften main/root-Dateibaum. Bei CI-Fehler bleibt der vorherige veröffentlichte Build erhalten. Der Deploy-Job verweigert einen bereits veralteten main-Stand beim HEAD-Check. Ein neuer Push während eines laufenden Deployments kann naturgemäß erst im nächsten erfolgreichen Lauf veröffentlicht werden. Nach einem Push Build- und Deploy-Job sowie veröffentlichte KW_RELEASE prüfen. Die erstmalige erfolgreiche Ausführung dieser Umstellung ist separat zu verifizieren. Kein Force-Push, keine Tests entfernen.
+Pages-Publishing-Source muss in Settings > Pages auf GitHub Actions stehen. Das Deployment nutzt das geprüfte Artefakt aus dem Build. Bei CI-Fehler bleibt der vorherige veröffentlichte Build aktiv. Der Deploy-Job verweigert einen bereits veralteten main-Stand beim HEAD-Check. Nach einem Push `release.json` und `generated/sw-version.js` auf Pages abrufen und Quell-SHA sowie Release-Hash mit Build- und Deploy-Job abgleichen. Wenn der Filter `actions/runs?head_sha=…` leer ist, den Run über die in `release.json` veröffentlichte ID direkt abrufen. Für `00920d5cd60b46b27acfc40895a67e7eb5ae4acd` meldete der Filter null Runs, während [Run 46928626309](https://github.com/XxFallenAngelxX/kurwa-wars-alpha/actions/runs/46928626309) erfolgreich war. Am 2. Dezember 2026 um 17:51 Uhr deutscher Zeit wurde Release `69f2072f6731d94e4b0a` mit 908 geprüften Offline-Dateien und 37 Audiodateien veröffentlicht.
 
 Alternativ statisch nach erfolgreichem Build auf HTTPS-Hosting ausliefern; keine Node-API auf Pages. Keine native Android-Paketpipeline im Repo.
 
@@ -88,6 +88,6 @@ Der erste WASM-Lauf (46921063859) kompilierte erfolgreich und erreichte die Inve
 
 WebP-Runtime-Entfernung erst nach vollständiger GPU-Abdeckung und Offline-Abnahme. Der aktuelle gemeinsame itemArt()-URL-Vertrag wird zusätzlich von Ausrüstung/Inventar, Händler, Itemvergleich, Beute, Codex, Pfandspiel, Verwertung, Ranglisten-Inspektion und Kampfprojektilen verwendet; Material-Fallback kann ebenfalls auf itemArt() zurückgreifen. Die kanonischen Quellen verbleiben stets im Repository. Keine Originaldateien aus dem Pflichtcache entfernen, solange eine aktive Oberfläche sie benötigt.
 
-### Vollständige GPU-Atlas-Abdeckung (Kandidat, nicht aktiv)
+### Vollständige GPU-Atlas-Abdeckung
 
-`assets/gpu-atlas-layout-items.json` fixiert Gruppen und Reihenfolge nach maximaler Originalkantenlänge (74/180/192/210/240/256). Der Generator `scripts/build-gpu-atlas-candidate.py` packt je 16 Sprites, extrudiert 2px-Ränder und richtet jede Zellgröße an 4px-Blockgrenzen aus. Teilseiten werden kompakt dimensioniert. Abweichende Quellgröße, fehlende Keys oder besondere Bildprofile blockieren den Build bis zur expliziten Prüfung. Originalpixel vor UASTC werden exakt über PNG-Roundtrip geprüft. Der KTX-Encoder aus der bereits gepinnten Toolchain erzeugt und validiert die 18 UASTC-Seiten. Kandidaten liegen ausschließlich im CI-Audit, nicht im Pages-Staging oder Offline-Manifest. Encoding ist verlustbehaftet; die Pixelparität bezieht sich nur auf das Packen. Lokale Vorprüfung ohne KTX: 234/234, 18 Seiten, 44.067.456 RGBA-Bytes und berechnete 11.016.864 Block-Bytes. Kompressionsvolumen und tatsächliche Geräteperformance noch nicht gemessen. Keine Runtime-WebP-Entfernung vor vollständiger Verbraucherabnahme.
+`assets/gpu-atlas-layout-items.json` fixiert Gruppen und Reihenfolge nach maximaler Originalkantenlänge (74/180/192/210/240/256). Der Generator `scripts/build-gpu-atlas-candidate.py` packt je 16 Sprites, extrudiert 2px-Ränder und richtet jede Zellgröße an 4px-Blockgrenzen aus. Teilseiten werden kompakt dimensioniert. Abweichende Quellgröße, fehlende Keys oder besondere Bildprofile blockieren den Build bis zur expliziten Prüfung. Originalpixel vor UASTC werden exakt über den PNG-Roundtrip geprüft. Die gepinnte Toolchain erzeugt und validiert alle 18 Seiten. Der WASM-Build übernimmt die Seiten nach SHA-256-Prüfung in `assets/gpu-runtime/`. Das bestehende Offline-Gate prüft alle bereitgestellten Dateien und schaltet den Release erst nach vollständiger Installation frei. Die KTX2-Kodierung ist verlustbehaftet. Gemessene Größen, Verbraucheraudit und offene Abnahme stehen im [Integrationsstand](asset-pipeline-2.md).

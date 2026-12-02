@@ -10,6 +10,13 @@ try{
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:8080/')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];
+ await context.addInitScript(()=>{
+  // Exercise the real DOM projectile on a host without the procedural combat canvas.
+  const getContext=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(...args){
+   return this.id==='kwCombatFxCanvas'?null:getContext.apply(this,args);
+  };
+ });
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8080/?gpu=1');
  await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
@@ -29,24 +36,49 @@ try{
   const st=await page.evaluate(()=>window.kwGpuInventory);assert(st.rendered>0,JSON.stringify(st));
  };
  const targets=await page.evaluate(async()=>{
-  const {fetchPilotManifest,fetchUniversal,transcodeUniversal}=await import('./src/host/renderer/texture-client.js');
-  const m=await fetchPilotManifest(),out={};
+  const {fetchAtlasManifest,fetchUniversal,transcodeUniversal}=await import('./src/host/renderer/texture-client.js');
+  const {SpriteDevice,selectFormat}=await import('./src/host/renderer/gpu-device.js');
+  const m=await fetchAtlasManifest(),out={};
+  const first=m.pages[0];
   for(const f of ['bc7','astc','etc2','rgba']){
-   const b=await transcodeUniversal(await fetchUniversal(m),f);
-   out[f]=[b.width,b.height,b.data.byteLength];
+   const b=await transcodeUniversal(await fetchUniversal(first),f);
+   if(b.width!==first.width||b.height!==first.height)throw Error('Incorrect transcode dimensions');
+   out[f]=b.data.byteLength/(first.width*first.height);
   }
-  return out;
+  const device=new SpriteDevice(document.createElement('canvas'));
+  try{
+   const format=selectFormat(device.caps),rects=m.pages.flatMap(p=>Object.values(m.sprites).filter(r=>r.page===p.file));
+   const sprites=rects.map((rect,i)=>({x:i%16*24,y:Math.floor(i/16)*24,w:24,h:24,rect}));
+   const height=Math.ceil(sprites.length/16)*24;
+   for(const p of m.pages)device.uploadDecoded(await transcodeUniversal(await fetchUniversal(p),format),p.file);
+   device.render(sprites,16*24,height);
+   const gl=device.gl,pixels=new Uint8Array(24*24*4);
+   const visible=sprites.filter(({x,y})=>{
+    gl.readPixels(x,height-y-24,24,24,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return pixels.some((v,i)=>i%4===3&&v>0);
+   }).length;
+   return {out,visible,drawCalls:device.drawCalls,spriteCount:rects.length,format,textureBytes:device.bytes};
+  }finally{device.dispose()}
  });
- assert.deepEqual(targets,{bc7:[1024,1024,1048576],astc:[1024,1024,1048576],etc2:[1024,1024,1048576],rgba:[1024,1024,4194304]});
+ assert.deepEqual(targets.out,{bc7:1,astc:1,etc2:1,rgba:4});
+ assert.equal(targets.spriteCount,234);
+ assert.equal(targets.visible,234,'Every atlas sprite must render visible pixels');
+ assert.equal(targets.drawCalls,18);
  const chosen=await page.evaluate(async()=>{
-  const m=await (await fetch('./assets/gpu-runtime/manifest.json')).json(),paths=new Set(Object.values(m.sprites).map(x=>x.source));
-  const id=catalog.findIndex((_,i)=>paths.has(new URL(itemArt({a:i}),document.baseURI).pathname.slice(1)));
-  if(id<0)throw Error('No catalog item on pilot page');
-  s.bag=[make(id,Math.max(1,s.level),0)];s.tutorial55=99;closeItem();go('Held');save();
+  const m=await (await fetch('./assets/gpu-runtime/manifest.json')).json(),paths=new Map(Object.values(m.sprites).map(x=>[x.source,x.page]));
+  const ids=new Map();
+  for(let i=0;i<catalog.length&&ids.size<2;i++){
+   const page=paths.get(new URL(itemArt({a:i}),document.baseURI).pathname.slice(1));
+   if(page&&!ids.has(page))ids.set(page,i);
+  }
+  if(ids.size!==2)throw Error('Inventory needs two different atlas pages');
+  s.bag=[...ids.values()].map(id=>make(id,Math.max(1,s.level),0));s.tutorial55=99;closeItem();go('Held');save();
   if(page!=='Held'||onboard52||!document.querySelector('#screen>.baggrid>button.slot.filled'))throw Error('Inventory fixture did not enter Held');
-  return {id,item:s.bag[0].id};
+  return s.bag.map(item=>item.id);
  });
  await rendered(15000);
+ await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
+ assert.equal(await page.evaluate(()=>window.kwGpuInventory.drawCalls),2);
  const slot=page.locator('#screen>.baggrid>button.slot.filled').first();
  assert.equal(await slot.locator('img').first().evaluate(x=>getComputedStyle(x).visibility),'hidden');
  assert.deepEqual(await slot.evaluate(x=>({isolation:getComputedStyle(x).isolation,rank:getComputedStyle(x.querySelector('.rank')).zIndex,canvas:getComputedStyle(document.querySelector('canvas[data-kw-gpu-inventory]')).zIndex})),{isolation:'auto',rank:'5',canvas:'1'});
@@ -65,11 +97,85 @@ try{
  assert.equal(await slot.evaluate(x=>getComputedStyle(x).isolation),'isolate');
  await page.evaluate(()=>window.__testRestoreGpu());
  await rendered();
+ const surface=async(label,selector,count=1)=>{
+  try{
+   await page.waitForFunction(({selector,count})=>[...document.querySelectorAll(selector)].filter(img=>img.src.startsWith('blob:')&&img.complete&&img.naturalWidth&&img.getClientRects().length).length>=count,{selector,count},{timeout:20000});
+  }catch(e){
+   const diagnostic=await page.evaluate(selector=>({gpu:window.kwGpuInventory,page,images:[...document.querySelectorAll(selector)].map(img=>({src:img.getAttribute('src'),display:getComputedStyle(img).display,rects:img.getClientRects().length}))}),selector);
+   throw Error(label+' did not render '+selector+': '+JSON.stringify(diagnostic),{cause:e});
+  }
+  const pixels=await page.locator(selector).evaluateAll(images=>{
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   return images.filter(img=>img.src.startsWith('blob:')&&img.complete&&img.naturalWidth).map(img=>{
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.drawImage(img,0,0);
+    return ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0);
+   });
+  });
+  assert(pixels.length>=count&&pixels.every(Boolean),label+' rendered a transparent image');
+  console.log('GPU surface:',label);
+ };
+ await page.evaluate(()=>{
+  s.level=25;
+  const item=s.bag[0];s.eq[item.slot]=make(item.a,1,1);
+  go('Held');
+ });
+ await surface('equipment','.gearcol .slot.filled > img:not(.kw47Frame)');
+ await page.evaluate(()=>showItem(s.bag[0].id,true));
+ await surface('comparison','#modal .cmpHeads > div > img',2);
+ await page.evaluate(()=>{
+  hqState().warehouse=[make(s.bag[0].a,1,0)];go('Lagerhalle');warehouseSwitch('store');
+ });
+ await surface('warehouse','.hqInventory .slot.filled > img');
+ await page.evaluate(()=>{
+  s.shop=Array.from({length:6},()=>({i:make(s.bag[0].a,1,0),premium:false,cost:1,sold:false}));s.shopAt=Date.now();go('Händler');
+ });
+ await surface('merchant','.shopgrid .slot.filled > img',6);
+ await page.evaluate(()=>shopDetail(0,false));
+ await surface('merchant detail','#modal .cmpHeads > div > img');
+ await page.evaluate(()=>{go('Kodex');codexFilter=false;setCodex('items')});
+ await surface('codex grid','.codexGrid .codexEntry > img',12);
+ await page.locator('.codexGrid .codexEntry').first().click();
+ await surface('codex detail','#modal .codexBig');
+ await page.evaluate(()=>{go('Pfandspiel');pfNew();pfFlip(0)});
+ await surface('Pfandspiel','.pfCard.open > img');
+ await page.evaluate(()=>{go('Opferraum');shrine47Tab('recycle')});
+ await surface('salvage','.shrineGrid .slot.filled > img');
+ await page.evaluate(()=>{const t=Date.now();shrineState().jobs=[{id:'gpu-test',item:make(s.bag[0].a,1,0),start:t,end:t+60000,materials:{scrap:1}}];render()});
+ await surface('salvage queue','.salvageJob > img');
+ await page.evaluate(()=>enchantOpen47());
+ await surface('enchantment list','#modal .kw47EnchantList button > img');
+ await page.evaluate(()=>enchantPick47(s.bag[0].id));
+ await surface('enchantment detail','#modal .kw47EnchantSheet .itemintro > img');
+ await page.evaluate(()=>{go('Rangliste');kwRankInspect('player',activeProfile.id)});
+ await surface('ranking inspection','#modal .kwInspectGear summary > img');
+ const projectile=await page.evaluate(()=>{
+  closeItem();start('tower');
+  if(!battle?.running)throw Error('Tower battle fixture did not start');
+  clearInterval(timer);
+  battle.hit={player:true,weapon:s.bag[0].a,started:performance.now(),travel:10000};
+  render();
+  const image=document.querySelector('.combatProjectile');
+  return {page,src:image?.getAttribute('src'),display:image&&getComputedStyle(image).display};
+ });
+ assert(projectile.src&&projectile.display!=='none',JSON.stringify(projectile));
+ await surface('combat projectile','.combatProjectile');
+ await page.evaluate(()=>{
+  battle.running=false;battle.win=true;battle.drop=s.bag[0];battle.lootSkipped=true;render();
+ });
+ await surface('loot reveal','.kwLootCard > img');
+ await page.evaluate(()=>{
+  closeItem();go('Held');
+  $('modal').hidden=false;
+  $('modal').innerHTML='<div class="sheet">'+materialSlot({material:'gpu-missing-material',qty:1},'')+'</div>';
+ });
+ await surface('material fallback','#modal .materialSlot > img');
+ await page.evaluate(()=>{closeItem();save()});
  await context.setOffline(true);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
  await wait();await page.evaluate(()=>{closeItem();go('Held')});await rendered();
- assert(await page.evaluate(item=>s.bag.some(x=>x.id===item),chosen.item));
+ await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
+ assert(await page.evaluate(items=>items.every(id=>s.bag.some(x=>x.id===id)),chosen));
  assert.deepEqual(errors,[]);
  console.log('GPU inventory offline/recovery:',JSON.stringify(await page.evaluate(()=>window.kwGpuInventory)),JSON.stringify(targets));
 }finally{await browser?.close();server.kill()}

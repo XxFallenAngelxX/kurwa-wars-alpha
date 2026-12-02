@@ -1,18 +1,22 @@
 import {SpriteDevice,selectFormat} from './gpu-device.js';
-import {fetchPilotManifest,fetchUniversal,transcodeUniversal} from './texture-client.js';
+import {fetchAtlasManifest,fetchUniversal,transcodeUniversal} from './texture-client.js';
+import {createDomItemArt} from './dom-item-art.js';
+const textureBudget=format=>(format==='rgba'?48:16)*1024*1024;
 export async function startInventoryGpu(){
  await window.kwOfflineReady;
- const m=await fetchPilotManifest(),base=new URL('../../../',import.meta.url);
+ const m=await fetchAtlasManifest(),base=new URL('../../../',import.meta.url);
+ const pages=new Map(m.pages.map(page=>[page.file,page])),failed=new Map(),residency=new Map();
  const byPath=new Map(Object.values(m.sprites).map(rect=>[new URL(rect.source,base).pathname,rect]));
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');canvas.dataset.kwGpuInventory='1';
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
  const device=new SpriteDevice(canvas),hidden=new Map();
- let frame=0,grid=null,position='',generation=0,format,ready=false,stopped=false,diagnostics={};
+ const mount=document.getElementById('mount'),domArt=createDomItemArt(mount,schedule);
+ let frame=0,grid=null,position='',generation=0,format=selectFormat(device.caps),stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set();
  const resize=new ResizeObserver(schedule);
  const observe=new MutationObserver(schedule);
  function state(name,rendered=0,error){
-  window.kwGpuInventory={state:name,rendered,format,textureBytes:device.bytes,drawCalls:rendered?device.drawCalls:0,diagnostics:{...diagnostics},...(error?{error:String(error.message||error)}:{})};
+  window.kwGpuInventory={state:name,rendered,format,textureBytes:device.bytes,textureBudget:textureBudget(format),residentPages:residency.size,drawCalls:rendered?device.drawCalls:0,diagnostics:{...diagnostics,failedPages:failed.size},...(error?{error:String(error.message||error)}:{})};
  }
  function reveal(){for(const [img,value] of hidden){img.style.visibility=value.visibility;value.slot.style.isolation=value.isolation}hidden.clear()}
  function detach(){
@@ -20,56 +24,105 @@ export async function startInventoryGpu(){
  }
  function schedule(){if(!stopped&&!frame)frame=requestAnimationFrame(draw)}
  function draw(){
-  frame=0;if(stopped||!ready||device.lost){detach();return}
-  const target=document.querySelector('#screen>.baggrid:not(.grow)');
-  diagnostics={grid:!!target,hidden:document.hidden,modal:!!document.querySelector('#modal:not([hidden])'),eligible:0,unmapped:0,style:0,geometry:0};
-  if(document.hidden||!target||diagnostics.modal){detach();state('ready');return}
+  frame=0;if(stopped||disabled||device.lost){detach();return}
+  const modal=!!mount.querySelector('#modal:not([hidden])');
+  const target=modal?null:mount.querySelector('#screen>.baggrid:not(.grow)');
+  diagnostics={grid:!!target,hidden:document.hidden,modal,eligible:0,unmapped:0,style:0,geometry:0};
+  if(document.hidden){wantedPages.clear();detach();state('ready');return}
   if(target!==grid){
-   detach();grid=target;position=getComputedStyle(grid).position==='static'?grid.style.position:null;
-   if(position!==null)grid.style.position='relative';grid.append(canvas);resize.observe(grid);
+   detach();grid=target;
+   if(grid){
+    position=getComputedStyle(grid).position==='static'?grid.style.position:null;
+    if(position!==null)grid.style.position='relative';
+    grid.append(canvas);resize.observe(grid);
+   }
   }
-  const b=canvas.getBoundingClientRect();
-  if(b.width<1||b.height<1){detach();state('ready');return}
-  const sprites=[],images=[];
+  const b=canvas.getBoundingClientRect(),overlay=new Set();
+  const batches=new Map(),images=[];
+  wantedPages=new Set();
   // Restore prior DOM state before taking measurements; no paint occurs mid-frame.
   reveal();
-  for(const slot of grid.querySelectorAll(':scope > button.slot.filled:not(.materialSlot):not(.kw47-set):not(.kw47-myth):not(.kw47-shine):not(.moveSelected)')){
+  for(const slot of grid?.querySelectorAll(':scope > button.slot.filled:not(.materialSlot):not(.kw47-set):not(.kw47-myth):not(.kw47-shine):not(.moveSelected)')??[]){
    const img=slot.querySelector(':scope > img:not(.kw47Frame)');if(!img)continue;
    diagnostics.eligible++;
-   const rect=byPath.get(new URL(img.src).pathname);if(!rect){diagnostics.unmapped++;continue;}
+   const rect=byPath.get(new URL(domArt.original(img)).pathname);if(!rect){diagnostics.unmapped++;continue;}
    const style=getComputedStyle(slot),artStyle=getComputedStyle(img);
    if(style.zIndex!=='auto'||style.transform!=='none'||style.filter!=='none'||artStyle.transform!=='none'||artStyle.filter!=='none'||artStyle.objectFit!=='contain'||artStyle.opacity!=='1'){diagnostics.style++;continue;}
    const q=img.getBoundingClientRect();if(q.width<=0||q.height<=0||q.left<b.left-1||q.right>b.right+1||q.top<b.top-1||q.bottom>b.bottom+1){diagnostics.geometry++;continue;}
    const scale=Math.min(q.width/rect.width,q.height/rect.height),w=rect.width*scale,h=rect.height*scale;
-   sprites.push({x:q.left-b.left+(q.width-w)/2,y:q.top-b.top+(q.height-h)/2,w,h,rect});images.push({img,slot});
+   wantedPages.add(rect.page);overlay.add(img);
+   if(!residency.has(rect.page))continue;
+   residency.delete(rect.page);residency.set(rect.page,true);
+   if(!batches.has(rect.page))batches.set(rect.page,[]);
+   batches.get(rect.page).push({x:q.left-b.left+(q.width-w)/2,y:q.top-b.top+(q.height-h)/2,w,h,rect});images.push({img,slot});
   }
   try{
-   if(!device.render(sprites,b.width,b.height,devicePixelRatio))throw Error('GPU draw unavailable');
+   const dom=domArt.collect(byPath,overlay);
+   diagnostics.domRendered=dom.rendered;
+   const captures=[];
+   for(const [file,rects] of dom.pages){
+    wantedPages.add(file);
+    if(residency.has(file))captures.push([file,rects]);
+   }
+   if(captures.length&&!dom.encoding){
+    const [file,rects]=captures[0];
+    residency.delete(file);residency.set(file,true);
+    domArt.capture(device,pages.get(file),rects);
+   }
+   if(grid&&b.width>0&&b.height>0&&residency.size&&!device.render([...batches.values()].flat(),b.width,b.height,devicePixelRatio))throw Error('GPU draw unavailable');
    // Slots normally create isolated stacking contexts. Only migrated slots
    // release isolation so their z-index 2+ frames/badges paint above the
    // shared z-index 1 canvas, rather than disappearing behind it.
    for(const {img,slot} of images){hidden.set(img,{visibility:img.style.visibility,slot,isolation:slot.style.isolation});slot.style.isolation='auto';img.style.visibility='hidden'}
-   state('ready',images.length);
+   const next=[...wantedPages].find(file=>!residency.has(file)&&!failed.has(file)&&canFit(file));
+   if(next&&!pending)load(next);
+   state(pending&&!images.length?'transcoding':'ready',images.length,[...failed.values()][0]);
   }catch(e){fallback(e)}
  }
- function fallback(e){ready=false;generation++;detach();state('fallback',0,e)}
- async function load(){
-  const id=++generation;ready=false;format=selectFormat(device.caps);state('transcoding');
-  const buffer=await fetchUniversal(m),decoded=await transcodeUniversal(buffer,format);
-  if(stopped||device.lost||id!==generation)return;
-  if(decoded.width!==m.width||decoded.height!==m.height)throw Error('Transcoded dimensions mismatch');
-  device.uploadDecoded(decoded);ready=true;state('ready');schedule();
+ function fallback(e){
+  disabled=true;generation++;detach();
+  for(const file of residency.keys())device.release(file);
+  residency.clear();state('fallback',0,e);
+ }
+ function pageBytes(file){
+  const {width,height}=pages.get(file);
+  return width*height*(format==='rgba'?4:1);
+ }
+ function canFit(file){
+  let bytes=pageBytes(file);
+  for(const page of residency.keys())if(wantedPages.has(page))bytes+=pageBytes(page);
+  return bytes<=textureBudget(format);
+ }
+ async function load(file){
+  pending=true;
+  const id=generation,page=pages.get(file);
+  try{
+   const buffer=await fetchUniversal(page);
+   if(stopped||device.lost||id!==generation||!wantedPages.has(file))return;
+   const decoded=await transcodeUniversal(buffer,format);
+   if(stopped||device.lost||id!==generation||!wantedPages.has(file)||!canFit(file))return;
+   if(decoded.width!==page.width||decoded.height!==page.height||decoded.byteLength!==pageBytes(file))throw Error('Transcoded atlas page dimensions mismatch');
+   for(const resident of residency.keys()){
+    if(device.bytes+decoded.byteLength<=textureBudget(format))break;
+    if(wantedPages.has(resident))continue;
+    device.release(resident);residency.delete(resident);
+   }
+   device.uploadDecoded(decoded,file);residency.set(file,true);
+  }catch(e){if(id===generation)failed.set(file,e)}
+  finally{pending=false;schedule()}
  }
  device.onChange=(s,e)=>{
-  if(s==='lost'){ready=false;generation++;detach();state('lost')}
-  else if(s==='restored')load().catch(fallback);else fallback(e)
+  if(s==='lost'){generation++;residency.clear();detach();state('lost')}
+  else if(s==='restored'){disabled=false;failed.clear();format=selectFormat(device.caps);schedule()}else fallback(e)
  };
- observe.observe(document.getElementById('mount'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','src']});
+ observe.observe(mount,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','src']});
+ mount.addEventListener('load',schedule,true);
  window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);
  window.addEventListener('pagehide',e=>{
   if(e.persisted)return;
-  stopped=true;generation++;if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device.dispose();
+  stopped=true;generation++;if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device.dispose();domArt.dispose();
+  mount.removeEventListener('load',schedule,true);
   window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);
  });
- try{await load()}catch(e){fallback(e)}
+ state('ready');schedule();
 }

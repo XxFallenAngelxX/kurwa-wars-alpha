@@ -9,6 +9,6 @@ Nicht Teil des aktuellen Offline-Alpha-Migrationsumfangs. Kein Server vorausgese
 - Serverarchitektur später separat entwerfen: Authentifizierung, Datenmodell, autoritative Spiellogik, lokale/Online-Spielstandmigration, Synchronisation, Konfliktlösung, Anti-Cheat, Datenschutz, Betriebskosten; bis dahin keine Serverabhängigkeit oder Änderung des Save-Schemas.
 - CI: Dependency-Pins, Lizenzhinweise, Buildzeit und Artefaktgröße überwachen; Produktionsasset- und Debug-/Preview-Artefakte trennen.
 
-Aktuell priorisiert: 04b WASM/Inventar, 05 Texture Streaming & Cache offline, 06 plattformübergreifende Abnahme. Ungeprüfte Hardware- und Performance-Annahmen nicht als abgeschlossen markieren.
+Offen sind der KTX2-basierte Darstellungspfad ohne WebGL2, die anschließende Entfernung doppelter Runtime-WebP, Paket 05 (Texture Streaming und Offline-Cache) und Paket 06 (plattformübergreifende Abnahme). Der [Integrationsstand](asset-pipeline-2.md) dokumentiert die lokal geprüften GPU-Oberflächen und die empfohlenen Messgrößen.
 
 - Vor Entfernen von Item-WebP aus dem Runtime-Artefakt: vollständiger Verbraucheraudit (direkte URLs, dynamische itemArt()/sprites[]-Aufrufe, Material-Fallback), visuelle Parität aller Oberflächen, vollständiger Offline-Start und Kontextwiederherstellung ohne Netzwerk. Diese Abnahme ist Teil der aktuellen Migration, nicht vom späteren Server abhängig.

@@ -8,7 +8,7 @@ Die 327 vorhandenen Item-Katalogeinträge nutzen 234 physische Item-Grafiken. Me
 
 Bei einem Bildersatz den semantischen Pfad und alten Key erhalten. Neue Grafiken mit sprechendem Dateinamen hinzufügen; bei Namenskollisionen einen explizit eindeutigen Namen verwenden. Die Registry und Engine werden aus dem Alias-Index gebaut. Unklassifizierte Raw-Grafiken bleiben unangetastet und erscheinen als raw-review im Bericht. Eine Kategorie ist keine automatische visuelle Freigabe.
 
-Bei jedem validierten CI-Lauf entstehen source-spezifische Audit-Artefakte (Asset-Inventar mit Katalogzuordnung, Byte-Größen und Bild-Audit mit Decode/Alpha/Maßen). Lokal: npm run build; node scripts/item-art-audit.mjs > asset-inventory.json; python scripts/audit-art.py > image-audit.json. Keine Reports in den Runtime-Cache aufnehmen. Der Atlas-Kandidat wird jetzt separat im CI-Audit erzeugt. Die Runtime nutzt weiterhin die Originaldateien.
+Bei jedem validierten CI-Lauf entstehen quellbezogene Audit-Artefakte mit Katalogzuordnung, Byte-Größen und Bilddaten zu Decoding, Alpha und Maßen. Lokal: npm run build; node scripts/item-art-audit.mjs > asset-inventory.json; python scripts/audit-art.py > image-audit.json. Die Berichte bleiben außerhalb des Runtime-Caches. Die CI übernimmt die geprüften UASTC-Seiten für den experimentellen Renderer. Der ursprüngliche WebP-Atlas dient weiterhin dem separaten Audit.
 
 ## Format und Produktion
 

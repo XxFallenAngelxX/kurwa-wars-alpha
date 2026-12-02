@@ -43,8 +43,11 @@ export function offlineFiles(){
  // Generated GPU pilot is an optional build feature, but when shipped it is
  // fully covered by the same verified offline release as the game.
  if(existsSync(resolve(root,'assets/gpu-runtime/manifest.json'))){
-  paths.push(...['manifest.json','basis.js','basis.wasm','items-uastc.ktx2'].map(x=>'assets/gpu-runtime/'+x));
-  paths.push(...['gpu-device.js','inventory-gpu.js','texture-client.js','texture-worker.js'].map(x=>'src/host/renderer/'+x));
+  const manifest=JSON.parse(read('assets/gpu-runtime/manifest.json'));
+  if(manifest.schema!==2||!manifest.pages?.length)throw Error('Invalid generated GPU atlas');
+  for(const {file} of manifest.pages)if(!/^items-\d+-\d{3}\.ktx2$/.test(file))throw Error('Invalid GPU atlas page '+file);
+  paths.push(...['manifest.json','basis.js','basis.wasm',...manifest.pages.map(page=>page.file)].map(x=>'assets/gpu-runtime/'+x));
+  paths.push(...['gpu-device.js','inventory-gpu.js','dom-item-art.js','texture-client.js','texture-worker.js'].map(x=>'src/host/renderer/'+x));
  }
  return sorted(paths).map(path=>[path,hashFile(path)]);
 }

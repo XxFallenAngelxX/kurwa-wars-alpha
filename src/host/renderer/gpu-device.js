@@ -27,8 +27,8 @@ export class SpriteDevice{
  constructor(canvas){
   this.canvas=canvas;this.gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
   if(!this.gl)throw Error('WebGL 2 unavailable');
-  this.lost=false;this.texture=null;this.bytes=0;this.drawCalls=0;
-  this.onLost=e=>{e.preventDefault();this.lost=true;this.texture=null;this.bytes=0;this.onChange?.('lost')};
+  this.lost=false;this.textures=new Map();this.bytes=0;this.drawCalls=0;
+  this.onLost=e=>{e.preventDefault();this.lost=true;this.textures.clear();this.bytes=0;this.drawCalls=0;this.onChange?.('lost')};
   this.onRestored=()=>{try{this.init();this.lost=false;this.onChange?.('restored')}catch(e){this.lost=true;this.onChange?.('error',e)}};
   canvas.addEventListener('webglcontextlost',this.onLost);canvas.addEventListener('webglcontextrestored',this.onRestored);
   this.init();
@@ -49,7 +49,7 @@ export class SpriteDevice{
   if(this.lost)throw Error('GPU context lost');
   return this.uploadDecoded(parseKtx2(buffer));
  }
- uploadDecoded(k){
+ uploadDecoded(k,page='default'){
   if(this.lost)throw Error('GPU context lost');
   const gl=this.gl;
   if(!Number.isInteger(k.width)||!Number.isInteger(k.height)||k.width<1||k.height<1||Math.max(k.width,k.height)>Math.min(4096,this.caps.maxSize))throw Error('Atlas exceeds GPU limits');
@@ -68,31 +68,48 @@ export class SpriteDevice{
   if(internal)gl.compressedTexImage2D(gl.TEXTURE_2D,0,internal,k.width,k.height,0,k.data);
   else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,k.width,k.height,0,gl.RGBA,gl.UNSIGNED_BYTE,k.data);
   const error=gl.getError();if(error!==gl.NO_ERROR){gl.deleteTexture(texture);throw Error('Texture upload GL error '+error)}
-  if(this.texture)gl.deleteTexture(this.texture);
-  this.texture=texture;this.width=k.width;this.height=k.height;this.bytes=k.byteLength;return k;
+  this.release(page);
+  this.textures.set(page,{texture,width:k.width,height:k.height,bytes:k.byteLength});
+  this.bytes+=k.byteLength;
+  return k;
+ }
+ release(page){
+  const entry=this.textures.get(page);
+  if(!entry)return;
+  this.gl.deleteTexture(entry.texture);
+  this.bytes-=entry.bytes;
+  this.textures.delete(page);
  }
  render(sprites,cssWidth,cssHeight,dpr=1){
-  if(this.lost||!this.texture)return false;
+  if(this.lost||!this.textures.size)return false;
   const gl=this.gl,canvas=this.canvas,ratio=Math.min(Math.max(1,dpr),2);
   const width=Math.max(1,Math.round(cssWidth*ratio)),height=Math.max(1,Math.round(cssHeight*ratio));
   if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-  const vertices=[];
+  const vertices=[],batches=[];
   for(const s of sprites){
    const {x,y,w,h,rect}=s;
-   if(![x,y,w,h,rect.x,rect.y,rect.width,rect.height].every(Number.isFinite)||w<=0||h<=0||rect.width<=0||rect.height<=0||rect.x<0||rect.y<0||rect.x+rect.width>this.width||rect.y+rect.height>this.height)throw Error('Invalid sprite rectangle');
+   const entry=this.textures.get(rect.page??'default');
+   if(!entry||![x,y,w,h,rect.x,rect.y,rect.width,rect.height].every(Number.isFinite)||w<=0||h<=0||rect.width<=0||rect.height<=0||rect.x<0||rect.y<0||rect.x+rect.width>entry.width||rect.y+rect.height>entry.height)throw Error('Invalid sprite rectangle or missing page');
    const l=x/cssWidth*2-1,r=(x+w)/cssWidth*2-1,t=1-y/cssHeight*2,b=1-(y+h)/cssHeight*2;
-   const u=rect.x/this.width,v=rect.y/this.height,u2=(rect.x+rect.width)/this.width,v2=(rect.y+rect.height)/this.height;
+   const u=rect.x/entry.width,v=rect.y/entry.height,u2=(rect.x+rect.width)/entry.width,v2=(rect.y+rect.height)/entry.height;
+   const last=batches.at(-1);
+   if(last?.texture===entry.texture)last.count+=6;
+   else batches.push({texture:entry.texture,first:vertices.length/4,count:6});
    vertices.push(l,t,u,v,l,b,u,v2,r,t,u2,v,r,t,u2,v,l,b,u,v2,r,b,u2,v2);
   }
   gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(this.program);gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);
-  this.drawCalls=vertices.length?1:0;if(vertices.length)gl.drawArrays(gl.TRIANGLES,0,vertices.length/4);
+  gl.activeTexture(gl.TEXTURE0);
+  for(const {texture,first,count} of batches){
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.drawArrays(gl.TRIANGLES,first,count);
+  }
+  this.drawCalls=batches.length;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Sprite batch draw failed');
   return true;
  }
  dispose(){
-  const gl=this.gl;if(!this.lost){if(this.texture)gl.deleteTexture(this.texture);gl.deleteBuffer(this.buffer);gl.deleteVertexArray(this.vao);gl.deleteProgram(this.program)}
-  this.texture=null;this.bytes=0;this.canvas.removeEventListener('webglcontextlost',this.onLost);this.canvas.removeEventListener('webglcontextrestored',this.onRestored);
+  const gl=this.gl;if(!this.lost){for(const page of this.textures.keys())this.release(page);gl.deleteBuffer(this.buffer);gl.deleteVertexArray(this.vao);gl.deleteProgram(this.program)}
+  this.textures.clear();this.bytes=0;this.drawCalls=0;this.canvas.removeEventListener('webglcontextlost',this.onLost);this.canvas.removeEventListener('webglcontextrestored',this.onRestored);
  }
 }

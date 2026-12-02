@@ -70,7 +70,7 @@ jobs:
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           git clone --depth 1 --branch v1_60 https://github.com/BinomialLLC/basis_universal.git "$RUNNER_TEMP/basis"
           test "$(git -C "$RUNNER_TEMP/basis" rev-parse HEAD)" = 323239a6a5ffa57d6570cfc403be99156e33a8b0
-          bash scripts/build-gpu-wasm.sh "$RUNNER_TEMP/basis" assets/gpu-preview assets/gpu-runtime
+          bash scripts/build-gpu-wasm.sh "$RUNNER_TEMP/basis" "$RUNNER_TEMP/kurvflict-audit/gpu-atlas-candidate" assets/gpu-runtime
       - name: Final build with verified GPU offline assets
         run: npm run build
       - run: node scripts/test-production-audio.mjs

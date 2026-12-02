@@ -81,7 +81,7 @@ Quellen / Assets
 
 Die CI-Datei `.github/workflows/validate-progression.yml` baut und prüft bei Push auf `main` (oder manuellem Lauf auf main) mit Ubuntu, Node 22 und Pillow. Alle bisherigen 21 Testskripte bleiben erhalten; hinzu kommt der Marker-Encounter-Test. Nach Browser-Regression und erneutem Build-Check werden die Laufzeitdateien in einem Pages-Artefakt gesammelt und gegen das Offline-Manifest geprüft. Der Deploy-Job benötigt einen erfolgreichen Build und prüft den aktuellen main-HEAD. Produktionsläufe werden serialisiert. Pages muss als Quelle GitHub Actions verwenden; Branch-Publishing darf nicht parallel aktiv sein. Fehlgeschlagene Validierung löst keinen Deploy aus.
 
-Der Workflow schreibt keine generierten Dateien mehr ins Repository zurück. Für lokale statische Builds `npm run build` ausführen; der veröffentlichte Stand wird im Workflow frisch erzeugt und ist durch Quell-SHA und KW_RELEASE identifizierbar. Keine zusätzliche Pipeline, keine Tests entfernen, keine Produktionsdateien direkt im Bundle reparieren. Änderungen an `world-layout.js` benötigen ebenfalls einen Build. LF für Text, Binärdateien gemäß .gitattributes.
+Der Workflow schreibt keine generierten Dateien mehr ins Repository zurück. Für lokale statische Builds `npm run build` ausführen. Die Live-Datei `release.json` nennt Quell-SHA, Release-Hash und den Workflow-Lauf. Änderungen an `world-layout.js` benötigen ebenfalls einen Build. LF für Text, Binärdateien gemäß .gitattributes.
 
 Weitere Details: [Build und Betrieb](docs/build-pipeline.md).
 
@@ -90,6 +90,8 @@ Weitere Details: [Build und Betrieb](docs/build-pipeline.md).
 Ein Asset-Key verweist auf genau eine kanonische Datei. Historische Portrait-Schlüssel bleiben über `assets/portrait-index.json` stabil; Item-Schlüssel über `assets/raw-index.json`. Die 234 vorhandenen Item-Grafiken liegen unter sprechenden Namen in `assets/raw/images/items/`. Der CI-Lauf erzeugt commitbezogene Asset-Audits. Einzelbilder werden nicht als Base64-Grafikpakete ausgeliefert. Der Build erstellt die Registry und die Inhalts-Hashes. Spezialbilder unter VIP, UI, Aktivitäten, Codex, Achievements, Icons sowie Ladebild haben eigene Offline-Einträge; optionale Verzeichnisse sind nicht automatisch offline.
 
 WebP-Produktion, Größen, Atlas-Konventionen und Read-only-Audit: [Portraits und Grafik-Workflow](docs/portrait-assets.md). Optionale Reisekulissen: [Forge](docs/forge-assets.md). Branding: [Import](assets/branding/README.md).
+
+Der experimentelle Pfad `?gpu=1` nutzt die vollständigen 18 KTX2-Seiten für Itemgrafiken. Die CI baut die Seiten und den WASM-Transcoder für die Offline-Installation. Architektur und Abnahme stehen im [Integrationsstand](docs/asset-pipeline-2.md).
 
 Die PWA benötigt HTTPS (oder localhost) und einen Service Worker. Beim Start wartet die Engine auf Cache-Freigabe; unvollständige Erstinstallationen werden nicht freigegeben. Ein vollständiger älterer Stand kann bei fehlender Verbindung weiterlaufen. Shell-Dateien werden nach Hashprüfung wiederverwendet, Bilder nach Inhaltsversion, Audio nach eigener Bank-Version. Neue Releases werden ohne Unterbrechung laufender Kämpfe, Modals, Eingaben oder GM-Editor-Sitzungen übernommen; Reload setzt erfolgreichen Save voraus. Der vollständige Cache und Startgrafik-Decoding sind Startbedingungen. Browser können Cache bei Speicherdruck entfernen; keine Browserdaten löschen, um einen Patch zu laden.
 
