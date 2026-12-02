@@ -71,7 +71,7 @@ function kwGuideEffects55(){
   ['revive',['Wiederbelebung','Revive','Воскрешение'],['Mit einem entsprechenden Effekt überlebst du einen tödlichen Treffer mit 60 % deiner maximalen LP. Gemeinsame Abklingzeit: 30 Kampfrunden.','With the corresponding effect, survive a lethal hit with 60% of maximum HP. Shared cooldown: 30 combat rounds.','При наличии эффекта смертельный удар восстанавливает 60% максимальных ОЗ. Общая перезарядка: 30 раундов.']]
  ];
  const groups=[
-  [['Schaden & Schwächung','Damage & weakening','Урон и ослабление'],['poison','fire','bleed','frost','shadow','weaken','wound']],
+  [['Schaden & Schwächung','Damage & weakening','Урон и ослабление'],['poison','fire','bleed','frost','shadow','weaken','wound','markerInfection']],
   [['Buffs & Bossphasen','Buffs & boss phases','Усиления и фазы боссов'],['arcane','fury','armor','rage','continental','vipGuest']],
   [['Epische Kontrolleffekte','Epic control effects','Эпические эффекты контроля'],['epicFreeze','epicStun','epicSlow','epicSilence','epicCurse']]
  ];

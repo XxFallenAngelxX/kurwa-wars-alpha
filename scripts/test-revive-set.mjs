@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const core=read('src/engine/core/06-combat-world-ui.js'),special=read('src/engine/features/03-special-loot.js'),sim=read('src/engine/core/13-virtual-players.js');
-const ctx={};runInNewContext(core.slice(core.indexOf('function kwReviveRound('),core.indexOf('function fightDecay(')),ctx);
+const ctx={};runInNewContext(core.slice(core.indexOf('const KW_MARKER_STAGES='),core.indexOf('function fightDecay(')),ctx);
 const p={hp:1000,shrineRevive:true,shrineReviveHeal:true,shrineReviveArmor:true},fx={};
 assert.equal(ctx.kwRevive(1,p,fx,2),1);assert.equal(ctx.kwRevive(0,p,fx,2),600);
 assert.equal(ctx.kwRevive(0,p,fx,60),0);assert.equal(ctx.kwReviveHeal(p,fx,2),0);

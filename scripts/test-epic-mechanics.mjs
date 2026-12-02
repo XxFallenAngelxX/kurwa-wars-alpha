@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';
 const core=readFileSync(new URL('../src/engine/core/06-combat-world-ui.js',import.meta.url),'utf8'),c={};
-runInNewContext(core.slice(core.indexOf('function kwReviveRound('),core.indexOf('function fightDecay(')),c);
+runInNewContext(core.slice(core.indexOf('const KW_MARKER_STAGES='),core.indexOf('function fightDecay(')),c);
 const make=(trait,hp=1000)=>({hp,stats:{hp:1000,atk:200,[trait]:true},weaponFx:{}});let a,b,events;const reset=(x,y,h=1000)=>{a=make(x);b=make(y,h);events=[]};const emit=(...v)=>events.push(v);
 reset('epicEcho','none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,1000);c.kwEpicStart(a,b,9,emit);assert.equal(b.hp,1000);c.kwEpicStart(a,b,11,emit);assert.equal(b.hp,935);
 reset('epicReactor','none');for(let t=1;t<=7;t+=2)c.kwEpicHit(a,b,100,false,t,emit);assert.equal(b.hp,880);

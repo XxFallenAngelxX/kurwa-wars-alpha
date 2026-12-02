@@ -562,3 +562,4 @@ html #app .arena .fighter.kwStatus-epicFreeze .fightart:not(.struck):not(.fallen
 .kwVipGuestCard .kwVipGuestCardTitle{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:27%;padding:8px 4px;background:linear-gradient(0deg,#09070a 55%,transparent);color:#ffe6b0;text-shadow:0 2px 4px #000}
 .kwVipGuestCard .kwVipGuestCardTitle b{font:700 11px/13px Georgia,serif;text-transform:none;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .kwVipGuestCard .kwVipGuestCardTitle span{font-size:clamp(16px,5vw,26px);color:#ffdc8f;text-shadow:0 0 8px #c58b33}
+.kwVipCardPortal[data-kind="marker-encounter"]{--kw-accent:#e64953;--kw-core:#ffe2dc;--kw-shadow:#8f172d}

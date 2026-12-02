@@ -339,6 +339,7 @@ function kwSimGemSocket(p){
 /* Headless PvE follows normal combat, including both sides' dodge and healing curse.
    Keep the arena duel engine separate; the live player combat UI is unchanged. */
 function kwSimPveTurn(b,random=Math.random){
+ kwMarkerBefore(b,b.fx);
  kwVipSignatureBefore(b,b.fx,random);
  if(kwVipDynamicBefore(b,b.fx,random)){b.turn++;kwVipDynamicAfter(b,b.fx);return false}
  const player=b.turn++%2===0,e=b.effects,p=b.p,f=b.foe,actor=player?p:f,fx=b.fx[player?0:1],target=b.fx[player?1:0],hpKey=player?'h':'e',otherKey=player?'e':'h';
@@ -348,7 +349,7 @@ function kwSimPveTurn(b,random=Math.random){
  for(const [,v] of kwWeaponDot(fx))b[hpKey]-=Math.min(b[hpKey],player?v:kwRedTeamDamage(b,v));
  const revive=(side)=>{const key=side?'h':'e';b[key]=kwRevive(b[key],side?p:b.foe,b.fx[side?0:1],b.turn)};
  revive(player);if(b[hpKey]>0){const n=kwReviveHeal(actor,fx,b.turn);if(player)heal(n);else kwPveFoeHeal(b,n,fx)}
- kwPveFoeTurnStart(b,player,fx);if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,kwRedTeamDamage(b,b.bleedDamage));dec('bleed')}
+ kwPveFoeTurnStart(b,player,fx);if(player)heal(p.hp*(p.pctRegen||0));else if(e.bleed&&b.e>0){b.e-=Math.min(b.e,kwRedTeamDamage(b,Math.round(b.bleedDamage*kwMarkerPendingFactor(fx))));dec('bleed')}
  if(b.e>0&&b.h>0&&!kwControlBegin(fx)){
   if((player?f.dodge>0:true)&&random()<kwVipSignatureDodge(b,player,kwWeaponDodge(kwDodgeAgainst(player?f.dodge:p.dodge,player?b.o.l:b.playerLevel,player?b.playerLevel:b.o.l),target))){if(!player)dec('weaken');kwPveFoeDecay(b,player)}
   else{
@@ -357,16 +358,16 @@ function kwSimPveTurn(b,random=Math.random){
    let damage=Math.min(player&&kwRedTeamEncounter(b)?Infinity:b[otherKey],kwWeaponIncoming(kwCombatDamage(kwWeaponAttack(attack,fx)*kwPveFoeAttackFactor(b,player),kwReviveArmor(player?armor:p.def,target,b.turn),b.o.l,.85+random()*.3,crit,rage,actor.shrineCritical?.35:0),target,player?f:p));
    damage=kwPveFoeSurvival(b,player,kwRedGuard(b,player,epic('guard',damage,crit),()=>{},crit,target),target);if(!player&&p.shrineSurvival&&!p.shrineRevive&&!target.shrineSurvivalUsed&&damage>=b.h){damage=Math.max(0,b.h-1);target.shrineSurvivalUsed=true}
    b[otherKey]-=damage;epic('hit',damage,crit);kwRedRecharge(b,player,crit,damage);revive(!player);dec(player?'fury':'weaken');kwPveFoeDecay(b,player);
-   if(player&&damage>0){heal(damage*(p.pctLeech||0));if(b.e>0){if(random()<(p.pctBleed||0)){effect('bleed',2);b.bleedDamage=Math.max(1,Math.floor(damage*.15))}if(random()<(p.pctWeaken||0))effect('weaken',2)}if(crit&&random()<(p.pctFury||0))effect('fury',2)}
-   else if(!player&&b.h>0&&damage>0){heal(damage*(p.pctRecoup||0));if(b.e>0&&random()<(p.pctCounter||0)){let n=Math.min(b.e,kwRedTeamDamage(b,Math.max(1,Math.round(p.atk*.5*(1-reduction(armor,b.o.l))))));b.e-=n;heal(n*(p.pctLeech||0))}}
+   if(player&&damage>0){heal(damage*(p.pctLeech||0));if(b.e>0){if(random()<(p.pctBleed||0)){effect('bleed',2);b.bleedDamage=Math.max(1,Math.floor(damage*.15/kwMarkerAttackFactor(b.fx[0])))}if(random()<(p.pctWeaken||0))effect('weaken',2)}if(crit&&random()<(p.pctFury||0))effect('fury',2)}
+   else if(!player&&b.h>0&&damage>0){heal(damage*(p.pctRecoup||0));if(b.e>0&&random()<(p.pctCounter||0)){let n=Math.min(b.e,kwRedTeamDamage(b,Math.max(1,Math.round(p.atk*kwMarkerAttackFactor(b.fx[0])*.5*(1-reduction(armor,b.o.l))))));b.e-=n;heal(n*(p.pctLeech||0))}}
    if(!kwVipContinental(b))kwPveFoePassives(b,player,damage,crit,b.fx[1],random);
-   if(b.h>0&&b.e>0){let a=p.myth47||[];if(player&&b.turn%6===5&&a[0])b.e-=Math.min(b.e,kwRedTeamDamage(b,Math.round(damage*.18*a[0])));if(!player&&b.turn%6===0){if(a[1])heal(p.hp*.02*a[1]);if(a[2]&&b.e>0)b.e-=Math.min(b.e,kwRedTeamDamage(b,Math.round(p.atk*.25*a[2]*(1-reduction(armor,b.o.l)))))}}
+   if(b.h>0&&b.e>0){let a=p.myth47||[];if(player&&b.turn%6===5&&a[0])b.e-=Math.min(b.e,kwRedTeamDamage(b,Math.round(damage*.18*a[0])));if(!player&&b.turn%6===0){if(a[1])heal(p.hp*.02*a[1]);if(a[2]&&b.e>0)b.e-=Math.min(b.e,kwRedTeamDamage(b,Math.round(p.atk*kwMarkerAttackFactor(b.fx[0])*.25*a[2]*(1-reduction(armor,b.o.l)))))}}
    if(b[hpKey]>0&&damage>0&&!fx.epicSilence?.turns){let proc=kwWeaponProc(actor,damage,fx,target,random);b[otherKey]-=Math.min(b[otherKey],player?kwRedTeamDamage(b,proc.extra):proc.extra);if(player)heal(proc.heal);else kwPveFoeHeal(b,proc.heal,fx);if(actor.shrineDouble&&random()<.20){const bonus=Math.max(1,Math.round(damage*.70));b[otherKey]-=Math.min(b[otherKey],player?kwRedTeamDamage(b,bonus):bonus)}const strike=kwShrineStrike(actor,damage,fx);b[otherKey]-=Math.min(b[otherKey],player?kwRedTeamDamage(b,strike):strike)}
    if(player){if(kwVipContinental(b))kwVipContinentalReflect(b,damage);else kwRedCounter(b)}
   }
  }
  revive(true);revive(false);kwControlEnd(fx);kwWeaponDecay(fx);if(player)dec('wound');else if(b.special&&b.turn%8===0&&b.h>0&&b.e>0)effect('wound',2);
- kwVipDynamicAfter(b,b.fx);if(b.special&&b.h>0&&b.e>0){b.phase=Math.max(b.phase,kwPveBossPhase(b));if(b.foe.wickRage&&b.phase===2)b.fx[1].wickRageActive=true}
+ kwMarkerAfter(b,b.fx);kwVipDynamicAfter(b,b.fx);if(b.special&&b.h>0&&b.e>0){b.phase=Math.max(b.phase,kwPveBossPhase(b));if(b.foe.wickRage&&b.phase===2)b.fx[1].wickRageActive=true}
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
