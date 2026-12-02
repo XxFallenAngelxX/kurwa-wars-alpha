@@ -33,7 +33,7 @@ Normale Rucksackplätze nutzen einen direkten Batch je benötigter Seite. Andere
 | `kwRankGearMarkup()` | Ranglisten- und Arena-Inspektion |
 | `materialArt()` | Atlas-Item als Ersatz für fehlendes Materialbild bei allen Materialverbrauchern |
 
-Die Badge-Zugriffe auf `sprites[]` wählen Badge-Art. Portraits, Rahmen, Spezialgrafiken und prozedurale Host-Kampfeffekte nutzen ihre eigenen Pfade. Die Browser-Regression prüft sichtbare Pixel für alle 234 Atlas-Sprites sowie die konkreten Oberflächen. SwiftShader liefert Software-Rendering und kann Messungen auf echter Hardware nicht ersetzen. Farb-, Alpha-, Framezeit- und Geräteabnahme bleiben offen.
+Die Badge-Zugriffe auf `sprites[]` wählen Badge-Art. Portraits, Rahmen, Spezialgrafiken und prozedurale Host-Kampfeffekte nutzen ihre eigenen Pfade. Die Browser-Regression prüft sichtbare Pixel für alle 234 Atlas-Sprites sowie die konkreten Oberflächen.
 
 ### Item-Auslieferung aus KTX2
 
@@ -48,3 +48,37 @@ Der lokale Desktop-Test deaktiviert WebGL2 vor der Spielinitialisierung und prü
 Der Offline-Build erzeugt Core-, Background- und Optional-Manifeste. Der Service Worker priorisiert die Shell und den Transcoder. Die vollständige Installation verlangt Core, Background einschließlich aller KTX2-Seiten sowie die aktive Audiobank. Die separate Vorschau und optionale Forge-Kulissen werden beim Abruf gecacht. Inhaltshashes erlauben die Wiederverwendung unveränderter Dateien. Gleichzeitige Abrufe desselben Cache-Eintrags teilen sich einen Download. Ein abgebrochener Installationsversuch behält verifizierte Downloads und lässt den bisherigen Release aktiv.
 
 KTX2-URLs enthalten den Content-Hash der konkreten Seite. Ein Browser-Tab mit verzögerter Aktualisierung kann die vorige Seitenversion aus dem Cache nutzen. Beim nächsten Übergang werden ältere KTX2-Versionen bereinigt. Bei einem beschädigten Eintrag prüft der Worker den Hash und ersetzt ihn bei verfügbarer Verbindung. Der Chromium-Test prüft die Freigabe und erneute Nutzung der Rucksack-Texturen offline. Die Cache-Regression prüft Prioritäten, parallele Abrufe, beschädigte Seiten und versionsgenaue Abrufe beider Releases während eines Übergangs.
+
+[Run 46942952170](https://github.com/XxFallenAngelxX/kurwa-wars-alpha/actions/runs/46942952170) veröffentlichte Commit `eceba2f`, Release `296355831d0cf02b4bc4`. Das Live-Manifest führt 32 Core-, 660 Background- und 8 Optional-Dateien, darunter alle 18 KTX2-Seiten im Background.
+
+### Paket 06 – Browser- und Grafikabnahme
+
+Messlauf mit Chromium 158.0.8127.89 unter Windows. Beide Benchmarks zeichnen die gleichen 234 Sprites auf 384 × 360 Pixel. WebGL verwendet BC7 und wartet per `gl.finish()`. Canvas 2D zeichnet die dekodierten WebP-Bitmaps und liest einen Pixel zurück, um die Zeichenarbeit abzuschließen. Die Zeitwerte stammen aus je 30 Frames nach sechs Aufwärmframes.
+
+| Messwert | SwiftShader (Software) | Radeon RX Vega (ANGLE/D3D11) |
+| --- | ---: | ---: |
+| Kaltstart bis Spiel bereit, localhost | 1.219 ms | 1.177 ms |
+| Warmer Online-Start, localhost | 2.882 ms | 1.766 ms |
+| Warmer Offline-Start | 249 ms | 115 ms |
+| HTTP-Antwortkörper beim Kaltstart | 59.369.139 Byte | 59.369.139 Byte |
+| HTTP-Antwortkörper beim warmen Offline-Start | 0 Byte | 0 Byte |
+| WebGL-Zeichenzeit, p50 / p95 | 0,2 / 1,1 ms | 0,2 / 4,9 ms |
+| WebP auf Canvas 2D, p50 / p95 | 1,6 / 2,0 ms | 1,8 / 2,3 ms |
+| Frame-Abstand p95, beide Zeichenpfade | 16,7 ms | 16,8 ms |
+| Browser-Prozess-RSS, nach Start / während Vergleich | 797 / 1.028 MB | 712 / 839 MB |
+| JS-Heap, nach Start / während Vergleich | 12,5 / 6,9 MB | 12,5 / 7,0 MB |
+
+Der Vergleich hielt beide Zeichensätze gleichzeitig im Speicher. RSS summiert die Working Sets der Chrome-Prozesse und kann geteilten Speicher mehrfach erfassen. Der GPU-Upload umfasste 11.016.864 Byte BC7 und 18 Draw Calls. Die WebP-Referenz belegt dekodiert 40.747.696 Byte RGBA und verwendet 234 Canvas-Zeichenoperationen. Angaben zu GPU-Uploads messen die gelieferten Texturdaten. Der Treiberbedarf an physischem VRAM bleibt offen. Der isolierte Zeichentest lässt keine Aussage über Framezeiten im vollständigen Spiel oder Vorteile auf mobilen Geräten zu.
+
+Die 18 übertragenen KTX2-Dateien summierten sich auf 7.547.939 Byte. Die 234 WebP-Quellen summierten sich auf 3.689.704 Byte. Damit benötigt der Atlas rund 105 % mehr Item-Nutzdaten. Im Vega-Lauf benötigte die gesammelte RGBA-Transkodierung 167 ms, davon getrennt die BC7-Transkodierung 168 ms und das Dekodieren der WebP-Referenzen 257 ms. Diese Arbeitszeiten schließen unterschiedliche Decoder und Initialisierungseffekte ein. Sie messen keinen Kaltstartvergleich mit dem früheren Release.
+
+| Bildqualität gegenüber Original-WebP | BC7 | RGBA32 aus KTX2 |
+| --- | ---: | ---: |
+| PSNR bei vollständig opaken RGB-Pixeln | 35,23 dB | 35,81 dB |
+| Mittlerer absoluter Alphafehler, Skala 0–255 | 0,601 | 0,432 |
+| Mittlerer Alphafehler an Sprite-Außenpixeln | 0,137 | 0,00016 |
+| Ehemals vollständig transparente Pixel mit Alpha > 8 | 3.543 / 1.470.540 | 3.501 / 1.470.540 |
+
+Alle 234 Sprites wurden mit unveränderten Quellmaßen verglichen. Browser-WebP und unbeleuchteter WebGL-Pfad nutzen sRGB-Codewerte. Beim BC7-Framebuffer trat kein RGB-Kanal oberhalb von Alpha plus einer Rundungsstufe auf. Die direkt angrenzenden extrudierten Randtexel wichen in RGBA nach dem Transkodieren im Mittel um 0 Alphastufen ab. Die gemessenen Alphafehler zeigen kleine verlustbehaftete Säume. Die Regression prüft opakes RGB, Transparenz, Premultiplied Alpha und die Atlasränder gegen festgelegte Toleranzen.
+
+Reproduzieren nach vollständigem Atlas-Build mit `node scripts/test-gpu-quality.mjs`. `KW_BENCH_HARDWARE=1` startet Chromium mit Hardwarebeschleunigung, sofern verfügbar. Die CI verwendet ausdrücklich SwiftShader. Mobile und Desktop-Viewports, Kontextverlust, Cache-Reparatur, Offline-Neustart und Spielstandintegrität wurden im Browser geprüft. Native Android-WebView- und Steam-Wrapper-Abnahme, mobile ASTC/ETC2-Bildqualität und Langzeitprofile bleiben offen.

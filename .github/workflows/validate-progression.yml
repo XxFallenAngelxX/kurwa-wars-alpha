@@ -103,6 +103,8 @@ jobs:
         run: node scripts/test-gpu-pilot.mjs
       - name: WASM inventory offline and context recovery regression
         run: node scripts/test-gpu-inventory.mjs
+      - name: Compare atlas rendering quality, timings and offline transfer
+        run: node scripts/test-gpu-quality.mjs
       - name: Verify generated runtime remains reproducible
         run: npm run check
       - name: Generate current asset audit reports

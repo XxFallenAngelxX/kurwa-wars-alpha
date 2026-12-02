@@ -79,7 +79,7 @@ Quellen / Assets
     -> Service Worker lädt und prüft neue Inhaltsrevision
 ```
 
-Die CI-Datei `.github/workflows/validate-progression.yml` baut und prüft bei Push auf `main` (oder manuellem Lauf auf main) mit Ubuntu, Node 22 und Pillow. Alle bisherigen 21 Testskripte bleiben erhalten; hinzu kommt der Marker-Encounter-Test. Nach Browser-Regression und erneutem Build-Check werden die Laufzeitdateien in einem Pages-Artefakt gesammelt und gegen das Offline-Manifest geprüft. Der Deploy-Job benötigt einen erfolgreichen Build und prüft den aktuellen main-HEAD. Produktionsläufe werden serialisiert. Pages muss als Quelle GitHub Actions verwenden; Branch-Publishing darf nicht parallel aktiv sein. Fehlgeschlagene Validierung löst keinen Deploy aus.
+Die CI-Datei `.github/workflows/validate-progression.yml` baut und prüft bei Push auf `main` oder manuellem Lauf auf `main` mit Ubuntu, Node 22 und Pillow. Sie führt die vorhandenen Spielregressionen sowie Browser-, GPU-, Bildqualitäts- und Offline-Tests aus. Der Build prüft das Pages-Artefakt gegen die Manifeste. Der Deploy-Job benötigt einen erfolgreichen Build und prüft den aktuellen main-HEAD. Produktionsläufe werden serialisiert und GitHub Pages verwendet GitHub Actions als Veröffentlichungsquelle.
 
 Der Workflow schreibt keine generierten Dateien mehr ins Repository zurück. Für lokale statische Builds `npm run build` ausführen. Die Live-Datei `release.json` nennt Quell-SHA, Release-Hash und den Workflow-Lauf. Änderungen an `world-layout.js` benötigen ebenfalls einen Build. LF für Text, Binärdateien gemäß .gitattributes.
 

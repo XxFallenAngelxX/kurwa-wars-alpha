@@ -3,12 +3,14 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 const executablePath=process.env.CHROME_PATH||['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+const hardware=process.env.KW_BENCH_HARDWARE==='1';
 assert(executablePath);
 const server=spawn(process.execPath,['scripts/dev.mjs'],{stdio:'inherit'});
 let browser;
 try{
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:8080/')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
- browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage',
+  ...(hardware?['--enable-gpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'])]});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];
  await context.addInitScript(()=>{
   // Exercise the real DOM projectile on a host without the procedural combat canvas.
@@ -57,13 +59,16 @@ try{
     gl.readPixels(x,height-y-24,24,24,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
     return pixels.some((v,i)=>i%4===3&&v>0);
    }).length;
-   return {out,visible,drawCalls:device.drawCalls,spriteCount:rects.length,format,textureBytes:device.bytes};
+   const debug=gl.getExtension('WEBGL_debug_renderer_info');
+   const renderer=gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+   return {out,visible,drawCalls:device.drawCalls,spriteCount:rects.length,format,textureBytes:device.bytes,renderer};
   }finally{device.dispose()}
  });
  assert.deepEqual(targets.out,{bc7:1,astc:1,etc2:1,rgba:4});
  assert.equal(targets.spriteCount,234);
  assert.equal(targets.visible,234,'Every atlas sprite must render visible pixels');
  assert.equal(targets.drawCalls,18);
+ if(hardware)assert(!/SwiftShader|llvmpipe|Software|Basic Render/i.test(targets.renderer),targets.renderer);
  const chosen=await page.evaluate(async()=>{
   const m=await (await fetch('./assets/gpu-runtime/manifest.json')).json(),paths=new Map(Object.values(m.sprites).map(x=>[x.source,x.page]));
   const ids=new Map();
@@ -124,6 +129,23 @@ try{
  await surface('equipment','.gearcol .slot.filled > img:not(.kw47Frame)');
  await page.evaluate(()=>showItem(s.bag[0].id,true));
  await surface('comparison','#modal .cmpHeads > div > img',2);
+ await page.evaluate(()=>inventoryQuantity(s.bag[0].id,'store'));
+ await surface('inventory quantity','#modal .invQuantitySheet .itemintro > img');
+ await page.evaluate(()=>{
+  const setItem=make(SET47_BASES[0][0],1,3);setItem.set47=0;s.bag.push(setItem);go('Held');
+ });
+ await surface('set slot','#screen>.baggrid .kw47-set > img:not(.kw47Frame)');
+ assert(await page.locator('#screen>.baggrid .kw47-set').evaluate(el=>{
+  const frame=el.querySelector('.kw47Frame'),level=el.querySelector('.il'),energy=el.querySelector('.kw47Energy');
+  return frame?.complete&&frame.naturalWidth&&!frame.src.startsWith('blob:')&&level?.title&&energy;
+ }));
+ await page.evaluate(items=>{
+  s.bag=s.bag.filter(item=>items.includes(item.id));
+  while(s.bag.length<=BAG_CAP)s.bag.push(make(0,1,0));
+  go('Altbestand');
+ },chosen);
+ await surface('legacy overflow','#screen>.baggrid.grow .slot.filled > img');
+ await page.evaluate(items=>{s.bag=s.bag.filter(item=>items.includes(item.id))},chosen);
  await page.evaluate(()=>{
   hqState().warehouse=[make(s.bag[0].a,1,0)];go('Lagerhalle');warehouseSwitch('store');
  });
@@ -165,6 +187,8 @@ try{
   battle.running=false;battle.win=true;battle.drop=s.bag[0];battle.lootSkipped=true;render();
  });
  await surface('loot reveal','.kwLootCard > img');
+ await page.locator('.kwLootCard').first().click();
+ await surface('loot detail','#modal .kwLootDetail .itemintro > img');
  await page.evaluate(()=>{
   closeItem();go('Held');
   $('modal').hidden=false;

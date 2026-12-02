@@ -30,6 +30,8 @@ Datei: .github/workflows/validate-progression.yml; Workflow „Validate and depl
 | 7 | Geprüftes Pages-Artefakt hochladen |
 | 8 | Deploy-Job nur nach Build-Erfolg und aktuellem main-HEAD |
 
+Wenn die Actions-Liste hinterherhinkt, liefert `gh api repos/OWNER/REPO/commits/SHA/check-runs --jq '.check_runs[].details_url'` häufig bereits die URL des Build-Jobs. Die Run-ID aus dieser URL lässt sich anschließend mit `gh run view ID` direkt prüfen.
+
 Der verlustfreie WebP-Audit-Atlas liegt außerhalb des Pages-Stagings. Der UASTC-Atlas wird separat als CI-Audit aufbewahrt und geht nach Prüfung seiner Seiten-Hashes in den finalen Offline-Build ein. Produktionsläufe nutzen eine gemeinsame Concurrency-Gruppe ohne Abbruch eines laufenden Jobs. GitHub kann ältere wartende Läufe ersetzen.
 
 Lokal vollständige Vorbereitung:

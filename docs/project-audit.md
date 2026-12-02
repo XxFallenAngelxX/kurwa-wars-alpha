@@ -46,3 +46,7 @@ Die Nummernbereiche sind eine vorgeschlagene Projektkonvention und kein allgemei
 - Der GM-Modus ist ein lokales Testwerkzeug; GitHub-Schreibzugriff für Placement unterliegt realen GitHub-Rechten.
 
 Auditbasis: [Buildpipeline](build-pipeline.md), Quellcode, registrierte Assets und Tests am genannten Commit. Keine neue Gameplay- oder UI-Änderung in diesem Audit.
+
+## Nachtrag zur Asset-Pipeline
+
+Der Produktionstest deckt die 18 KTX2-Seiten, 234 Itemgrafiken, den WebGL2- und Canvas-2D-Pfad sowie den Offline-Cache und die Spielstandintegrität ab. Desktop- und Mobile-Viewports sind in Chromium geprüft. Die Grafikabnahme umfasst getrennte Messungen unter SwiftShader und auf einer Radeon RX Vega. Für reale Android-WebViews und Steam-Wrapper steht die Abnahme aus. Die Messdaten, Quell-SHAs und Deployment-Nachweise stehen im [Integrationsstand](asset-pipeline-2.md).
