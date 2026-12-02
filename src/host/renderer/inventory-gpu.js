@@ -16,8 +16,9 @@ export async function startInventoryGpu(){
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');canvas.dataset.kwGpuInventory='1';
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+ const framebuffer=document.createElement('canvas'),display=canvas.getContext('2d');
  let device,initialError;
- try{device=new SpriteDevice(canvas)}catch(error){initialError=error}
+ try{if(display)device=new SpriteDevice(framebuffer)}catch(error){initialError=error}
  const hidden=new Map(),transcoder=createTextureTranscoder();
  const mount=document.getElementById('mount'),domArt=createDomItemArt(mount,schedule);
  let frame=0,reclaimTimer=0,grid=null,position='',generation=0,format=device?selectFormat(device.caps):'rgba',stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set(),domPages=new Map();
@@ -60,7 +61,7 @@ export async function startInventoryGpu(){
    }
   }
   const b=canvas.getBoundingClientRect(),overlay=new Set();
-  const batches=new Map(),images=[];
+  const batches=new Map(),images=[],clips=[];
   wantedPages=new Set();
   // Restore prior DOM state before taking measurements; no paint occurs mid-frame.
   reveal();
@@ -77,6 +78,8 @@ export async function startInventoryGpu(){
    touch(rect.page);
    if(!batches.has(rect.page))batches.set(rect.page,[]);
    batches.get(rect.page).push({x:q.left-b.left+(q.width-w)/2,y:q.top-b.top+(q.height-h)/2,w,h,rect});images.push({img,slot});
+   const x=q.left-b.left,y=q.top-b.top,r=Math.min(parseFloat(artStyle.borderTopLeftRadius)||0,q.width/2,q.height/2);
+   clips.push(`M ${x+r} ${y} H ${x+q.width-r} Q ${x+q.width} ${y} ${x+q.width} ${y+r} V ${y+q.height-r} Q ${x+q.width} ${y+q.height} ${x+q.width-r} ${y+q.height} H ${x+r} Q ${x} ${y+q.height} ${x} ${y+q.height-r} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`);
   }
   try{
    const dom=domArt.collect(findRect,overlay);
@@ -92,7 +95,18 @@ export async function startInventoryGpu(){
     touch(file);
     domArt.capture(device,pages.get(file),rects);
    }
-   if(grid&&b.width>0&&b.height>0&&residency.size&&!device.render([...batches.values()].flat(),b.width,b.height,devicePixelRatio))throw Error('GPU draw unavailable');
+   canvas.style.clipPath=clips.length?`path("${clips.join(' ')}")`:'inset(100%)';
+   // Atlas crops share the WebGL framebuffer with inventory draws. Only copy
+   // completed inventory frames to the canvas mounted in the grid.
+   if(images.length){
+    if(!device.render([...batches.values()].flat(),b.width,b.height,devicePixelRatio))throw Error('GPU draw unavailable');
+    if(canvas.width!==framebuffer.width)canvas.width=framebuffer.width;
+    if(canvas.height!==framebuffer.height)canvas.height=framebuffer.height;
+    display.clearRect(0,0,canvas.width,canvas.height);
+    display.drawImage(framebuffer,0,0);
+   }else if(display){
+    display.clearRect(0,0,canvas.width,canvas.height);
+   }
    retainWanted();
    // Slots normally create isolated stacking contexts. Only migrated slots
    // release isolation so their z-index 2+ frames/badges paint above the

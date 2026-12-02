@@ -16,7 +16,9 @@ try{
   // Exercise the real DOM projectile on a host without the procedural combat canvas.
   const getContext=HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext=function(...args){
-   return this.id==='kwCombatFxCanvas'?null:getContext.apply(this,args);
+   const context=this.id==='kwCombatFxCanvas'?null:getContext.apply(this,args);
+   if(args[0]==='webgl2'&&context&&!window.__inventoryGl)window.__inventoryGl=context;
+   return context;
   };
  });
  page.on('pageerror',e=>errors.push(e.message));
@@ -85,6 +87,12 @@ try{
  await rendered(15000);
  await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
  assert.equal(await page.evaluate(()=>window.kwGpuInventory.drawCalls),2);
+ assert.match(await page.locator('canvas[data-kw-gpu-inventory]').evaluate(el=>getComputedStyle(el).clipPath),/^path\(/);
+ await page.evaluate(()=>{window.__gpuSavedBag=s.bag;s.bag=[];render()});
+ await page.waitForFunction(()=>window.kwGpuInventory?.rendered===0&&getComputedStyle(document.querySelector('canvas[data-kw-gpu-inventory]')).clipPath==='inset(100%)');
+ assert.equal(await page.locator('canvas[data-kw-gpu-inventory]').evaluate(canvas=>canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(Boolean)),false);
+ await page.evaluate(()=>{s.bag=window.__gpuSavedBag;render()});
+ await page.waitForFunction(()=>window.kwGpuInventory?.rendered===2);
  const slot=page.locator('#screen>.baggrid>button.slot.filled').first();
  assert.equal(await slot.locator('img').first().evaluate(x=>getComputedStyle(x).visibility),'hidden');
  assert.deepEqual(await slot.evaluate(x=>({isolation:getComputedStyle(x).isolation,rank:getComputedStyle(x.querySelector('.rank')).zIndex,canvas:getComputedStyle(document.querySelector('canvas[data-kw-gpu-inventory]')).zIndex})),{isolation:'auto',rank:'5',canvas:'1'});
@@ -94,7 +102,7 @@ try{
  await page.evaluate(()=>closeItem());
  await rendered();
  const loss=await page.evaluate(()=>{
-  const canvas=document.querySelector('canvas[data-kw-gpu-inventory]'),gl=canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_lose_context');
+  const ext=window.__inventoryGl?.getExtension('WEBGL_lose_context');
   if(!ext)return false;window.__testRestoreGpu=()=>ext.restoreContext();ext.loseContext();return true;
  });
  assert(loss,'Context-loss extension unavailable');
