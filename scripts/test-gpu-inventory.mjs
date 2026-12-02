@@ -68,7 +68,8 @@ try{
   const m=await (await fetch('./assets/gpu-runtime/manifest.json')).json(),paths=new Map(Object.values(m.sprites).map(x=>[x.source,x.page]));
   const ids=new Map();
   for(let i=0;i<catalog.length&&ids.size<2;i++){
-   const page=paths.get(new URL(itemArt({a:i}),document.baseURI).pathname.slice(1));
+   const url=new URL(itemArt({a:i}),document.baseURI);
+   const page=paths.get(url.hash.startsWith('#kw-item=')?url.hash.slice(9):url.pathname.slice(1));
    if(page&&!ids.has(page))ids.set(page,i);
   }
   if(ids.size!==2)throw Error('Inventory needs two different atlas pages');
@@ -95,6 +96,7 @@ try{
  await page.waitForFunction(()=>window.kwGpuInventory?.state==='lost');
  assert.notEqual(await slot.locator('img').first().evaluate(x=>getComputedStyle(x).visibility),'hidden');
  assert.equal(await slot.evaluate(x=>getComputedStyle(x).isolation),'isolate');
+ await page.waitForFunction(()=>[...document.querySelectorAll('#screen>.baggrid>button.slot.filled>img')].some(img=>img.src.startsWith('blob:')&&img.complete&&img.naturalWidth));
  await page.evaluate(()=>window.__testRestoreGpu());
  await rendered();
  const surface=async(label,selector,count=1)=>{
@@ -178,4 +180,39 @@ try{
  assert(await page.evaluate(items=>items.every(id=>s.bag.some(x=>x.id===id)),chosen));
  assert.deepEqual(errors,[]);
  console.log('GPU inventory offline/recovery:',JSON.stringify(await page.evaluate(()=>window.kwGpuInventory)),JSON.stringify(targets));
+ await context.close();
+ const software=await browser.newContext({viewport:{width:1280,height:720}});
+ await software.addInitScript(()=>{
+  const getContext=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   return type==='webgl2'?null:getContext.call(this,type,...args);
+  };
+ });
+ const softwarePage=await software.newPage(),legacyRequests=[],softwareErrors=[];
+ softwarePage.on('request',req=>{if(new URL(req.url()).pathname.includes('/assets/raw/images/items/'))legacyRequests.push(req.url())});
+ softwarePage.on('pageerror',error=>softwareErrors.push(error.message));
+ await softwarePage.goto('http://127.0.0.1:8080/');
+ const readyForSoftware=()=>softwarePage.waitForFunction(()=>window.kwBoot?.finished===true&&window.kwGpuInventory?.state==='software',{},{timeout:90000});
+ await readyForSoftware();
+ await softwarePage.locator('button[onclick="profileCreateDialog()"]').click();
+ await softwarePage.locator('#profileInput').fill('Canvas Browser Test');
+ await softwarePage.locator('button[onclick="submitProfile()"]').click();
+ await softwarePage.waitForFunction(()=>window.kwBoot?.finished===true&&activeProfile?.name==='Canvas Browser Test'&&!onboard52,{},{timeout:90000});
+ const canvasArt=()=>softwarePage.waitForFunction(()=>{
+  const img=document.querySelector('#screen>.baggrid .slot.filled > img');
+  if(!(img?.src.startsWith('blob:')&&img.complete&&img.naturalWidth))return false;
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.drawImage(img,0,0);
+  return ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0);
+ });
+ const saved=await softwarePage.evaluate(()=>{s.bag=[make(0,1,0)];s.tutorial55=99;go('Held');return s.bag[0].id});
+ await canvasArt();
+ await software.setOffline(true);
+ await softwarePage.reload({waitUntil:'domcontentloaded'});await readyForSoftware();
+ await softwarePage.evaluate(()=>go('Held'));await canvasArt();
+ assert.equal(await softwarePage.evaluate(()=>s.bag[0].id),saved);
+ assert.deepEqual(legacyRequests,[]);
+ assert.deepEqual(softwareErrors,[]);
+ console.log('KTX2 RGBA Canvas 2D offline restart: visible pixels and saved item, zero item WebP requests');
+ await software.close();
 }finally{await browser?.close();server.kill()}

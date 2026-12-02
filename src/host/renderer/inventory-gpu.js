@@ -6,17 +6,25 @@ export async function startInventoryGpu(){
  await window.kwOfflineReady;
  const m=await fetchAtlasManifest(),base=new URL('../../../',import.meta.url);
  const pages=new Map(m.pages.map(page=>[page.file,page])),failed=new Map(),residency=new Map();
- const byPath=new Map(Object.values(m.sprites).map(rect=>[new URL(rect.source,base).pathname,rect]));
+ const byPath=new Map(Object.values(m.sprites).map(rect=>[rect.source,rect]));
+ function findRect(source){
+  const url=new URL(source,base);
+  if(url.protocol==='data:'&&url.hash.startsWith('#kw-item='))return byPath.get(url.hash.slice(9));
+  if(url.origin===base.origin&&url.pathname.startsWith(base.pathname))return byPath.get(url.pathname.slice(base.pathname.length));
+ }
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');canvas.dataset.kwGpuInventory='1';
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
- const device=new SpriteDevice(canvas),hidden=new Map();
+ let device,initialError;
+ try{device=new SpriteDevice(canvas)}catch(error){initialError=error}
+ const hidden=new Map();
  const mount=document.getElementById('mount'),domArt=createDomItemArt(mount,schedule);
- let frame=0,grid=null,position='',generation=0,format=selectFormat(device.caps),stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set();
+ let frame=0,grid=null,position='',generation=0,format=device?selectFormat(device.caps):'rgba',stopped=false,disabled=false,pending=false,diagnostics={},wantedPages=new Set(),domPages=new Map();
+ const hasGpu=()=>!!device&&!disabled&&!device.lost;
  const resize=new ResizeObserver(schedule);
  const observe=new MutationObserver(schedule);
  function state(name,rendered=0,error){
-  window.kwGpuInventory={state:name,rendered,format,textureBytes:device.bytes,textureBudget:textureBudget(format),residentPages:residency.size,drawCalls:rendered?device.drawCalls:0,diagnostics:{...diagnostics,failedPages:failed.size},...(error?{error:String(error.message||error)}:{})};
+  window.kwGpuInventory={state:name,rendered,format,textureBytes:device?.bytes??0,textureBudget:textureBudget(format),residentPages:residency.size,drawCalls:rendered?device.drawCalls:0,diagnostics:{...diagnostics,failedPages:failed.size},...(error?{error:String(error.message||error)}:{})};
  }
  function reveal(){for(const [img,value] of hidden){img.style.visibility=value.visibility;value.slot.style.isolation=value.isolation}hidden.clear()}
  function detach(){
@@ -24,11 +32,11 @@ export async function startInventoryGpu(){
  }
  function schedule(){if(!stopped&&!frame)frame=requestAnimationFrame(draw)}
  function draw(){
-  frame=0;if(stopped||disabled||device.lost){detach();return}
+  frame=0;if(stopped){detach();return}
   const modal=!!mount.querySelector('#modal:not([hidden])');
-  const target=modal?null:mount.querySelector('#screen>.baggrid:not(.grow)');
+  const target=hasGpu()&&!modal?mount.querySelector('#screen>.baggrid:not(.grow)'):null;
   diagnostics={grid:!!target,hidden:document.hidden,modal,eligible:0,unmapped:0,style:0,geometry:0};
-  if(document.hidden){wantedPages.clear();detach();state('ready');return}
+  if(document.hidden){wantedPages.clear();domPages.clear();detach();return}
   if(target!==grid){
    detach();grid=target;
    if(grid){
@@ -45,7 +53,7 @@ export async function startInventoryGpu(){
   for(const slot of grid?.querySelectorAll(':scope > button.slot.filled:not(.materialSlot):not(.kw47-set):not(.kw47-myth):not(.kw47-shine):not(.moveSelected)')??[]){
    const img=slot.querySelector(':scope > img:not(.kw47Frame)');if(!img)continue;
    diagnostics.eligible++;
-   const rect=byPath.get(new URL(domArt.original(img)).pathname);if(!rect){diagnostics.unmapped++;continue;}
+   const rect=findRect(domArt.original(img));if(!rect){diagnostics.unmapped++;continue;}
    const style=getComputedStyle(slot),artStyle=getComputedStyle(img);
    if(style.zIndex!=='auto'||style.transform!=='none'||style.filter!=='none'||artStyle.transform!=='none'||artStyle.filter!=='none'||artStyle.objectFit!=='contain'||artStyle.opacity!=='1'){diagnostics.style++;continue;}
    const q=img.getBoundingClientRect();if(q.width<=0||q.height<=0||q.left<b.left-1||q.right>b.right+1||q.top<b.top-1||q.bottom>b.bottom+1){diagnostics.geometry++;continue;}
@@ -57,7 +65,8 @@ export async function startInventoryGpu(){
    batches.get(rect.page).push({x:q.left-b.left+(q.width-w)/2,y:q.top-b.top+(q.height-h)/2,w,h,rect});images.push({img,slot});
   }
   try{
-   const dom=domArt.collect(byPath,overlay);
+   const dom=domArt.collect(findRect,overlay);
+   domPages=dom.pages;
    diagnostics.domRendered=dom.rendered;
    const captures=[];
    for(const [file,rects] of dom.pages){
@@ -75,14 +84,15 @@ export async function startInventoryGpu(){
    // shared z-index 1 canvas, rather than disappearing behind it.
    for(const {img,slot} of images){hidden.set(img,{visibility:img.style.visibility,slot,isolation:slot.style.isolation});slot.style.isolation='auto';img.style.visibility='hidden'}
    const next=[...wantedPages].find(file=>!residency.has(file)&&!failed.has(file)&&canFit(file));
-   if(next&&!pending)load(next);
-   state(pending&&!images.length?'transcoding':'ready',images.length,[...failed.values()][0]);
+   if(next&&!pending&&(hasGpu()||!dom.encoding))load(next);
+   const status=device?.lost?'lost':!hasGpu()?'software':pending&&!images.length?'transcoding':'ready';
+   state(status,images.length,[...failed.values()][0]??initialError);
   }catch(e){fallback(e)}
  }
  function fallback(e){
   disabled=true;generation++;detach();
   for(const file of residency.keys())device.release(file);
-  residency.clear();state('fallback',0,e);
+  residency.clear();format='rgba';initialError=e;state('software',0,e);schedule();
  }
  function pageBytes(file){
   const {width,height}=pages.get(file);
@@ -95,34 +105,39 @@ export async function startInventoryGpu(){
  }
  async function load(file){
   pending=true;
-  const id=generation,page=pages.get(file);
+  const id=generation,page=pages.get(file),target=hasGpu()?format:'rgba';
   try{
    const buffer=await fetchUniversal(page);
-   if(stopped||device.lost||id!==generation||!wantedPages.has(file))return;
-   const decoded=await transcodeUniversal(buffer,format);
-   if(stopped||device.lost||id!==generation||!wantedPages.has(file)||!canFit(file))return;
-   if(decoded.width!==page.width||decoded.height!==page.height||decoded.byteLength!==pageBytes(file))throw Error('Transcoded atlas page dimensions mismatch');
+   if(stopped||id!==generation||!wantedPages.has(file))return;
+   const decoded=await transcodeUniversal(buffer,target);
+   if(stopped||id!==generation||!wantedPages.has(file)||!canFit(file))return;
+   if(decoded.width!==page.width||decoded.height!==page.height||decoded.byteLength!==page.width*page.height*(target==='rgba'?4:1))throw Error('Transcoded atlas page dimensions mismatch');
+   if(!hasGpu()){
+    const rects=domPages.get(file);
+    if(rects)domArt.captureRgba(decoded,rects);
+    return;
+   }
    for(const resident of residency.keys()){
     if(device.bytes+decoded.byteLength<=textureBudget(format))break;
     if(wantedPages.has(resident))continue;
     device.release(resident);residency.delete(resident);
    }
-   device.uploadDecoded(decoded,file);residency.set(file,true);
+   try{device.uploadDecoded(decoded,file);residency.set(file,true)}catch(e){fallback(e)}
   }catch(e){if(id===generation)failed.set(file,e)}
   finally{pending=false;schedule()}
  }
- device.onChange=(s,e)=>{
-  if(s==='lost'){generation++;residency.clear();detach();state('lost')}
-  else if(s==='restored'){disabled=false;failed.clear();format=selectFormat(device.caps);schedule()}else fallback(e)
+ if(device)device.onChange=(s,e)=>{
+  if(s==='lost'){generation++;residency.clear();detach();format='rgba';state('lost');schedule()}
+  else if(s==='restored'){generation++;disabled=false;initialError=undefined;failed.clear();format=selectFormat(device.caps);schedule()}else fallback(e)
  };
  observe.observe(mount,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','src']});
  mount.addEventListener('load',schedule,true);
  window.addEventListener('resize',schedule);document.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);
  window.addEventListener('pagehide',e=>{
   if(e.persisted)return;
-  stopped=true;generation++;if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device.dispose();domArt.dispose();
+  stopped=true;generation++;if(frame)cancelAnimationFrame(frame);observe.disconnect();resize.disconnect();detach();device?.dispose();domArt.dispose();
   mount.removeEventListener('load',schedule,true);
   window.removeEventListener('resize',schedule);document.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);
  });
- state('ready');schedule();
+ state(device?'ready':'software',0,initialError);schedule();
 }

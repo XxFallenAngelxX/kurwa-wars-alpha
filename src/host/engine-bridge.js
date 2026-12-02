@@ -22,6 +22,7 @@ async function kwStartEngine(){
  const started=performance.now();kwTrace('engine.start');
  await window.kwOfflineReady;
  await window.kwGMAuthReady;
+ await window.kwItemArtReady;
  window.kwBoot?.stage('Spielkern initialisieren …',92);
  await new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src='./generated/engine-template.js';

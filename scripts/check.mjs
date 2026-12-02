@@ -2,7 +2,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {Script,runInNewContext} from 'node:vm';
-import {root,read,template,generated} from './engine-build.mjs';
+import {root,read,template,generated,itemAtlas} from './engine-build.mjs';
 import assert from 'node:assert/strict';
 import {verifyItemArtIdentity} from './item-art-audit.mjs';
 import {releaseVersion,assetRegistry,registrySource,offlineFiles} from './release-version.mjs';
@@ -43,9 +43,10 @@ for(const [key,path] of Object.entries(portraitIndex)){assert.equal(registry[key
 const assetSandbox={window:{},document:{baseURI:'https://example.test/game/'},URL,performance:{now:()=>0}};
 runInNewContext(read('assets/registry.js')+'\n'+read('src/host/asset-loader.js')+';this.direct=kwDirectAsset;',assetSandbox);
 const cachedPaths=new Set(offlineFiles().map(([p])=>p));
+const migratedPaths=new Set(Object.values(itemAtlas()?.sprites??{}).map(rect=>rect.source));
 for(const [key,[path,version]] of Object.entries(registry)){
  assert(existsSync(resolve(root,path)),'Missing canonical image: '+path);
- assert(cachedPaths.has(path),'Image missing from offline cache: '+path);
+ assert.equal(cachedPaths.has(path),!migratedPaths.has(path),'Wrong offline coverage for '+path);
  const u=new URL(assetSandbox.direct(key));assert.equal(u.pathname,'/game/'+path);assert.equal(u.searchParams.get('v'),version.slice(0,16));
 }
 assert.throws(()=>assetSandbox.direct('../invalid.webp'),/Unbekanntes Grafik-Asset/);

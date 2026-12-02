@@ -21,12 +21,12 @@ export function createDomItemArt(mount,schedule){
    cache.delete(source);
   }
  }
- function collect(byPath,overlay){
+ function collect(findRect,overlay){
   const pages=new Map();
   visible=new Set();
   let rendered=0;
   for(const img of mount.querySelectorAll('img[src]')){
-   const source=original(img),rect=byPath.get(new URL(source,document.baseURI).pathname);
+   const source=original(img),rect=findRect(source);
    if(!rect)continue;
    const displayed=img.getClientRects().length>0;
    const entry=cache.get(rect.source),swapped=images.get(img)?.url===img.src;
@@ -47,13 +47,11 @@ export function createDomItemArt(mount,schedule){
   trim();
   return {pages,rendered,encoding:encoding.size};
  }
- function capture(device,page,rects){
-  const sprites=[...rects.values()].map(rect=>({x:rect.x,y:rect.y,w:rect.width,h:rect.height,rect}));
-  if(!device.render(sprites,page.width,page.height))throw Error('GPU image capture unavailable');
-  for(const {rect} of sprites){
+ function encode(rects,paint){
+  for(const rect of rects.values()){
    const {source,x,y,width,height}=rect;
    scratch.width=width;scratch.height=height;
-   ctx.drawImage(device.canvas,x,y,width,height,0,0,width,height);
+   paint(x,y,width,height);
    encoding.add(source);
    scratch.toBlob(blob=>{
     encoding.delete(source);
@@ -65,6 +63,22 @@ export function createDomItemArt(mount,schedule){
    });
   }
  }
+ function capture(device,page,rects){
+  const sprites=[...rects.values()].map(rect=>({x:rect.x,y:rect.y,w:rect.width,h:rect.height,rect}));
+  if(!device.render(sprites,page.width,page.height))throw Error('GPU image capture unavailable');
+  encode(rects,(x,y,width,height)=>ctx.drawImage(device.canvas,x,y,width,height,0,0,width,height));
+ }
+ function captureRgba(decoded,rects){
+  if(!ctx)throw Error('Canvas 2D unavailable');
+  encode(rects,(x,y,width,height)=>{
+   const image=ctx.createImageData(width,height);
+   for(let row=0;row<height;row++){
+    const offset=((y+row)*decoded.width+x)*4;
+    image.data.set(decoded.data.subarray(offset,offset+width*4),row*width*4);
+   }
+   ctx.putImageData(image,0,0);
+  });
+ }
  function dispose(){
   stopped=true;
   for(const img of mount.querySelectorAll('img[src]')){
@@ -74,5 +88,5 @@ export function createDomItemArt(mount,schedule){
   for(const entry of cache.values())URL.revokeObjectURL(entry.url);
   cache.clear();visible.clear();bytes=0;scratch.width=0;scratch.height=0;
  }
- return {original,collect,capture,dispose};
+ return {original,collect,capture,captureRgba,dispose};
 }

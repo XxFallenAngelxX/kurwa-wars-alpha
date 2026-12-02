@@ -125,7 +125,7 @@ jobs:
           mkdir -p "$site"
           cp -a index.html gm.html gpu-preview.html manifest.webmanifest sw.js world-layout.js .nojekyll assets generated src "$site/"
           node --input-type=module - "$site" <<'JS'
-          import { readFileSync, writeFileSync } from 'node:fs';
+          import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
           import { resolve } from 'node:path';
           import { createHash } from 'node:crypto';
           import { runInNewContext } from 'node:vm';
@@ -135,6 +135,16 @@ jobs:
           runInNewContext(readFileSync(resolve(site,'generated/sw-version.js'),'utf8'),ctx);
           const files = ctx.self.KW_OFFLINE_FILES;
           assert(Array.isArray(files) && files.length > 0);
+          const atlas = JSON.parse(readFileSync(resolve(site,'assets/gpu-runtime/manifest.json'),'utf8'));
+          assert.equal(atlas.schema,2);
+          const cached = new Set(files.map(([path])=>path));
+          for (const {source,sourceHash} of Object.values(atlas.sprites)) {
+            assert.match(source,/^assets\/raw\/images\/items\/[a-z0-9-]+\.webp$/);
+            assert(!cached.has(source),`Duplicate item artwork in the offline release: ${source}`);
+            const path = resolve(site,source), bytes = readFileSync(path);
+            assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sourceHash);
+            unlinkSync(path);
+          }
           for (const [path, expected] of files) {
             const bytes = readFileSync(resolve(site,path));
             const actual = createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');

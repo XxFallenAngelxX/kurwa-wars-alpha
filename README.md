@@ -91,7 +91,7 @@ Ein Asset-Key verweist auf genau eine kanonische Datei. Historische Portrait-Sch
 
 WebP-Produktion, Größen, Atlas-Konventionen und Read-only-Audit: [Portraits und Grafik-Workflow](docs/portrait-assets.md). Optionale Reisekulissen: [Forge](docs/forge-assets.md). Branding: [Import](assets/branding/README.md).
 
-Der experimentelle Pfad `?gpu=1` nutzt die vollständigen 18 KTX2-Seiten für Itemgrafiken. Die CI baut die Seiten und den WASM-Transcoder für die Offline-Installation. Architektur und Abnahme stehen im [Integrationsstand](docs/asset-pipeline-2.md).
+Der Pages-Build liefert Itemgrafiken über 18 KTX2-Seiten und einen lokal gecachten WASM-Transcoder aus. Auf Geräten ohne WebGL2 zeichnet Canvas 2D die RGBA-Ausschnitte. Architektur und Abnahme stehen im [Integrationsstand](docs/asset-pipeline-2.md).
 
 Die PWA benötigt HTTPS (oder localhost) und einen Service Worker. Beim Start wartet die Engine auf Cache-Freigabe; unvollständige Erstinstallationen werden nicht freigegeben. Ein vollständiger älterer Stand kann bei fehlender Verbindung weiterlaufen. Shell-Dateien werden nach Hashprüfung wiederverwendet, Bilder nach Inhaltsversion, Audio nach eigener Bank-Version. Neue Releases werden ohne Unterbrechung laufender Kämpfe, Modals, Eingaben oder GM-Editor-Sitzungen übernommen; Reload setzt erfolgreichen Save voraus. Der vollständige Cache und Startgrafik-Decoding sind Startbedingungen. Browser können Cache bei Speicherdruck entfernen; keine Browserdaten löschen, um einen Patch zu laden.
 

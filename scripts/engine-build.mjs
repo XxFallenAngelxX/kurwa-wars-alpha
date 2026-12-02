@@ -32,10 +32,27 @@ export function rawIndex(){
  }
  return mapped;
 }
+export function itemAtlas(){
+ const manifest='assets/gpu-runtime/manifest.json';
+ if(!existsSync(resolve(root,manifest)))return null;
+ const atlas=JSON.parse(read(manifest)),raw=rawIndex();
+ if(atlas.schema!==2||!atlas.pages?.length||!atlas.sprites||Object.keys(atlas.sprites).length!==Object.keys(raw).length)throw Error('Incomplete runtime item atlas');
+ for(const [key,path] of Object.entries(raw)){
+  const rect=atlas.sprites[key];
+  if(rect?.source!==path||!Number.isInteger(rect.width)||!Number.isInteger(rect.height)||rect.width<1||rect.height<1)throw Error('Invalid runtime item art for '+key);
+ }
+ return atlas;
+}
 // Compile the existing engine into one classic script. No second document or runtime HTML transport.
 export function generated(){
- const portraits=portraitIndex(),rawAliases=rawIndex();
+ const portraits=portraitIndex(),rawAliases=rawIndex(),atlas=itemAtlas();
  const resolveAssets=text=>text.replace(/@@LOCAL:([^@]+)@@/g,(_,key)=>{
+  const rect=atlas?.sprites[key];
+  if(rect){
+   // Preserve the original intrinsic box until its KTX2 crop is ready.
+   const empty=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+rect.width+'" height="'+rect.height+'"/>');
+   return 'data:image/svg+xml,'+empty+'#kw-item='+rect.source;
+  }
   const portrait=portraits[key]||'assets/portraits/'+key,raw='assets/raw/images/'+key;
   const path=Object.hasOwn(rawAliases,key)?rawAliases[key]:Object.hasOwn(portraits,key)||existsSync(resolve(root,portrait))?portrait:raw;
   const bytes=readFileSync(resolve(root,path)),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
