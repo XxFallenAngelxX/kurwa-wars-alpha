@@ -143,7 +143,7 @@ function chat46Compact(t){return kwCombatLogText(t)}
 function chat46Filtered(a,k){return a.filter(r=>k==='all'||k==='overview'||r.kind===k).slice(-150)}
 function chat46Dock(){
  let el=$('kwChatDock');if(el)return el;
- el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off" onscroll="this.dataset.reading=kwFightLogAtEnd(this)?'':'1'"></div></div>';
+ el=document.createElement('aside');el.id='kwChatDock';el.className='kwChatDock';el.innerHTML='<div class="kwChatPanel" id="kwChatPanel"><div class="kwChatFilters"></div><div class="kwChatHistory" role="log" aria-live="off"></div></div>';
  $('app').append(el);chat46Stamp='';return el;
 }
 function chat46LegacyName(t){return String(t??'').replace(/\bDembe\b/g,'Demba').replaceAll('Дембе','Демба')}
