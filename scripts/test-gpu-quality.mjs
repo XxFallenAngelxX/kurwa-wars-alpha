@@ -18,8 +18,9 @@ try{
  browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage',
   ...(hardware?['--enable-gpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'])]});
  const context=await browser.newContext({viewport:{width:1280,height:720}});
- const page=await context.newPage(),errors=[];
+ const page=await context.newPage(),errors=[],failedRequests=[];
  page.on('pageerror',error=>errors.push(error.message));
+ page.on('requestfailed',request=>{failedRequests.push({url:request.url(),error:request.failure()?.errorText});if(failedRequests.length>30)failedRequests.shift()});
  let transfer;
  context.on('requestfinished',request=>{
   if(!transfer||new URL(request.url()).origin!==origin)return;
@@ -29,20 +30,28 @@ try{
    return {path:new URL(request.url()).pathname,bytes:(await request.sizes()).responseBodySize};
   })());
  });
- async function start(action){
-  transfer=[];
+ async function start(label,action){
+  transfer=[];failedRequests.length=0;
   const began=performance.now();
-  await action();
-  await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
+  try{
+   await action();
+   await page.waitForFunction(()=>window.kwBoot?.finished===true||window.kwBoot?.failed===true,{},{timeout:90000});
+   assert(await page.evaluate(()=>window.kwBoot?.finished===true),'Game reported startup failure');
+   assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null),'Startup completed without an active service worker');
+   if(label==='offline')assert(await page.evaluate(()=>navigator.onLine===false),'Offline benchmark is not offline');
+  }catch(error){
+   const diagnostic=await page.evaluate(()=>({online:navigator.onLine,controller:navigator.serviceWorker.controller?.scriptURL,controllerState:navigator.serviceWorker.controller?.state,boot:{finished:window.kwBoot?.finished,failed:window.kwBoot?.failed,phase:document.querySelector('#kwLoadPhase')?.textContent,error:document.querySelector('#kwLoadError')?.textContent},engine:window.kwEngineBootComplete,gpu:window.kwGpuInventory,traces:window.kwDiagnostics?.()})).catch(e=>({evaluationError:e.message}));
+   console.error('GPU quality startup failed:',JSON.stringify({label,diagnostic,errors,failedRequests}));throw error;
+  }
   const ms=Math.round(performance.now()-began);
   const results=(await Promise.all(transfer)).filter(Boolean);
   transfer=null;
   return {ms,httpResponseBodyBytes:results.reduce((sum,r)=>sum+r.bytes,0),atlasPages:new Set(results.filter(r=>r.path.endsWith('.ktx2')).map(r=>r.path)).size};
  }
- const cold=await start(()=>page.goto(origin));
- const warm=await start(()=>page.reload({waitUntil:'domcontentloaded'}));
+ const cold=await start('cold',()=>page.goto(origin));
+ const warm=await start('warm',()=>page.reload({waitUntil:'domcontentloaded'}));
  await context.setOffline(true);
- const offline=await start(()=>page.reload({waitUntil:'domcontentloaded'}));
+ const offline=await start('offline',()=>page.reload({waitUntil:'domcontentloaded'}));
  await context.setOffline(false);
  assert.equal(cold.atlasPages,18);
  assert.equal(offline.httpResponseBodyBytes,0);

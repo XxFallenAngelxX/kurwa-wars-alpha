@@ -26,20 +26,28 @@ console.log('OK: first install, deferred update, save and single reload');
  const source=readFileSync(new URL('../src/host/register-sw.js',import.meta.url),'utf8').split('// Apply a new service worker')[0];
  const makeEvents=obj=>{const listeners=new Map();return Object.assign(obj,{addEventListener(n,f){if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f)},removeEventListener(n,f){listeners.get(n)?.delete(f)},emit(n){for(const f of [...(listeners.get(n)||[])])f()}})};
  const flush=async()=>{for(let i=0;i<16;i++)await Promise.resolve()};
- async function boot({online=true,install=false}={}){
-  let releaseDiscovery,requests=0,updates=0;
-  const old=makeEvents({postMessage(msg,ports){requests++;ports[0].onmessage({data:{type:'ready',done:1,total:1,protocol:2,repairedShell:[]}})}});
+ async function boot({online=true,install=false,registrationPending=false,cacheError=false}={}){
+  let releaseDiscovery,resolveRegistration,requests=0,updates=0;
+  const old=makeEvents({postMessage(msg,ports){requests++;ports[0].onmessage({data:cacheError?{type:'error',message:'missing verified file'}:{type:'ready',done:1,total:1,protocol:2,repairedShell:[]}})}});
   const sw=makeEvents({controller:old}),worker=makeEvents({state:'installing'});
   const reg={installing:null,waiting:null,update(){updates++;return new Promise(resolve=>{releaseDiscovery=()=>{if(install)reg.installing=worker;resolve()}})}};
-  const ctx={navigator:{onLine:online},window:{kwBoot:{finished:false,stage(){}}},setTimeout:()=>1,clearTimeout(){},console,location:{reload(){}},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}}};
+  const ctx={navigator:{onLine:online},window:makeEvents({kwBoot:{finished:false,stage(){}}}),setTimeout:()=>1,clearTimeout(){},console,location:{reload(){}},MessageChannel:class{constructor(){this.port1={close(){}};this.port2=this.port1}}};
   runInNewContext(source,ctx);
-  const ready=ctx.kwWaitForCache(sw,Promise.resolve(reg));
+  const registration=registrationPending?new Promise(resolve=>{resolveRegistration=()=>resolve(reg)}):Promise.resolve(reg);
+  const ready=ctx.kwWaitForCache(sw,registration);ready.catch(()=>{});
   await flush();
-  return {ready,sw,worker,reg,discover:()=>releaseDiscovery?.(),requests:()=>requests,updates:()=>updates};
+  return {ready,sw,worker,reg,discover:()=>releaseDiscovery?.(),releaseRegistration:()=>resolveRegistration?.(),disconnect:()=>{ctx.navigator.onLine=false;ctx.window.emit('offline')},requests:()=>requests,updates:()=>updates};
  }
  const unchanged=await boot();assert.equal(unchanged.requests(),0);assert.equal(unchanged.updates(),1);
  unchanged.discover();await unchanged.ready;assert.equal(unchanged.requests(),1,'unchanged release validates cached files');
  const offline=await boot({online:false});await offline.ready;assert.equal(offline.updates(),0);assert.equal(offline.requests(),1);
+ const offlinePending=await boot({online:false,registrationPending:true});
+ assert.equal(offlinePending.requests(),1,'offline cache handshake must not wait for registration');
+ await offlinePending.ready;assert.equal(offlinePending.updates(),0);offlinePending.releaseRegistration();await flush();assert.equal(offlinePending.requests(),1);
+ const dropped=await boot({registrationPending:true});assert.equal(dropped.requests(),0);dropped.disconnect();
+ assert.equal(dropped.requests(),1,'network loss during registration must unblock active cache verification');await dropped.ready;dropped.releaseRegistration();await flush();assert.equal(dropped.updates(),0);
+ const invalid=await boot({online:false,registrationPending:true,cacheError:true});
+ await assert.rejects(invalid.ready,/missing verified file/,'offline startup must still reject an incomplete release');
  const pending=await boot({install:true});pending.discover();await flush();
  assert.equal(pending.requests(),0,'known install must block old cache gate');
  pending.worker.state='redundant';pending.worker.emit('statechange');await pending.ready;
@@ -47,7 +55,7 @@ console.log('OK: first install, deferred update, save and single reload');
  const updated=await boot({install:true});updated.discover();await flush();
  updated.sw.controller=updated.worker;updated.worker.state='activated';updated.sw.emit('controllerchange');updated.worker.emit('statechange');await flush();
  assert.equal(updated.requests(),0,'controller replacement requires existing safe document reload, not old shell startup');
- console.log('OK: online release discovery, offline fallback, pending installation and controller replacement');
+ console.log('OK: online release discovery, offline fallback, pending registration/network loss, incomplete cache rejection and controller replacement');
 }
 
 

@@ -29,8 +29,8 @@ async function kwCheckStartupUpdate(sw,registration,requestUpdate){
 function kwWaitForCache(sw,registration,requestUpdate=reg=>reg.update()){
  return new Promise((resolve,reject)=>{
   const startupController=sw.controller;
-  let checking=!!startupController,settled=false,port,controller,timer;
-  const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);port?.close();sw.removeEventListener('controllerchange',check);sw.removeEventListener('message',progress);error?reject(error):resolve(result)};
+  let checking=!!startupController&&navigator.onLine!==false,settled=false,port,controller,timer;
+  const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);port?.close();sw.removeEventListener('controllerchange',check);sw.removeEventListener('message',progress);window.removeEventListener?.('offline',allowOffline);error?reject(error):resolve(result)};
   const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>finish(Error('Download unterbrochen. Bereits geladene Dateien bleiben erhalten. Bei Verbindung erneut versuchen.')),120000)};
   const progress=e=>{if(e.data?.type==='KW_CACHE_PROGRESS'){kwCacheStage(e.data.done,e.data.total);arm()}else if(e.data?.type==='KW_CACHE_ERROR'&&!sw.controller){finish(Error('Download unterbrochen: '+e.data.message+'. Bereits geladene Dateien bleiben erhalten.'))}};
   function check(){if(checking||settled)return;const next=sw.controller;if(!next||next===controller)return;
@@ -41,8 +41,10 @@ function kwWaitForCache(sw,registration,requestUpdate=reg=>reg.update()){
    if(m.repairedShell?.some(p=>p!=='generated/engine-template.js')){location.reload();return}
    kwCacheStage(m.done,m.total);finish(null,m)
   }else if(m?.type==='error')finish(Error('Offline-Cache: '+m.message))};next.postMessage({type:'KW_CACHE_READY'},[channel.port2]);}
-  sw.addEventListener('controllerchange',check);sw.addEventListener('message',progress);arm();check();
-  registration.then(reg=>startupController?kwCheckStartupUpdate(sw,reg,requestUpdate):undefined).then(()=>{
+  // An already controlling worker can verify its cached release without a network registration/update.
+  function allowOffline(){if(!settled&&startupController&&navigator.onLine===false){checking=false;check()}}
+  sw.addEventListener('controllerchange',check);sw.addEventListener('message',progress);window.addEventListener?.('offline',allowOffline);arm();check();
+  registration.then(reg=>!settled&&checking&&startupController?kwCheckStartupUpdate(sw,reg,requestUpdate):undefined).then(()=>{
    checking=false;check();
   },error=>{checking=false;if(!sw.controller)finish(error);else check()});
  });
@@ -74,7 +76,10 @@ if(window.isSecureContext && 'serviceWorker' in navigator){
   if(!controlled){controlled=true;return}
   pending=true;applyUpdate();
  });
- const registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+ // Reuse the installed registration offline instead of initiating script discovery.
+ const registration=controlled&&navigator.onLine===false
+  ?navigator.serviceWorker.getRegistration().then(reg=>{if(!reg)throw Error('Keine aktive Offline-Registrierung');return reg})
+  :navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
  window.kwOfflineReady=kwWaitForCache(navigator.serviceWorker,registration,updateRelease);
  window.kwRetryStart=()=>{if(navigator.onLine!==false)registration.then(updateRelease).catch(()=>{})};
  window.addEventListener('online',()=>{if(window.kwBoot?.failed&&!window.kwBoot?.finished&&!reloading&&!document.hidden){reloading=true;location.reload()}});
