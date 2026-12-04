@@ -47,7 +47,50 @@ let roll, flavor, arenaName;
 function scale(l){return 1+.36*Math.pow(Math.max(0,l-1),1.18)}
 // Deterministic enemy traits, using the same equipment bonuses as player characters.
 const KW_ENEMY_ANIMAL_PROFILES=['poison','lightning','fire','shadow','bleed','armor','fire','poison','bleed','poison','arcane','armor','fury','poison','shadow','lightning','fury','armor','dodge','armor','bleed','lightning','poison','shadow','armor','fire','leech','dodge','armor','regen','poison','lightning','poison','shadow','fury','regen','poison','arcane','fire','fury','bleed','leech','shadow','armor','lightning','frost','poison','armor','counter','arcane'];
+
+/* VIP-only procedural loadouts. A seed is pinned to each accepted encounter.
+   Normal PvE profiles retain their original deterministic generation. */
+const KW_VIP_LOADOUT={setPlans:[[],[2],[2,2],[4],[4,2],[6],[8],[2,2,2],[4,4],[6,2]],uniqueChance:.12,mythChance:.16,relicChance:.27,enchantChance:.30,epicEnchantChance:.20,dropChance:{legendary:.008,relic:.004,set:.003,myth:.0008,unique:.0006},dropReferenceValue:3000};
+function kwVipEnemyProfile(o,baseline){
+ const l=baseline.l,seed=Number.isInteger(o.vipSeed)?o.vipSeed>>>0:(Math.imul((o.vipId??o.type)+1,2654435761)^Math.imul(l+1,1597334677)^Math.imul((o.floor||0)+1,2246822519))>>>0;
+ let rng=seed;
+ const random=()=>{rng=(rng+0x6D2B79F5)>>>0;let t=rng;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296};
+ const choose=a=>a[Math.floor(random()*a.length)],shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const slotOrder=shuffle(Array.from({length:GEAR_SLOTS},(_,i)=>i)),setOrder=shuffle(SET47.map((_,i)=>i)),setFor=new Map(),plan=l>=50?choose(KW_VIP_LOADOUT.setPlans):[];
+ let offset=0;plan.forEach((pieces,k)=>{for(let i=0;i<pieces;i++)setFor.set(slotOrder[offset++],setOrder[k])});
+ const eq=Array.from({length:GEAR_SLOTS},(_,slot)=>{
+  const il=Math.max(1,Math.floor(l*(.60+.25*random()))),options={random,id:'vip-'+seed.toString(36)+'-'+slot},pool=REGULAR_POOL.filter(a=>catalog[a][1]===slot);
+  if(setFor.has(slot)){const k=setFor.get(slot),it=make(SET47_BASES[k][slot],il,4,options,7);it.set47=k;return it}
+  const roll=random(),uniquePool=UNIQUES.map((u,k)=>({u,k})).filter(({u,k})=>u[1]===slot&&uniqueEligibleAtLevel(k,il));
+  if(roll<KW_VIP_LOADOUT.uniqueChance&&uniquePool.length)return makeUnique(choose(uniquePool).k,il,options);
+  const a=choose(pool);
+  if(roll<KW_VIP_LOADOUT.uniqueChance+KW_VIP_LOADOUT.mythChance&&il>=50){const it=make(a,il,5,options,8);it.myth47=Math.floor(random()*MYTH47.length);extendMyth52(it,random);return it}
+  return make(a,il,il>=25&&roll<KW_VIP_LOADOUT.uniqueChance+KW_VIP_LOADOUT.mythChance+KW_VIP_LOADOUT.relicChance?5:4,options);
+ });
+ for(const slot of shuffle(slotOrder).slice(0,4)){if(random()>=KW_VIP_LOADOUT.enchantChance)continue;const epic=l>=60&&random()<KW_VIP_LOADOUT.epicEnchantChance,choices=ENCHANT47.map((e,i)=>({e,i})).filter(({e})=>!!e.epic===epic&&e.trait!=='shrineTravel'&&kwEnchantSlotMatches(e,slot));if(choices.length)eq[slot].enchant47=choose(choices).i}
+ const main=Math.max(0,Math.round((baseline.atk*.50-8)/2.2)),stamina=Math.max(0,Math.round((baseline.hp*.60-80-l*9)/9)),luck=Math.max(0,Math.round(luckRatingCap(l)*.065));
+ const vary=(value,lo,hi)=>Math.max(0,Math.round(value*(lo+(hi-lo)*random())));
+ const state={level:l,stats:[vary(main,.45,1.55),vary(90+12*l,.015,.25),vary(main,.45,1.55),vary(stamina,.65,1.35),vary(luck,.40,2)],eq,rooms:Array(13).fill(0)};
+ const p=totals(eq,state);p.vipMechanic=o.vipId;p.hp=Math.round(p.hp*1.28);p.atk=Math.round(p.atk*1.22);p.def=Math.round(p.def*1.15);p.crit=Math.min(.65,(p.crit||0)+.05+(o.vipId===8?.05:0));if(o.vipId===5)p.headHunter=true;
+ const effects=[['bleed','pctBleed'],['poison','pctPoison'],['fire','pctFire'],['frost','pctFrost'],['leech','pctLeech'],['counter','pctCounter'],['lightning','pctLightning'],['regen','pctRegen'],['holy','pctHoly'],['shadow','pctShadow'],['arcane','pctArcane'],['fury','pctFury'],['weaken','pctWeaken'],['recoup','pctRecoup']];
+ const enemyTraits=effects.filter(([,k])=>p[k]>0).sort((a,b)=>p[b[1]]-p[a[1]]).slice(0,3).map(([k])=>k);if(!enemyTraits.length)enemyTraits.push(p.dodge>0?'dodge':'armor');
+ const enemySets=counts47(eq).map((pieces,index)=>({index,pieces})).filter(x=>x.pieces),enemyEnchants=[...new Set(eq.filter(it=>Number.isInteger(it.enchant47)).map(it=>it.enchant47))];
+ return {...p,l,enemyTraits,enemySets,enemyEnchants,equipment:state,wickRage:o.vipId===5,isaacStasis:o.vipId===118,horrorBoss:typeof kwHorrorBoss==='function'&&kwHorrorBoss(o.type),redGuard:o.vipId===3&&l>=15};
+}
+function kwVipDropChance(item,value=price(item)){
+ const k=item.unique!==undefined?'unique':item.myth47!==undefined?'myth':item.set47!==undefined?'set':item.r===5?'relic':'legendary',quality=KW_VIP_LOADOUT.dropChance[k];
+ const worth=Math.max(1,Number(value)||1)*(item.enchant47===undefined?1:1.35);
+ return quality*Math.min(1,Math.sqrt(KW_VIP_LOADOUT.dropReferenceValue/worth));
+}
+function kwVipDropCandidate(eq,level,random=Math.random){
+ const eligible=(eq||[]).filter(it=>it&&it.r>=4&&it.l<=level+5&&itemReq(it)<=level+5);
+ if(!eligible.length)return null;
+ const it=eligible[Math.min(eligible.length-1,Math.floor(random()*eligible.length))];
+ return random()<kwVipDropChance(it)?it:null;
+}
+
 function kwEnemyProfile(o,baseline){
+ if(o.vip)return kwVipEnemyProfile(o,baseline);
  const l=baseline.l,type=Math.max(0,Math.floor(Number(o.type)||0)),boss=o.d!==undefined||!!o.tower||!!o.fairy,hard=Number(o.difficulty)>=1.3||o.cost===15,elite=boss||hard,rank=Math.max(0,Math.min(10,Number(o.eliteRank)||0));
  const seed=(Math.imul(type+1,2654435761)^Math.imul(l+1,1597334677)^Math.imul((o.floor||o.bossIndex||0)+1,2246822519))>>>0;
  let rng=seed;const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
@@ -672,4 +715,4 @@ const ITEM_IMPLICIT_DEFS={byItem:Object.fromEntries(UNIQUE_META.map((m,k)=>[UNIQ
 function rollItemImplicit(i,def,random=Math.random){const {stat,min,max}=def;if(typeof stat!=='string'||!Number.isFinite(min)||!Number.isFinite(max)||min>max)throw Error('Invalid implicit definition');const pct=stat==='crit'||stat.startsWith('pct'),scale=pct?10000:1,value=min===max?min:Math.max(min,Math.min(max,Math.round((min+(max-min)*random())*scale)/scale));const implicit={stat,min,max,value};i.implicits.push(implicit);applyAffix(i,[null,null,stat],value);return implicit}
 function itemImplicits(i){if(!i)return [];if(Array.isArray(i.implicits))return i.implicits;if(Number.isInteger(i.unique)&&UNIQUES[i.unique]&&i.implicit){const meta=uniqueMeta(i.unique);if(Number(i.implicit[meta.bonus])>=meta.value&&Number(i[meta.bonus])>=meta.value)return [{stat:meta.bonus,min:meta.value,max:meta.value,value:meta.value}]}return []}
 function itemProperties(i){if(!i)return {};if(i.properties)return i.properties;const v=i.implicit||i;return {atk:v.atk||0,def:v.def||0,hp:v.hp||0,crit:Math.max(0,(v.crit||0)-(i.implicit?itemImplicits(i).filter(m=>m.stat==='crit').reduce((n,m)=>n+m.value,0):0))}}
-function makeUnique(k,l){let u=UNIQUES[k],meta=uniqueMeta(k);l=Math.max(k<6?u[3]:1,l);let i=make(UNIQUE_BASE+k,l,4,null,6);i.r=6;i.unique=k;i.epithet="";let n=k<6?Math.round((l+10)*1.7):Math.max(3,Math.round((l+3)*.85));for(let a of meta.stats)i.v[a]+=n;return i}
+function makeUnique(k,l,options=null){let u=UNIQUES[k],meta=uniqueMeta(k);l=Math.max(k<6?u[3]:1,l);let i=make(UNIQUE_BASE+k,l,4,options,6);i.r=6;i.unique=k;i.epithet="";let n=k<6?Math.round((l+10)*1.7):Math.max(3,Math.round((l+3)*.85));for(let a of meta.stats)i.v[a]+=n;return i}

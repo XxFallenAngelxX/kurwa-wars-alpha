@@ -371,14 +371,17 @@ function kwSimPveTurn(b,random=Math.random){
  return b.h<=0||b.e<=0;
 }
 function kwSimBattle(p,o,hpRatio=1){
+ if(o.vip&&!Number.isInteger(o.vipSeed))o.vipSeed=Math.floor(Math.random()*4294967296)>>>0;
  let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,playerLevel:q.level,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.horrorBoss||f.redGuard||f.headHunter||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
  while(b.turn<400&&!kwSimPveTurn(b)){}
- return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a};
+ return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a,...(o.vip?{vipGear:f.equipment?.eq}: {})};
 }
 function kwSimDrops(p,o,result){
  let q=p.state,b={p:{a:result.a},playerLevel:result.level};
  const roll=n=>Math.random()<battleDropChance(n,b);
- if(roll(gearDropBaseChance(o)+roomBonus(3,q.rooms[3])+(o.rideDrop||0))){
+ const equipped=o.vip?kwVipDropCandidate(result.vipGear,result.level):null;
+ if(equipped){kwSimGear(p,{...JSON.parse(JSON.stringify(equipped)),id:uid()});kwSimCount(p,'gearDrops')}
+ else if(roll(gearDropBaseChance(o)+roomBonus(3,q.rooms[3])+(o.rideDrop||0))){
   let l=o.fairy?Math.min(o.l,Math.floor(result.level/.85)-2):o.l+(o.d!==undefined?1:0),min=typeof bossLootMinimum==='function'?bossLootMinimum(o,q):0;
   let it=kwGenerateGear(Math.max(1,l),result.level,o,min,1);if(typeof lootSpecial47==='function')it=lootSpecial47(it,it.l,o,Math.random,result.level,1);kwSimGear(p,it);kwSimCount(p,'gearDrops')
  }

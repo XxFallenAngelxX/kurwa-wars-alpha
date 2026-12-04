@@ -116,17 +116,21 @@ runInNewContext([
  enemyLine(content,'function itemImplicits('),
  enemyLine(content,'function itemProperties('),
  enemyLine(content,'function uniqueMeta('),
+ enemyLine(content,'function uniqueEligibleAtLevel('),
+ enemyLine(content,'function makeUnique('),
  code,
  enemyPart(enemySpecial,'const SET47=','function set47('),
  enemyLine(enemySpecial,'function set47('),
  enemyLine(enemySpecial,'function myth47('),
  enemyLine(enemySpecial,'function enchant47('),
+ enemyLine(enemySpecial,'function extendMyth52('),
  enemyLine(enemySpecial,'function kwEnchantSlotMatches('),
  enemyLine(enemySpecial,'function counts47('),
  enemyLine(enemySpecial,'function apply47Bonus('),
  enemyLine(enemySpecial,'function enchantBonuses47('),
  enemyLine(enemySpecial,'const old47Totals='),
  enemyPart(content,'const KW_ENEMY_ANIMAL_PROFILES=','function reduction('),
+ 'function price(i){return Math.max(5,Math.round((45+19*Math.pow(i.l,1.25))*[1,1.25,1.7,2.5,3.8,7.5,10][i.r]))}',
  'this.data={SET47,SET47_BASES,ENCHANT47,KW_ENEMY_ANIMAL_PROFILES,catalog}'
 ].join('\n'),enemyCtx);
 assert.equal(enemyCtx.data.KW_ENEMY_ANIMAL_PROFILES.length,50);
@@ -196,3 +200,33 @@ for(const l of [100,960]){
  assert.equal(unique.mods.length,6);assert.equal(unique.mods[0].budgetQuality,6);
 }
 console.log('OK: player affix counts and rarity base scaling');
+
+const vipIds=[200,0,2,3,4,5,6,7,8,10,12,107,117,118,128],vipKinds=new Set(),vipPlans=new Set(),vipPowers=new Set();
+for(const id of vipIds){
+ const seen=new Set(),sameRankPowers=new Set();
+ for(let seed=0;seed<1000;seed++){
+  const o={vip:true,vipId:id,type:id,l:65,tower:true,floor:1,eliteRank:10,variance:1.8,vipSeed:seed},a=enemyCtx.enemyStats(o),eq=a.equipment.eq;
+  assert.equal(eq.length,8);assert.equal(new Set(eq.map(it=>it.id)).size,8);
+  assert(a.hp>0&&a.atk>0&&a.a.every(Number.isFinite));assert.equal(a.vipMechanic,id);
+  if(id===5)assert(a.headHunter&&a.wickRage);if(id===118)assert(a.isaacStasis);if(id===3)assert(a.redGuard);
+  const counts=new Map();
+  for(let i=0;i<8;i++){const it=eq[i];assert(it.r>=4&&it.slot===i&&enemyCtx.data.catalog[it.a][1]===i);assert(it.mods.length&&it.v.every(Number.isFinite));assert(enemyCtx.itemReq(it)<=o.l);
+   const kind=it.unique!==undefined?'unique':it.myth47!==undefined?'myth':it.set47!==undefined?'set':it.r===5?'relic':'legendary';vipKinds.add(kind);
+   if(it.set47!==undefined){counts.set(it.set47,(counts.get(it.set47)||0)+1);assert.equal(it.a,enemyCtx.data.SET47_BASES[it.set47][i])}
+   if(it.enchant47!==undefined)assert(enemyCtx.kwEnchantSlotMatches(enemyCtx.data.ENCHANT47[it.enchant47],i));
+  }
+  vipPlans.add([...counts.values()].sort((a,b)=>b-a).join('+'));
+  const computed=enemyCtx.totals(eq,a.equipment);assert.equal(a.hp,Math.round(computed.hp*1.28));assert.equal(a.atk,Math.round(computed.atk*1.22));assert.equal(a.def,Math.round(computed.def*1.15));
+  const signature=JSON.stringify(eq.map(({id,...it})=>it));seen.add(signature);sameRankPowers.add(a.hp+10*a.atk);vipPowers.add(a.hp+10*a.atk);
+  if(seed===0||seed===999)assert.equal(JSON.stringify(a),JSON.stringify(enemyCtx.enemyStats(o)));
+ }
+ assert(seen.size>990&&sameRankPowers.size>900,'VIP attempts need real build and stat variance');
+}
+assert.equal(vipKinds.size,5);assert(vipPlans.has('4+2')&&vipPlans.has('8')&&vipPlans.has('4+4')&&vipPlans.has(''));
+const vdrop=enemyCtx.enemyStats({vip:true,vipId:5,type:5,l:65,tower:true,floor:1,eliteRank:10,variance:1.8,vipSeed:10}).equipment.eq;
+assert.equal(enemyCtx.kwVipDropCandidate(vdrop,1,()=>0),null);
+assert.equal(enemyCtx.kwVipDropCandidate(vdrop,65,()=>0),vdrop[0]);
+assert.equal(enemyCtx.kwVipDropCandidate(vdrop,65,()=>.99999),null);
+assert(enemyCtx.kwVipDropChance({r:4},1000)>enemyCtx.kwVipDropChance({r:4},100000));
+assert(enemyCtx.kwVipDropChance({r:4},1000)>enemyCtx.kwVipDropChance({r:5,myth47:0},1000));
+console.log('OK: 15,000 procedural VIP loadouts; exact drop candidate, quality gates, mixed sets, stable seeds and real stats');
