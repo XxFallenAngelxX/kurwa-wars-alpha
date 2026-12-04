@@ -36,7 +36,7 @@ const apply=core.split('\n').find(x=>x.startsWith('function kwApplyProgress('));
 const damage=read('src/engine/core/06-combat-world-ui.js').split('\n').find(x=>x.startsWith('function kwCombatDamage('));
 const itemCode=read('src/engine/core/02-content-items.js'),weaponData=itemCode.split('\n').find(x=>x.startsWith('const KW_WEAPON_AFFIXES='));
 const combatCode=read('src/engine/core/06-combat-world-ui.js'),weaponRuntime=combatCode.slice(combatCode.indexOf('function kwWeaponEffectsLabel('),combatCode.indexOf('function fightDecay('));
-const gemCode=read('src/engine/core/09-gems.js'),specialCode=read('src/engine/features/03-special-loot.js'),activityCode=read('src/engine/features/08-activities.js');
+const gemCode=read('src/engine/core/09-gems.js'),specialCode=read('src/engine/features/03-special-loot.js'),activityCode=read('src/engine/features/activities/market-view-runtime.js');
 const line=(c,k)=>c.split('\n').find(x=>x.startsWith(k));
 const part=(c,a,b)=>c.slice(c.indexOf(a),c.indexOf(b,c.indexOf(a)+1));
 const profileCode=read('src/engine/core/03-profiles-saves-gm.js');

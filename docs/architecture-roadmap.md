@@ -1,0 +1,23 @@
+# Architecture and content roadmap
+
+Status: 2026-12-04. Starting point: e75d2d0, Alpha 0.6.2. The current gameplay is stable according to play feedback; no standalone performance or economy audit. No version bump, additional branch, new currency or duplicated progression system.
+
+## Delivery order
+
+1. **Architecture, incremental:** separate domain logic, content, presentation and initialization, starting with activities. Keep the existing classic-script build, global contracts and manifest order until an explicit migration proves safe. Consolidate legacy wrappers into single implementations as each domain is touched. Extract shared logic only when responsibilities genuinely overlap; avoid speculative frameworks.
+2. **Content registry:** establish stable item, enemy, VIP, mission and region IDs and adapters to legacy numerical indices. Keep save keys, codex discoveries, equipment, IDs, atlas art keys and existing content intact. Existing consumers (loot, inspection, combat, world, translation, assets) read the same definitions. Validate references, translations and uniqueness at build time. Migrate one content family at a time; no parallel permanent registries.
+3. **Dialogue for ALL characters:** one offline director for normal enemies, VIPs, rivals and player dialogue, while preserving character-specific signatures and multi-speaker scenes. Replace deterministic prompt rotation and repetitive priority paths with weighted context selection, bounded history across encounters and natural follow-up chains. Respect speaker identity, combat phase, result, repeated meetings, active bubbles, cooldowns and localization. Momo is one persona, not the scope limit. Dialogue must never consume combat RNG or change combat outcomes. Keep log and speech presentation synchronized; local provider remains optional, not a runtime dependency.
+4. **Resource activities:** reconsider whether scrap hunting and crystal mining merit separate screens. Prefer one exploration/resource acquisition experience using existing energy, combat, loot, inventory, codex, daily tasks and material rules. Distinct locations must offer meaningful choices, not duplicate energy buttons. Decide interaction design before replacing the current activities; preserve saved tool levels, counters and pending rewards. No balance changes outside the approved rework.
+5. **Content:** add new adventure missions, areas, enemies and items through the consolidated registry; complete DE/EN/RU and artwork, use current item stats, effects, combat and atlas rules. Candidate regions: abandoned industrial complex, underground transit, apartment-block syndicate, research facility 404. Treat these as proposals, not already implemented content.
+6. **Cleanup:** remove obsolete functions, wrappers, assets and CSS only after checking callers, runtime registrations and saves. Keep historical migration adapters where needed. Update docs alongside code.
+
+## Mandatory per-package gates
+
+- Pin current main SHA. Inspect direct callers, manifest order, scripts reading source sections, save schema, asset references and existing tests before edits. No unrelated changes or new branches.
+- Run targeted regressions, npm run build and npm run check before pushing where a complete checkout is available; preserve the full CI workflow and its browser, offline, save, GPU and asset gates. Do not waive tests or claim unrun tests passed.
+- Commit to main in small coherent packages; verify actual CI run matches exact SHA and deploy job succeeds. Independently compare live release.json sourceCommit and workflowRun with the deployed commit, and check homepage/runtime manifest. If live HTTP or local execution is unavailable, state that explicitly; do not claim independent verification.
+- Stop on failure, diagnose root cause and fix before proceeding. No changes to published save format without compatible migration.
+
+## Package 01a: activity source separation
+
+Scope only: split existing activity source into shared state/encounter functions, gathering, daily board, and market/view/runtime. Manifest keeps original evaluation order. Joining these source segments with the existing generated-build separator reproduces the previous activity source exactly; the first three segments intentionally omit their terminal separator because the compiler inserts one. The template's separator-free assembly also parses. The activity test reads the ordered manifest group; the virtual-player test reads market offers from their new location. No mechanics, assets, save changes or runtime output changes intended. This is a prerequisite for the later activity design decision, not a claim that the activities have been reworked.
