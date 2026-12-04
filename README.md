@@ -123,6 +123,7 @@ Die PWA ist kein signiertes Android-, iOS- oder Steam-Paket. Native Plattformerk
 
 ## Dokumentation
 
+- [Aktive Architektur- und Content-Roadmap](docs/architecture-roadmap.md)
 - [Projektstatus, Alpha-/Beta-/Release-Gates](docs/project-audit.md)
 - [Build, Tests, PWA und Veröffentlichung](docs/build-pipeline.md)
 - [Grafik/WebP/Atlas](docs/portrait-assets.md) · [Branding](assets/branding/README.md) · [Forge](docs/forge-assets.md)
