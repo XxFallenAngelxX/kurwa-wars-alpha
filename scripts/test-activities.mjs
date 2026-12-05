@@ -100,6 +100,23 @@ test('locked depth excluded from hotspot',()=>kwGatherHotspot(page)===0);
 test('risky mining respects tool gate and extra cost',()=>kwGatherMode(page,true)&&!kwMineDig(2)&&kwGatherCost(page,0)===12&&kwMineDig(0)&&s.energy===88);
 test('gathering UI shows hotspot and strategy',()=>{let html=kwActivityView(page);return html.includes('kwGatherHot')&&html.includes('kwGatherModes')&&html.includes('kwGatherProgress')&&html.includes('45 % Gegnerchance')});
 
+test('mine upgrades reject unresolved finds and encounters without spending resources',()=>{
+ const old={inventory,gold:s.gold,tool:a.tool,pending:a.pending,encounter:a.encounter,last:a.last};
+ try{
+  inventory={scrap:10,precision:10};s.gold=10000;a.tool=0;a.pending={key:'scrap',qty:1};
+  const pending=a.pending;
+  if(kwMineUpgrade()||a.pending!==pending||s.gold!==10000||inventory.scrap!==10||inventory.precision!==10||a.tool!==0)return false;
+  a.pending=null;a.encounter={area:'Kristallmine',status:'ready'};
+  const encounter=a.encounter;
+  if(kwMineUpgrade()||a.encounter!==encounter||s.gold!==10000||inventory.scrap!==10||inventory.precision!==10||a.tool!==0)return false;
+  delete a.encounter;
+  return kwMineUpgrade()&&a.tool===1&&s.gold===8500&&inventory.scrap===7&&inventory.precision===9;
+ }finally{
+  inventory=old.inventory;s.gold=old.gold;a.tool=old.tool;a.pending=old.pending;a.last=old.last;
+  if(old.encounter===undefined)delete a.encounter;else a.encounter=old.encounter;
+ }
+});
+
 results;
 `;
 const result=runInNewContext(setup+gate+expedition+activity+cases,{URL});
