@@ -40,6 +40,7 @@
     "src/engine/features/01-inventory-world.js",
     "src/engine/features/02-chat-dialogue.js",
     "src/engine/features/03-special-loot.js",
+    "src/engine/features/gm-shop.js",
     "src/engine/features/04-interface-updates.js",
     "src/engine/features/08-activities.js",
     "src/engine/features/activities/gathering.js",
@@ -67,6 +68,7 @@
   "@@KW_BLOCK_14@@": [
     "src/styles/engine/11-responsive-header.css",
     "src/styles/engine/12-adventure-bar.css",
-    "src/styles/engine/13-rank-simulation.css"
+    "src/styles/engine/13-rank-simulation.css",
+    "src/styles/engine/14-gm-shop.css"
   ]
 }

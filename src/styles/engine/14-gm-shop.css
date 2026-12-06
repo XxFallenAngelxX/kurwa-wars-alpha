@@ -1,0 +1,7 @@
+/* Keep the existing two-row, three-column merchant layout; controls never scroll. */
+#app .kwGmShopControls{display:flex;flex-direction:column;gap:3px;flex-shrink:0;min-width:0}
+#app .kwGmShopFilters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+#app .kwGmShopFilters button{min-width:0;padding:4px 1px;font-size:clamp(8px,2.4vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .kwGmShopSlot{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:24px}
+#app .kwGmShopSlot label{font-size:11px;color:#d9af68;white-space:nowrap}
+#app .kwGmShopSlot select{min-width:0;max-width:65%;background:#302633;color:#f5e4ce;border:1px solid #79603e;border-radius:4px;font:inherit;font-size:11px;padding:3px}
