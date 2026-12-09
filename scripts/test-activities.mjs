@@ -10,7 +10,7 @@ const setup=`
 let s={level:7,energy:100,gold:10000,premium:0,wins:0,arena:{wins:0}},page='Schrottplatz',battle=null,onboard52=false,inventory={},capacity=true;
 let rng=.99; Math.random=()=>rng;let forceEncounter=false,started=0;const foeTypes=Array.from({length:100},(_,i)=>['Foe '+i]);function bagFull(){return !capacity}let testLocale='de';function kwCodexLocalName(e){return testLocale==='de'?e.name:testLocale+':'+e.name}function start(mode){if(mode==='activity'){let o=kwActivityEnemy();if(o){started++;kwActivityState().encounter.status='fighting'}}}let activityLogCount=0;function battleLog(){activityLogCount++}
 function setInterval(){}
-function save(){} function render(){} function hubLabel(de){return de}
+let saveOk=true;function save(){return saveOk} function render(){} function hubLabel(de){return de}
 function rand(n){return Math.floor(rng*n)} function fmt(n){return String(n)} function logEscape(t){return t} const parent={location:{href:'https://example.test/game/index.html'}};
 function kwCanSpendEnergy(n){return s.energy>=n}
 function spendEnergy(n){if(s.energy<n)return false;s.energy-=n;return true}
@@ -43,7 +43,7 @@ test('existing day selection survives level changes and reload',()=>{let a=kwAct
 
 test('new counters do not credit old progress on migration',()=>{let a=kwActivityState(),b=a.board;delete b.base.purchases;a.purchases=12;kwActivityTick();return b.claimed.wins&&kwBoardProgress(kwBoardTasks().find(t=>t.id==='purchases'))===0});
 test('new purchase counter and independent claim',()=>{kwBoardRecord('purchases');return kwBoardClaim('purchases')&&!kwBoardClaim('purchases')});
-test('board contains ten nonshrinking scrollable rows',()=>{let html=kwActivityView('SchwarzesBrett');return html.includes('overflow-y:auto')&&(html.match(/flex-shrink:0/g)||[]).length===10});
+test('board contains ten original plus three composite scrollable rows',()=>{let html=kwActivityView('SchwarzesBrett');return html.includes('overflow-y:auto')&&(html.match(/flex-shrink:0/g)||[]).length===13});
 test('ready board tasks appear first and claim reorders without changing the selection',()=>{
  let a=kwActivityState(),saved=JSON.parse(JSON.stringify(a.board)),b=a.board;
  b.taskIds=['training','arena','shifts'];b.claimed={};
@@ -129,6 +129,41 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   if(old.encounter===undefined)delete a.encounter;else a.encounter=old.encounter;
  }
 });
+
+
+{
+ const original=s,oldPage=page,oldDay=kwActivityDay,oldTab=kwBoardTab;
+ let day=20002;while((day+3)%7!==0)day++;
+ try{
+  s={level:40,gold:100,energy:100,premium:12,wins:0,arena:{wins:0,losses:0},training:[0,0,0,0,0],rooms:Array(13).fill(0)};page='SchwarzesBrett';kwActivityDay=()=>day;kwActivityTick();
+  const a=kwActivityState(),weekly=a.weekly,daily=a.board;
+  test('weekly begins Monday and spans exactly seven UTC days',()=>kwObjectiveWeek(day-1)===kwObjectiveWeek(day)-1&&kwObjectiveWeek(day+6)===kwObjectiveWeek(day)&&kwObjectiveWeek(day+7)===kwObjectiveWeek(day)+1);
+  test('weekly offers thirteen multigoal tasks at level 40, eight at level 5',()=>kwObjectiveTasks('weekly').length===13&&KW_WEEKLY_COMBOS.filter(t=>t.min<=5).length===8&&KW_WEEKLY_COMBOS.every(t=>Object.keys(t.goals).length>=2));
+  test('all objective counters and labels exist',()=>[...KW_DAILY_COMBOS,...KW_WEEKLY_COMBOS].every(t=>Object.keys(t.goals).every(k=>Object.hasOwn(kwActivityCounters(),k)&&KW_OBJECTIVE_LABELS[k].length===3)));
+  test('weekly cannot be claimed when only one goal is complete',()=>{s.wins=35;return !kwObjectiveClaim('weekly','combat')});
+  a.missions=15;a.energySpent=300;
+  test('weekly reward and repeat rejection',()=>{const gold=s.gold,r=kwObjectiveReward(weekly,'weekly');return kwObjectiveClaim('weekly','combat')&&s.gold===gold+r.gold&&!kwObjectiveClaim('weekly','combat')});
+  s.arena.wins=2;
+  test('daily composite uses existing counters and separate claim key',()=>{const gold=s.gold;return kwObjectiveClaim('daily','combat')&&s.gold===gold+kwBoardReward(daily).gold&&!kwObjectiveClaim('daily','combat')});
+  const old=JSON.stringify(weekly);s.activities62=JSON.parse(JSON.stringify(a));kwActivityTick();
+  test('weekly claims survive reload and level changes',()=>JSON.stringify(kwActivityState().weekly)===old&&!kwObjectiveClaim('weekly','combat'));
+  day++;kwActivityTick();
+  test('daily reset retains weekly state',()=>kwActivityState().board.day===day&&!kwActivityState().board.claimed['combo:combat']&&kwActivityState().weekly.claimed['combo:combat']);
+  day+=6;kwActivityTick();
+  test('weekly reset takes current baseline and clears claims',()=>kwActivityState().weekly.week===kwObjectiveWeek(day)&&!kwActivityState().weekly.claimed['combo:combat']&&!kwObjectiveClaim('weekly','combat'));
+  kwBoardTab='weekly';test('weekly tab uses existing board and per-goal bars',()=>{const html=kwActivityView('SchwarzesBrett');return html.includes('Wochenaufträge')&&html.includes('kwObjectiveClaim')&&(html.match(/kwTaskProgress/g)||[]).length>13});
+  kwBoardTab='login';
+  test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+1 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
+  const gold=s.gold,xp=s.xp,premium=s.premium;
+  test('manual login grants exactly one coin only',()=>kwReputationClaim()&&s.reputation.coins===1&&s.reputation.total===1&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
+  s=JSON.parse(JSON.stringify(s));test('same-day reload cannot double claim',()=>!kwReputationClaim()&&s.reputation.coins===1);
+  day-=1;test('backdated clock does not allow claim',()=>!kwReputationClaim());day+=3;
+  test('missed days do not reset or grant catch-up coins',()=>kwReputationClaim()&&s.reputation.coins===2&&s.reputation.total===2);
+  day++;saveOk=false;test('failed save rolls back coin and claimed day',()=>{const old=JSON.stringify(s.reputation);return !kwReputationClaim()&&JSON.stringify(s.reputation)===old});saveOk=true;
+  const p=s;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===1&&p.reputation.coins===2);s=p;
+  test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===3);
+ }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
+}
 
 results;
 `;
