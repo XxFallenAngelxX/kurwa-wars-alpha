@@ -7,18 +7,29 @@ console.log('PASS GM shop filters, slots, level scaling, stock, price, purchase 
  // Presentation must share the same six offers and never execute a purchase.
 const merchantSource=readFileSync(new URL('../src/engine/core/06-combat-world-ui.js',import.meta.url),'utf8');
 const inventorySource=readFileSync(new URL('../src/engine/core/08-inventory-loot.js',import.meta.url),'utf8');
+const profileSource=readFileSync(new URL('../src/engine/core/03-profiles-saves-gm.js',import.meta.url),'utf8');
 const merchantCode=merchantSource.slice(merchantSource.indexOf('function kwMerchantRemaining('),merchantSource.indexOf('function buy(',merchantSource.indexOf('function kwMerchantRemaining(')));
 const line=(s,p)=>s.split('\n').find(x=>x.startsWith(p));
 runInNewContext([
- `let s={shopAt:Date.now(),gold:1234,premium:2,shop:Array.from({length:6},(_,k)=>({i:{id:'item'+k,r:k%5},cost:100+k,premium:k===2}))},mode=false,free=false;
- const npcArt=['','merchant.webp'],hubLabel=(...x)=>x[0],isMaterial=i=>!!i?.material,qualityColor52=i=>'#abcdef',qualityName52=i=>'Quality '+i.r,shopOfferName=o=>o.i.id,logEscape=String,slot=(i,action)=>'<button class="slot" onclick="'+action+'">'+i.id+'</button>',shopCanBuy=o=>o.premium?s.premium>=o.cost:s.gold>=o.cost,num=String,fmt=String,kwGmShopActive=()=>mode,gmTimeFactor=()=>free?0:1,gmShopInterval=()=>free?Infinity:900000,kwGmShopControls=()=>'',kwGmShopOffers=()=>s.shop,setInterval=()=>{}; const KW_MERCHANT_INTERVAL=900000; function kwTimeSkipCost(ms){return ms<=0?0:Math.ceil(3*Math.sqrt(ms/KW_MERCHANT_INTERVAL))}`,
- merchantCode,source.slice(source.indexOf('function kwGmShopView(){')),line(inventorySource,'const PREMIUM_PACKS='),line(inventorySource,'function premiumView('),
+ `let s={shopAt:Date.now(),gold:1234,premium:2,shop:Array.from({length:6},(_,k)=>({i:{id:'item'+k,r:k%5},cost:100+k,premium:k===2}))},mode=false,free=false,battle=null,onboard52=false,page='Händler',saved=true,seq=0;
+ const npcArt=['','merchant.webp'],hubLabel=(...x)=>x[0],isMaterial=i=>!!i?.material,qualityColor52=i=>'#abcdef',qualityName52=i=>'Quality '+i.r,logEscape=String,slot=(i,action)=>'<button class="slot" onclick="'+action+'">'+i.id+'</button>',num=String,fmt=String,kwGmShopActive=()=>mode,gmTimeFactor=()=>free?0:1,gmShopInterval=()=>free?Infinity:900000,kwGmShopControls=()=>'',kwGmShopOffers=()=>s.shop,setInterval=()=>{},name=i=>i.id,inventoryCanReceiveGear=()=>true,canAddOneMaterial=()=>true,save=()=>saved,render=()=>{},newShopOffer=()=>({i:{id:'new'+(++seq)},cost:100}),AudioGame={fx(){},npcText(){}};`,
+ line(profileSource,'const KW_MERCHANT_INTERVAL='),line(profileSource,'function kwTimeSkipCost('),merchantCode,source.slice(source.indexOf('function kwGmShopView(){')),line(inventorySource,'const PREMIUM_PACKS='),line(inventorySource,'function premiumView('),
  `let count=0;const check=c=>{if(!c)throw Error('merchant presentation '+count);count++};
  const original=JSON.stringify(s),normal=kwMerchantView();
  check((normal.match(/kwMerchantCard/g)||[]).length===6);check(normal.includes('shopDetail(2)'));check(normal.includes('102 ◆'));check(normal.includes('100 $'));check(normal.includes('kwOfferUnavailable'));check(JSON.stringify(s)===original);
  mode=true;const gm=kwMerchantView();check((gm.match(/kwMerchantCard/g)||[]).length===6);check(gm.includes('kwGmShopDetail(5)'));check(gm.includes('kwGmShopRefresh()'));check(!gm.includes('onclick="shopRefresh()"'));
  mode=false;free=true;check(!kwMerchantView().includes('Infinity'));check(kwMerchantView().includes('GM: kostenlos neu würfeln'));
  const p=premiumView();check((p.match(/class="premiumPack kwCrystalPack kwCrystalTier[0-3]"/g)||[]).length===4);check((p.match(/<button disabled>/g)||[]).length===4);check(PREMIUM_PACKS.every(n=>p.includes('<b>'+n+'</b>')));check(JSON.stringify(s)===original);
- if(count!==16)throw Error('merchant coverage');`
+ if(count!==16)throw Error('merchant coverage');
+ free=false;
+ for(const [ms,cost] of [[0,0],[1,1],[60000,1],[300000,2],[600000,3],[900000,3],[3600000,6],[86400000,30],[604800000,78]])if(kwTimeSkipCost(ms)!==cost)throw Error('time price '+ms);
+ for(let t=0;t<=900000;t+=1000)if(kwTimeSkipCost(t)>kwTimeSkipCost(t+1000))throw Error('monotonic quote');
+ s.premium=10;s.shopAt=Date.now()-600000;const stamp=s.shopAt,cost=kwMerchantRefreshCost(),wallet=s.premium;
+ if(!shopRefresh(stamp,cost)||s.premium!==wallet-cost||s.shopAt<=stamp||s.shop.length!==6)throw Error('paid refresh');
+ const after=JSON.stringify(s);if(shopRefresh(stamp,cost)||JSON.stringify(s)!==after)throw Error('stale refresh');
+ saved=false;if(shopRefresh(s.shopAt,3)||JSON.stringify(s)!==after)throw Error('save rollback');saved=true;
+ s.premium=0;if(shopRefresh(s.shopAt,3))throw Error('insufficient crystals');
+ s.shopAt=Date.now()-KW_MERCHANT_INTERVAL;ensureShop();if(s.premium!==0||kwMerchantRemaining()<=0)throw Error('free rotation');
+ free=true;if(!shopRefresh(s.shopAt,0)||s.premium!==0)throw Error('GM free');`
 ].join('\n'));
-console.log('PASS 16 merchant/crystal presentation checks; no changes to offer or wallet state');
+console.log('PASS 16 merchant/crystal presentation checks and shared time price, refresh, stale quote, save rollback, free rotation and GM isolation');
