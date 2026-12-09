@@ -230,3 +230,30 @@ assert.equal(enemyCtx.kwVipDropCandidate(vdrop,65,()=>.99999),null);
 assert(enemyCtx.kwVipDropChance({r:4},1000)>enemyCtx.kwVipDropChance({r:4},100000));
 assert(enemyCtx.kwVipDropChance({r:4},1000)>enemyCtx.kwVipDropChance({r:5,myth47:0},1000));
 console.log('OK: 15,000 procedural VIP loadouts; exact drop candidate, quality gates, mixed sets, stable seeds and real stats');
+
+ // CP is a common score for actual equipment, previews, rankings and NPCs.
+const cpSource=readFileSync(new URL('../src/engine/core/12-milestones-profiles.js',import.meta.url),'utf8');
+const gemSource=readFileSync(new URL('../src/engine/core/09-gems.js',import.meta.url),'utf8');
+const cpFixture=runInNewContext([
+ "const s={level:600,stats:[500,500,500,500,500],eq:Array(8).fill(null),rooms:Array(13).fill(0)};const itemReq=i=>Math.ceil(i.l*.85),combatMods=[],catalog=[['Fixture',0]],roomBonus=()=>0,gearLevel=()=>0,combatValues=()=>Object.fromEntries(['pctCounter','pctBleed','pctFury','pctWeaken','pctRegen','pctLeech','pctRecoup'].map(k=>[k,0])),enemyStats=()=>({atk:2000}),hubLabel=x=>x;",
+ code,enemyLine(content,'function reduction('),enemyLine(fightSource,'function kwDodgeAgainst('),
+ ...['function combatPower(','function cpDelta(','function cpContribution('].map(x=>enemyLine(cpSource,x)),enemyLine(enemySpecial,'const old47CP='),
+ enemyPart(gemSource,'const GEM_FAMILIES=','const GEM_CACHE='),enemyLine(gemSource,'function gemPower('),
+ `const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n)},gear=(a,slot)=>({id:'i'+slot,a,slot,l:600,v:[0,0,0,0,0],atk:slot===0?1000:0,def:500,hp:5000});
+ for(const a of [WEAPON_CLASSES.melee[0],WEAPON_CLASSES.ranged[0]]){
+  s.eq[0]=gear(a,0);s.eq[1]=gear(0,1);
+  for(const f of GEM_FAMILIES){
+   const before=combatPower(),original=s.eq[1],i={...original,v:original.v.slice(),sockets:['gem:'+f.id+':10']};i.v[f.stat]+=gemPower(10);
+   const delta=cpDelta(i);check(s.eq[1]===original,'pure preview '+a+' '+f.id);
+   s.eq[1]=i;check(combatPower()-before===delta,'equip matches '+a+' '+f.id);s.eq[1]=original;
+   const relevant=f.stat===1||f.stat===3||f.stat===4||(weaponClass(s.eq[0])==='melee'?f.stat===0:f.stat===2);
+   check(relevant?delta>0:delta===0,'stat relevance '+a+' '+f.id);
+  }
+ }
+ const p=totals(),zero=combatPower({...p,dodge:0}),d50=combatPower({...p,dodge:.5});
+ check(d50>zero,'dodge raises CP');check(d50===combatPower({...p,dodge:99}),'dodge cap');
+ check(zero===combatPower({...p,dodge:undefined}),'legacy missing dodge');check(d50===combatPower({...p,dodge:.5},600),'level explicit');
+ checks.length`
+].join('\n'),{});
+assert.equal(cpFixture,34);
+console.log('OK: 34 CP checks for all five gem families, melee/ranged relevance, equal-level dodge cap and exact swap delta');
