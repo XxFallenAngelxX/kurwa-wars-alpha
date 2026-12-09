@@ -112,6 +112,18 @@ try{
   s.bag.push(special47(make(0,65,4),'myth',1),special47(make(3,65,4),'set',1));
   closeItem();go('Held');save();
  });
+ // All cosmetic choices are free and saved through the existing profile dialog.
+ const nameplateQA=await page.evaluate(()=>{
+  const before=s.premium,original=kwNameplateStyle(),renames=activeProfile.renames52||0,results=[];
+  for(const k of KW_NAMEPLATE_STYLES){
+   profileEdit52();const choices=$('modal').querySelectorAll('[data-nameplate]').length;
+   kwChooseNameplate(k);const ok=submitEdit52();
+   results.push(ok&&choices===3&&$('screen').querySelector('.heroName .kwNameplate'+k)!==null&&JSON.parse(localStorage.getItem(PROFILE_STORE)).find(p=>p.id===activeProfile.id)?.nameplate===k);
+  }
+  profileEdit52();kwChooseNameplate(original);submitEdit52();
+  return results.every(Boolean)&&s.premium===before&&(activeProfile.renames52||0)===renames;
+ });
+ assert(nameplateQA,'Profile nameplate selection persists free of charge');
  const advanced=await page.evaluate(()=>({id:activeProfile.id,level:s.level,gear:s.eq.map(x=>x?.id||null),myth:s.eq[0].myth47,set:s.eq[2].set47,bag:s.bag.filter(x=>x.myth47!==undefined||x.set47!==undefined).map(x=>x.id)}));
  assert.equal(advanced.myth,0);assert.equal(advanced.set,0);assert.equal(advanced.bag.length,2);
  await page.reload({waitUntil:'domcontentloaded'});await ready();
@@ -179,12 +191,12 @@ try{
    delete s.reputation;go('Held');render();
    const badge=$('screen').querySelector('.kwRepBadge'),xp=$('screen').querySelector('.heroXp');
    const a=badge.getBoundingClientRect(),b=xp.getBoundingClientRect();
-   const portrait=badge.closest('.heroart').getBoundingClientRect();const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2&&a.left>=portrait.left&&a.left-portrait.left<12&&!!badge.querySelector('.kwRCCoin');
+   const portrait=badge.closest('.heroart').getBoundingClientRect();const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2&&a.left>=portrait.left&&a.left-portrait.left<3&&Math.abs(a.right-portrait.right)<3&&!!badge.querySelector('.kwRCCoin');
    badge.click();
    const noAuto=s.reputation===undefined&&$('modal').querySelector('.kwRepPanel');
    $('modal').querySelector('button[onclick="kwReputationClaim()"]').click();
-   const claimed=s.reputation?.coins===1&&s.reputation.total===1&&$('modal').querySelector('button[onclick="kwReputationClaim()"]').disabled;
-   const persisted=JSON.parse(localStorage.getItem(key)).reputation?.coins===1;
+   const claimed=s.reputation?.coins===5&&s.reputation.total===5&&$('modal').querySelector('button[onclick="kwReputationClaim()"]').disabled;
+   const persisted=JSON.parse(localStorage.getItem(key)).reputation?.coins===5;
    closeItem();go('SchwarzesBrett');kwBoardSetTab('daily');
    const daily=$('screen').querySelectorAll('.kwTaskCard').length===kwBoardTasks().length+kwObjectiveTasks('daily').length;
    kwBoardSetTab('weekly');
