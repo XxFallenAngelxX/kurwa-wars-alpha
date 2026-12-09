@@ -291,15 +291,16 @@ function kwSimEnchant(p){
  if(!best||!kwSimConsume(p,best.c.mats))return false;
  q.gold-=best.c.cash;kwSimCount(p,'cashSpent',best.c.cash);best.it.enchant47=best.k;kwSimCount(p,'enchants');kwSimCount(p,'enchantCash',best.c.cash);return true;
 }
+// NPC model retains its original four material trade targets; barter no longer charges cash.
 function kwSimMarket(p,day){
  let q=p.state,a=kwSimModel(p);if(q.level<40||typeof kwMarketOffers!=='function')return false;
  if(a.market?.day!==day)a.market={day,bought:{}};
- let offers=kwMarketOffers(day);for(let i=0;i<offers.length;i++){let o=offers[i];
-  if((a.market.bought[i]||0)>=3||q.gold<o.gold*2||(a.material[o.key]||0)>=6||(a.material[o.source]||0)<o.qty+2)continue;
+ let offers=kwMarketOffers(day);for(let i=0;i<Math.min(4,offers.length);i++){let o=offers[i];
+  if(o.method!=='material'||(a.market.bought[i]||0)>=o.limit||(a.material[o.key]||0)>=6||(a.material[o.source]||0)<o.qty+2)continue;
   if(kwSimInventorySlots(p)>=kwSimInventoryCap(p)&&!(a.material[o.key]>0&&a.material[o.key]%999))continue;
   if(!kwSimConsume(p,{[o.source]:o.qty}))continue;
   if(kwSimMat(p,o.key,1)!==1){kwSimMat(p,o.source,o.qty);continue}
-  q.gold-=o.gold;kwSimCount(p,'cashSpent',o.gold);a.market.bought[i]=(a.market.bought[i]||0)+1;kwSimCount(p,'marketTrades');kwSimCount(p,'marketCash',o.gold);return true;
+  a.market.bought[i]=(a.market.bought[i]||0)+1;kwSimCount(p,'marketTrades');return true;
  }
  return false;
 }
