@@ -243,7 +243,7 @@ try{
     const activities=[];
     for(const id of ['Schrottplatz','Kristallmine','SchwarzesBrett','Schwarzmarkt']){
      go(id);await frame();const label=hubLabel(...KW_ACTIVITY_NAMES[id]),screen=$('screen');
-     activities.push(screen.querySelector('h2')?.textContent===label&&![...screen.querySelectorAll('h3')].some(h=>h.textContent===label));
+     activities.push(screen.querySelector('h2')?.textContent===label&&(['SchwarzesBrett','Schwarzmarkt'].includes(id)?getComputedStyle(screen.querySelector('h2')).display==='none':getComputedStyle(screen.querySelector('h2')).display!=='none')&&![...screen.querySelectorAll('h3')].some(h=>h.textContent===label));
     }
     results.push({lang,known,listTitle,consistent,concealed,activities});
    }
