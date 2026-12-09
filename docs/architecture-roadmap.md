@@ -25,3 +25,21 @@ Scope only: split existing activity source into shared state/encounter functions
 ## Package: procedural VIP loadouts and exact equipped loot
 
 VIP encounters pin a fresh seed on accepted attempts; eight real Legendary+ items, independent attribute weights, mixed 2/4/6/8-piece set plans, Relic/Mythic/Unique rolls and slot-valid enchants. Character cards and inherent abilities are unchanged. Existing non-VIP profiles and normal loot stay unchanged. One extra rare equipped-item roll per victory (replaces normal gear only on success); per selected candidate maximum chance: Legendary 0.8%, Relic 0.4%, Set 0.3%, Mythic 0.08%, Unique 0.06%, reduced with sell value and enchantment. The candidate must meet the existing VIP player-level +5 drop cap; exact rolls and effects are cloned with a fresh inventory ID. No quality normalization. Shared foe-passive hook applies all three Mythic effects in live combat and simulation. Tests exercise 1,000 seeds per VIP.
+
+## 2026-12-09 – Freigabegrenzen und nächste QA-Pakete
+
+Surgical Precision Integration: ein Fehler/ein klarer Vertrag, Aufrufer und Abhängigkeiten prüfen, vorhandenen Pfad korrigieren, keine parallele Dauerarchitektur oder ungefragte Reworks. P1-Paket Kodex/Locale/Aktivitäten-Titel siehe project-audit.md. Änderungen in einem zusammenhängenden main-Update veröffentlichen; temporäre Staging-Branch nur zur Vermeidung mehrerer konkurrierender Deployments. Bestehende CI-Schutzgates nicht abschwächen.
+
+| Priorität | Paket | Planung / Abnahme |
+| --- | --- | --- |
+| P1 | CP/Sockel | Reproduzieren mit tatsächlichen Items und relevanten Gems; gemeinsamen combatPower-Vertrag (Dodge, Stat-Relevanz, Caps, Setwechsel) spezifizieren; Vergleich vor/nach tatsächlichem Equip sowie Rangliste/NPC-Entscheidungen regressionsprüfen. Kein separater CP-UI-Hack. |
+| P1 | Rest-QA | Konkrete Repro, betroffene Funktion, Ursache, Test und Scope je Befund; keine pauschalen Bugfixes. Nutzer übernimmt reale Spiel-/Geräteabnahme; Build-Artefakt und Release-Identität belegen. |
+| P2 | Mine / Schrottplatz | Erst gemeinsames Gathering-Vertragsaudit: gespeicherte Werkzeugstufen, Rang, Fund-/Encounter-Pending, Tagesaufträge, Energie-/Loot-Ökonomie; danach getrennte Gameplay-Ziele und Entscheidungsmatrix. Rework erst nach Freigabe; keine neue Währung oder doppelte Aktivitätslogik. |
+| P2 | Opferraum / Toilette | Verwertungs-/Verzauberungs-/Job-Pfade und Saves analysieren; Ziele, Interaktion, Ressourcenbalance und Migration getrennt definieren. Keine spontane Neuimplementierung. |
+| P2 | HQ | Gewolltes Raster und Grafik erhalten. Einstieg, Navigation, Rücksprung, Produktions- und Bauaktionen anhand echter Gerätetests untersuchen; Architekturänderung nur ausdrücklich freigegeben. |
+| P2 | Normalgegner-Gear | Deterministische Seed-/Set-/Rarity-Regeln und bestehende VIP-Sonderlogik vergleichen. Definiertes Variation-/Snapshot-Konzept, keine unbeabsichtigte Änderung an Boss-Signaturen, Loot, RNG oder Schwierigkeitskurve. |
+| P2 | Seltenheiten / Skalierung | Level-600-Befund mit kontrollierten Fixtures und echten Items über Legendary/Relic/Set/Mythic/Unique auswerten. Rollen, individuelle Effekte, Budgets, Set-Meilensteine und Progression zuerst definieren; zusätzliche Seltenheit ist eine offene Designentscheidung, keine beschlossene Lösung. |
+| P2 | Audio | Aktive Bank vs. importierte Produktionsquellen, Zuordnung, Trigger, Lautheit, Offline-Verfügbarkeit, Zielgeräte und Rechte prüfen; siehe audio-audit.md. |
+| Release | Closed Alpha / Google Play | Scope-Freeze für erste Tester, keine offenen P0/P1-Blocker, Save-/Update-/Geräteprüfung; Android-Wrapper, reproduzierbarer signierter AAB, getrennte Test-/Produktionskanäle, Store- und Datenschutzanforderungen separat planen. Web-Pages-Erfolg ist kein nativer Store-Build. |
+
+Keine P2-Implementierung in diesem Paket. Reihenfolge nach konkreten Repros und QA-Abnahme, nicht nach Anzahl neuer Features.
