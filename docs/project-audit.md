@@ -80,3 +80,9 @@ Build #369 (bf70a6c) ist laut GitHub erfolgreich gebaut und deployed. Unabhängi
 - Validierung: 56 Aktivitäts-Regressionsfälle aus dem produktiven Quellcode mit vorhandenen Test-Fixtures ausgeführt, PASS. Sieben isolierte Setdarstellungs-Prüfungen (Ist-/Soll-Zähler, Bonusanzeige, Malus, Unveränderlichkeit und Setwechsel), PASS. Browser-Regression ergänzt; vollständige CI und Live-Abnahme des Folgepakets separat nachweisen.
 
 Weiterhin offen: vollständiger Sprach-/Content-Audit, CP/Sockel-Vertrag und weitere reproduzierte Fehler. Keine neuen UI-/Gameplay-Reworks in diesem Paket. Portraitpaletten aus #369 färben das Bild selbst, nicht nur den Rahmen; keine neu gezeichneten Portraits.
+
+## Aufgaben-/Reputation-Integration und QA
+
+Basis: 33ebd88, Build #370 laut GitHub erfolgreich. Neue Aufgaben verwenden vorhandene Counter und Reward-Funktionen; drei kombinierte Tagesziele, 8–13 Wochenaufgaben, separate Perioden-Claims, manuelle Daily-Login-Währung. Bestehende Tagesaufgaben/Save-Keys unverändert. Kein Reputationsshop, keine Mine-/Schrottplatz-/HQ-/Toiletten-/Hauptleisten-Änderung. Händler-Materialbestand heißt korrekt „Verfügbar“ statt „Im Rucksack“; Meldung bei abgelaufenen Angeboten ist DE/EN/RU lokalisiert.
+
+74 isoliert ausgeführte Aktivitäts-Regressionsprüfungen PASS, einschließlich 18 neuer Fälle zu Wochenwechsel, Mehrfachzielen, Claim-Idempotenz, Profiltrennung, Save-Rollback und lokaler Zeitrückdatierung. Browser-Regression ergänzt (Portraitbadge, echte manuelle Abholung, Offline-Speicherung, Daily/Weekly/Login-Tabs). Gesamte CI-/Live-/Geräteabnahme steht noch aus. CP-/Sockel-Formel bleibt separates offenes QA-Paket; keine pauschale Balanceänderung. Siehe architecture-roadmap.md für konkrete Alpha-Defaults und Einschränkungen.
