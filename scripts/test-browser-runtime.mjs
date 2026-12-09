@@ -130,6 +130,46 @@ try{
  assert.equal(await page.locator('.hero .gearpair').count(),8);
 
 
+
+ // Exercise actual socket insertion, inventory transfer through equip and the projected CP.
+ const cpSocketQa=await page.evaluate(()=>{
+  const backup=JSON.parse(JSON.stringify(s)),previous=page;
+  try{
+   go('Held');const slotId=1,base=catalog.findIndex(x=>x[1]===slotId),old=make(base,60,2);
+   s.eq[slotId]=old;s.bag=[];const item=make(base,60,3);item.sockets=[null];s.bag.push(item);
+   const gem='gem:emerald:10',stock=gemStashCount(gem),attr=item.v[1];
+   const before=combatPower();const added=addMaterial(gem,1)===1;
+   const socketed=socketGem(item.id,0,gem)&&item.v[1]===attr+gemPower(10)&&gemStashCount(gem)===stock&&item.sockets[0]===gem;
+   showItem(item.id,true);const delta=cpDelta(item),projected=before+delta;
+   const display=$('modal').querySelector('.kwItemCPValues div:last-child b')?.textContent===kwItemNumber(projected)+' CP';
+   equip();const actual=combatPower()===projected&&s.eq[slotId].id===item.id;
+   const blocked=make(base,s.level+1000,3);s.bag.push(blocked);showItem(blocked.id,true);
+   const unavailable=!kwCanEquip(blocked,s.level)&&$('modal').querySelector('.kwItemCPValues div:last-child b')?.textContent==='—'&&$('modal').querySelector('button[onclick="equip()"]').disabled;
+   return {added,socketed:!!socketed,display,actual,unavailable};
+  }finally{closeItem();s=backup;go(previous);save();render()}
+ });
+ assert.deepEqual(cpSocketQa,{added:true,socketed:true,display:true,actual:true,unavailable:true});
+ console.log('OK actual socket insertion and equip CP prediction, blocked item preview');
+
+ // Merchant preserves stock, price actions and the disabled crystal pack preview.
+ const shopQa=await page.evaluate(()=>{
+  const backup=JSON.parse(JSON.stringify(s)),previous=page;
+  try{
+   go('Händler');
+   const stock=JSON.stringify(s.shop),gold=s.gold,premium=s.premium,screen=$('screen'),cards=[...screen.querySelectorAll('.kwMerchantCard')];
+   const six=cards.length===6&&screen.querySelectorAll('.shopgrid').length===1&&cards.every(x=>x.querySelector('.kwOfferQuality')&&x.querySelector('.kwOfferName'));
+   const route=cards.every((x,k)=>x.querySelector('.kwOfferPrice').getAttribute('onclick')==='shopDetail('+k+')');
+   const box=screen.querySelector('.shopgrid').getBoundingClientRect(),layout=cards.every(x=>{const r=x.getBoundingClientRect(),art=x.querySelector('.slot').getBoundingClientRect();return r.width>0&&r.height>0&&art.height>0&&r.bottom<=box.bottom+2});
+   cards[0].querySelector('.kwOfferPrice').click();
+   const detail=!$('modal').hidden&&JSON.stringify(s.shop)===stock&&s.gold===gold&&s.premium===premium;
+   closeItem();go('Kristallshop');const packs=[...screen.querySelectorAll('.kwCrystalPack')];
+   const preview=packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&x.querySelector('button').disabled);
+   return {six,route,layout,detail,preview,unchanged:s.gold===gold&&s.premium===premium};
+  }finally{closeItem();s=backup;go(previous);save();render()}
+ });
+ assert.deepEqual(shopQa,{six:true,route:true,layout:true,detail:true,preview:true,unchanged:true});
+ console.log('OK merchant six slots, details, unchanged stock and non-purchasable crystal preview');
+
  // Exercise the new task tabs and manual login on the real offline runtime.
  const objectivesQa=await page.evaluate(()=>{
   const backup={reputation:s.reputation,activities:s.activities62?JSON.parse(JSON.stringify(s.activities62)):null,tab:kwBoardTab,page};
