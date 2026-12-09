@@ -165,6 +165,39 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
 }
 
+
+{
+ const backup=s,oldPage=page,oldDay=kwActivityDay,oldInv=inventory,oldFilter=kwMarketFilter;
+ const oldAdd=addMaterial,oldCount=materialCount,oldConsume=consumeMaterials,oldCapacity=capacity;
+ let day=21000;
+ try{
+  s={level:40,gold:10000000,premium:10000,reputation:{coins:100,total:180,lastDay:day},testInventory:{scrap:10000,bolts:10000,rubber:10000,tape:10000}};
+  page='Schwarzmarkt';kwActivityDay=()=>day;capacity=true;kwActivityTick();
+  addMaterial=(k,n)=>{s.testInventory[k]=(s.testInventory[k]||0)+n;return n};
+  materialCount=k=>s.testInventory[k]||0;
+  consumeMaterials=req=>{if(Object.entries(req).some(([k,n])=>materialCount(k)<n))return false;for(const [k,n] of Object.entries(req))s.testInventory[k]-=n;return true};
+  test('market rotation 20–30 distinct goods and all four methods across 365 days',()=>{let counts=new Set();for(let d=day;d<day+365;d++){const offers=kwMarketOffers(d);counts.add(offers.length);if(offers.length<20||offers.length>30||new Set(offers.map(o=>o.key)).size!==offers.length||new Set(offers.map(o=>o.method)).size!==4||offers.some(o=>o.source===o.key||!Number.isSafeInteger(o.amount)||o.amount<1))return false;}return counts.size===11});
+  const offers=kwMarketOffers(day);
+  test('same day stock stable and next day changes',()=>JSON.stringify(offers)===JSON.stringify(kwMarketOffers(day))&&JSON.stringify(offers)!==JSON.stringify(kwMarketOffers(day+1)));
+  for(const method of ['cash','material','rc','crystal']){
+   const i=offers.findIndex(o=>o.method===method),o=offers[i];
+   const before={gold:s.gold,premium:s.premium,rc:s.reputation.coins,total:s.reputation.total,source:materialCount(o.source),item:materialCount(o.key)};
+   test('market '+method+' charges exactly one payment method and delivers amount',()=>kwMarketTrade(i,day)&&s.gold===before.gold-(method==='cash'?o.gold:0)&&s.premium===before.premium-(method==='crystal'?o.crystals:0)&&s.reputation.coins===before.rc-(method==='rc'?o.rc:0)&&s.reputation.total===before.total&&materialCount(o.key)===before.item+o.amount&&(method!=='material'||materialCount(o.source)===before.source-o.qty));
+  }
+  const i=offers.findIndex(o=>o.method==='rc');
+  test('RC purchase limit blocks repeated claim without change',()=>{const before=JSON.stringify(s);return !kwMarketTrade(i,day)&&JSON.stringify(s)===before});
+  const cash=offers.findIndex(o=>o.method==='cash'),g=s.gold;s.gold=0;
+  test('insufficient cash has no side effects',()=>{const before=JSON.stringify(s);return !kwMarketTrade(cash,day)&&JSON.stringify(s)===before});s.gold=g;
+  const j=offers.findIndex((o,k)=>k>=4&&!kwActivityState().market.bought[k]);
+  capacity=false;test('full inventory cannot charge',()=>{const before=JSON.stringify(s);return !kwMarketTrade(j,day)&&JSON.stringify(s)===before});capacity=true;
+  saveOk=false;test('save failure restores balance, goods, pending and stock',()=>{const before=JSON.stringify(s);return !kwMarketTrade(j,day)&&JSON.stringify(s)===before});saveOk=true;
+  test('filters preserve original offer index and date',()=>{kwMarketFilter='rc';return kwMarketView(kwActivityState().market).includes('kwMarketTrade('+i+','+day+')')&&!kwMarketView(kwActivityState().market).includes('kwMarketTrade(0,')});
+  s=JSON.parse(JSON.stringify(s));kwActivityTick();test('stock limits survive reload',()=>!kwMarketTrade(i,day));
+  day++;kwActivityTick();test('stale day button cannot buy rotated goods',()=>{const before=JSON.stringify(s);return !kwMarketTrade(i,day-1)&&JSON.stringify(s)===before&&Object.keys(kwActivityState().market.bought).length===0});
+  test('market can spend RC without lowering rank',()=>kwReputationRank()===5&&kwReputationState().total===180);
+ }finally{s=backup;page=oldPage;kwActivityDay=oldDay;inventory=oldInv;kwMarketFilter=oldFilter;addMaterial=oldAdd;materialCount=oldCount;consumeMaterials=oldConsume;capacity=oldCapacity;saveOk=true}
+}
+
 results;
 `;
 const result=runInNewContext(setup+gate+expedition+activity+cases,{URL});
