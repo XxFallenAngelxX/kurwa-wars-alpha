@@ -282,11 +282,32 @@ try{
  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await ready();
  assert.equal(await page.evaluate(()=>activeProfile.id),saved.id);
  console.log('OK real browser: stale engine cache repaired, existing profile retained, subsequent offline start');
- await page.evaluate(()=>{s.gemLab={job:{out:'gem:topaz:2',start:Date.now()-200000,end:Date.now()-1000}};__save48()});
+ await page.evaluate(()=>{s.gemLab={job:{out:'gem:topaz:2',start:Date.now()-200000,end:Date.now()-1000}};s.bag.push({id:uid(),material:'gem:sapphire:100',qty:7});hqState().warehouse.push({id:uid(),material:'gem:sapphire:100',qty:9});__save48()});
  await page.reload({waitUntil:'domcontentloaded'});await ready();
  assert(await page.evaluate(()=>gemLab().jobs.length===5&&gemLab().jobs[0]?.out==='gem:topaz:2'&&gemLab().jobs.slice(1).every(j=>!j)&&!('job' in gemLab())));
  await page.evaluate(()=>{closeItem();s.gold=1000000;addMaterial('gem:ruby:1',18);addMaterial('gem:emerald:1',1);addMaterial('scrap',12);addMaterial('bolts',6);go('Edelsteinwerkbank')});
  await page.waitForSelector('.kwFusionSlot');
+ assert.equal(await page.locator('#screen>h2').isVisible(),false);
+ const stashAudit=await page.evaluate(()=>{
+  const k='gem:sapphire:100',backup=JSON.parse(JSON.stringify(s)),bagBefore=s.bag.length,warehouseBefore=hqState().warehouse.length;
+  try{
+   const migrated=gemStashCount(k)===16&&gemOutsideCount(k)===0;
+   const added=addMaterial(k,1200)===1200&&gemStashCount(k)===1216&&gemStash().filter(x=>x.material===k).length===1&&s.bag.length===bagBefore&&hqState().warehouse.length===warehouseBefore;
+   // Temporarily isolate bag geometry to verify both a successful transfer and a full-bag rejection.
+   s.bag=[];
+   const withdrawn=gemStashTransfer(k,'withdraw',2)&&gemStashCount(k)===1214&&gemOutsideCount(k)===2;
+   const deposited=gemStashTransfer(k,'deposit',2)&&gemStashCount(k)===1216&&gemOutsideCount(k)===0;
+   s.bag=Array.from({length:BAG_CAP},()=>({id:uid(),material:'scrap',qty:STACK_CAP}));
+   const fullRejected=!gemStashTransfer(k,'withdraw',1)&&gemStashCount(k)===1216;
+   s.bag.push({id:uid(),material:k,qty:4,locked:true});
+   const lockedProtected=gemOutsideCount(k)===0&&!gemStashTransfer(k,'deposit',1)&&gemStashCount(k)===1216;
+   return {migrated,added,withdrawn,deposited,fullRejected,lockedProtected};
+  }finally{s=backup;render()}
+ });
+ assert.deepEqual(stashAudit,{migrated:true,added:true,withdrawn:true,deposited:true,fullRejected:true,lockedProtected:true});
+ assert.equal(await page.locator('[data-recipe="gem:sapphire:100"]').count(),1);
+ console.log('OK gem stash: migration, one stack beyond 999, capacity-safe withdrawal, deposit and lock protection');
+
  assert.equal(await page.locator('.kwFusionSlot').count(),5);
  assert.equal(await page.locator('[data-recipe="gem:ruby:1"].isCraftable').count(),1);
  assert.equal(await page.locator('[data-recipe="gem:emerald:1"].isBlocked').count(),1);
@@ -307,6 +328,7 @@ try{
  const pending=await page.evaluate(()=>{gemLab().jobs[2].end=Date.now()-1;__save48();return JSON.stringify(gemLab().jobs)});
  await page.reload({waitUntil:'domcontentloaded'});await ready();
  assert.equal(await page.evaluate(()=>JSON.stringify(gemLab().jobs)),pending);
+ assert(await page.evaluate(()=>gemStashCount('gem:sapphire:100')===16&&gemOutsideCount('gem:sapphire:100')===0));
  await page.evaluate(()=>go('Edelsteinwerkbank'));
  await page.locator('#fusionCollect2').click();
  assert(await page.evaluate(()=>gemLab().jobs[2]===null&&gemLab().jobs.filter(Boolean).length===4&&materialCount('gem:ruby:2')===1&&collectFusion(2)===false));
