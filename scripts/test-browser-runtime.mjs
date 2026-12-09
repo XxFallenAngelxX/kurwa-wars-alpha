@@ -129,6 +129,35 @@ try{
  console.log('OK advanced mythic/set character offline reload');
  assert.equal(await page.locator('.hero .gearpair').count(),8);
 
+
+ // Exercise the new task tabs and manual login on the real offline runtime.
+ const objectivesQa=await page.evaluate(()=>{
+  const backup={reputation:s.reputation,activities:s.activities62?JSON.parse(JSON.stringify(s.activities62)):null,tab:kwBoardTab,page};
+  try{
+   delete s.reputation;go('Held');render();
+   const badge=$('screen').querySelector('.kwRepBadge'),xp=$('screen').querySelector('.heroXp');
+   const a=badge.getBoundingClientRect(),b=xp.getBoundingClientRect();
+   const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2;
+   badge.click();
+   const noAuto=s.reputation===undefined&&$('modal').querySelector('.kwRepPanel');
+   $('modal').querySelector('button[onclick="kwReputationClaim()"]').click();
+   const claimed=s.reputation?.coins===1&&s.reputation.total===1&&$('modal').querySelector('button[onclick="kwReputationClaim()"]').disabled;
+   const persisted=JSON.parse(localStorage.getItem(key)).reputation?.coins===1;
+   closeItem();go('SchwarzesBrett');kwBoardSetTab('daily');
+   const daily=$('screen').querySelectorAll('.kwTaskCard').length===kwBoardTasks().length+kwObjectiveTasks('daily').length;
+   kwBoardSetTab('weekly');
+   const weekly=$('screen').querySelectorAll('.kwTaskCard').length===kwObjectiveTasks('weekly').length&&[...$('screen').querySelectorAll('.kwTaskCard')].every(x=>x.querySelectorAll('.kwTaskProgress').length>=2);
+   kwBoardSetTab('login');const login=$('screen').querySelector('button[onclick="kwReputationClaim()"]').disabled;
+   return {badgeVisible,noAuto:!!noAuto,claimed,persisted,daily,weekly,login};
+  }finally{
+   closeItem();if(backup.reputation===undefined)delete s.reputation;else s.reputation=backup.reputation;
+   if(backup.activities===null)delete s.activities62;else s.activities62=backup.activities;
+   kwBoardTab=backup.tab;go(backup.page);save();render();
+  }
+ });
+ assert.deepEqual(objectivesQa,{badgeVisible:true,noAuto:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
+ console.log('OK task tabs, portrait reputation, manual login and offline persistence');
+
  // Run the real production markup and filters after the warm offline restart.
  const codexQa=await page.evaluate(async()=>{
   const backup={lang:s.lang,page,tab:codexTab,index:codexPage,filter:codexFilter,codex:JSON.parse(JSON.stringify(s.codex)),activities:JSON.parse(JSON.stringify(s.activities62||null))};
