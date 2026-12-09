@@ -19,7 +19,9 @@ runInNewContext([
  check((normal.match(/kwMerchantCard/g)||[]).length===6);check(normal.includes('shopDetail(2)'));check(normal.includes('102 ◆'));check(normal.includes('100 $'));check(normal.includes('kwOfferUnavailable'));check(JSON.stringify(s)===original);
  mode=true;const gm=kwMerchantView();check((gm.match(/kwMerchantCard/g)||[]).length===6);check(gm.includes('kwGmShopDetail(5)'));check(gm.includes('kwGmShopRefresh()'));check(!gm.includes('onclick="shopRefresh()"'));
  mode=false;free=true;check(!kwMerchantView().includes('Infinity'));check(kwMerchantView().includes('GM: kostenlos neu würfeln'));
- const p=premiumView();check((p.match(/class="premiumPack kwCrystalPack kwCrystalTier[0-3]"/g)||[]).length===4);check((p.match(/<button disabled>/g)||[]).length===4);check(PREMIUM_PACKS.every(n=>p.includes('<b>'+n+'</b>')));check(JSON.stringify(s)===original);
+ const p=premiumView();check((p.match(/class="premiumPack kwCrystalPack kwCrystalTier[0-5]"/g)||[]).length===6);check((p.match(/<button disabled>/g)||[]).length===6);check(PREMIUM_PACKS.join(',')==='80,250,600,1500,3000,6500'&&PREMIUM_PACKS.every(n=>p.includes('<b>'+n+'</b>')));check(JSON.stringify(s)===original);
+ if(!p.includes('kwCrystalHeroArt')||!p.includes('kwCrystalBenefits')||!p.includes('kwCrystalCity')||!p.includes('kw-crystal-shop-art.webp')||new Set([...p.matchAll(/kwCrystalTile([0-5])/g)].map(m=>m[1])).size!==6)throw Error('reference artwork layout');
+ if((p.match(/kwCrystalSticker/g)||[]).length!==3||!p.includes('Größtes Paket')||!p.includes('Keine Käufe, Preise oder Zahlungen verfügbar.'))throw Error('preview labels');
  if(count!==16)throw Error('merchant coverage');
  free=false;
  for(const [ms,cost] of [[0,0],[1,1],[60000,1],[300000,2],[600000,3],[900000,3],[3600000,6],[86400000,30],[604800000,78]])if(kwTimeSkipCost(ms)!==cost)throw Error('time price '+ms);
