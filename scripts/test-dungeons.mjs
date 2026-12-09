@@ -35,6 +35,33 @@ assert.match(combat,/DUNGEON_ORIGINAL_BOSSES\.slice\(ENDGAME_START\)/);
 assert.match(combat,/b\.activityReward&&!b\.activityLoot\?\.qty&&!b\.activityLoot\?\.crystals\?/);
 console.log('OK expanded dungeon content:',zones.map(z=>z[2].length).join(', '));
 
+ // Test the production portrait resolver against the entire actual roster.
+const portraitPersistence=read('src/engine/core/03-profiles-saves-gm.js'),portraitProgression=read('src/engine/core/04-progression.js');
+const portraitKeys=portraitPersistence.slice(portraitPersistence.indexOf('function kwBossKey('),portraitPersistence.indexOf('function kwRecordDungeonVictory('));
+const portraitFoeKey=portraitProgression.split('\n').find(l=>l.startsWith('function foeKey('));
+const portraitCode=combat.slice(combat.indexOf('const foeIdentityArt='),combat.indexOf('function initCodex(){'));
+const portraitAudit=new Function("let itemArt=()=>'',itemIdentityArt={};"+source.slice(source.indexOf('const zones='),source.indexOf('const npcArt='))+enemy.slice(enemy.indexOf('const enemyImages='))+portraitKeys+portraitFoeKey+'\n'+portraitCode+`
+ const owners=new Map(),errors=[],palette=new Set();let variants=0,bosses=0;
+ for(const e of foeCatalog){
+  const art=codexPortrait(e);if(!art){errors.push('missing '+e.key);continue;}
+  if(owners.has(art)&&owners.get(art)!==e.name)errors.push('portrait collision '+e.key);
+  owners.set(art,e.name);
+  const marker=art.match(/#kw-foe-v(\\d+)$/);if(marker){variants++;palette.add(Number(marker[1]));}
+  if(e.key.startsWith('mob:')&&(enemyArt(e.type)!==art||battlePortrait({type:e.type})!==art))errors.push('mob mismatch '+e.key);
+  if(e.key.startsWith('boss:')){
+   bosses++;const d=Number(e.key.split(':')[1]),k=zones[d][2].findIndex((b,i)=>kwBossKey(zones,d,i)===e.key);
+   if(k<0||bossPortrait(zones[d][2][k])!==art||battlePortrait({d,bossIndex:k,type:e.type,enemy:e.name})!==art)errors.push('boss mismatch '+e.key);
+  }
+  if(e.key.startsWith('tower:')&&battlePortrait({tower:true,floor:Number(e.key.split(':')[1])+1,type:e.type})!==art)errors.push('legacy tower mismatch '+e.key);
+ }
+ return {errors,variants,bosses,entries:foeCatalog.length,keys:new Set(foeCatalog.map(e=>e.key)).size,palette:[...palette]};
+`)();
+assert.deepEqual(portraitAudit.errors,[]);assert.equal(portraitAudit.entries,portraitAudit.keys);assert(portraitAudit.variants>0&&portraitAudit.bosses>0);
+const portraitCSS=read('src/styles/engine/05-combat-inventory.css');
+for(const n of portraitAudit.palette)assert(portraitCSS.includes('#kw-foe-v'+n+'"'),'Missing palette CSS '+n);
+console.log('OK codex portrait identities:',portraitAudit.entries,'entries,',portraitAudit.variants,'variant references');
+
+
 // Fog of war is checked across every progression state, including the final fight.
 const ui=read('src/engine/core/12-milestones-profiles.js');
 const fog=new Function('zones','storyBossLevel','bossPortrait','logEscape',ui.slice(ui.indexOf('const DUNGEON_UNKNOWN_ART='),ui.indexOf('function render(){'))+'return {DUNGEON_UNKNOWN_ART,dungeonVisibleMaxLevel,dungeonBossStepState,dungeonBossStepArt,dungeonBossStepTitle,dungeonBossSteps,dungeonLocationSprite}')(zones,level,b=>'portrait:'+b[1],x=>String(x).replaceAll('"','&quot;'));
