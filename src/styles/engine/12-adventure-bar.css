@@ -386,14 +386,14 @@
 #app main:has(>.hero) .stat .statUpgrade{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"]{background:#28232a;border-color:#65515a;opacity:.75}
 #app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"] small{color:#e5a19b}
-/* Profile cosmetics share one nameplate renderer. The portrait, RC and XP stay inside one frame. */
-#app .hero .heroart{grid-template-rows:var(--kw-hero-strip) minmax(0,1fr) clamp(27px,4.6vh,36px) var(--kw-hero-strip);border:1px solid #a4774d;border-radius:8px;--kw-hero-strip:20px}
+/* Profile cosmetics: RC floats over the portrait, never consumes portrait height. */
+#app .hero .heroart{position:relative;grid-template-rows:var(--kw-hero-strip) minmax(0,1fr) var(--kw-hero-strip);border:1px solid #a4774d;border-radius:8px;--kw-hero-strip:20px;--kw-rc-height:clamp(27px,4.6vh,36px)}
 #app .hero .heroart>.heroName{background:#201923;padding:1px 3px;overflow:visible}
 #app .hero .heroart>.portrait51{grid-area:2/1/3/2;background:radial-gradient(ellipse,#4b2852,#17131c 80%)!important}
 #app .hero .heroart>.portrait51>img{object-fit:contain;object-position:center}
-#app .hero .heroart>.heroXp{grid-area:4/1/5/2}
-#app .hero .heroart>.kwRepBadge{grid-area:3/1/4/2;position:relative;inset:auto;z-index:2;display:grid;grid-template-columns:clamp(18px,5vw,25px) minmax(0,1fr) 12px;gap:4px;align-items:center;width:100%;height:100%;min-height:0;max-width:none;padding:2px 4px;margin:0;border:0;border-top:1px solid #b98c51;border-radius:0;background:linear-gradient(110deg,#3b2736,#211722 72%);box-shadow:none;overflow:hidden}
-#app .hero .heroart>.kwRepBadge.isReady{background:linear-gradient(110deg,#4b3930,#292120 72%);border-top-color:#e5b55e}
+#app .hero .heroart>.heroXp{grid-area:3/1/4/2}
+#app .hero .heroart>.kwRepBadge{grid-area:auto;position:absolute;inset:auto 0 var(--kw-hero-strip) 0;z-index:2;display:grid;grid-template-columns:clamp(18px,5vw,25px) minmax(0,1fr) 12px;gap:4px;align-items:center;width:100%;height:var(--kw-rc-height);min-height:0;max-width:none;box-sizing:border-box;padding:2px 4px;margin:0;border:0;border-top:1px solid #b98c5180;border-radius:0;background:linear-gradient(180deg,#17111b44,#211722c2);box-shadow:none;overflow:hidden;text-shadow:0 1px 3px #000,0 0 4px #000}
+#app .hero .heroart>.kwRepBadge.isReady{background:linear-gradient(180deg,#36231744,#292120c2);border-top-color:#e5b55eaa}
 #app .hero .heroart>.kwRepBadge>.kwRCCoin{width:100%;height:auto;max-height:100%}
 #app .hero .heroart>.kwRepBadge>.kwRepPortraitBody{display:grid;grid-template-rows:auto 3px auto;gap:1px;min-width:0}
 #app .kwRepPortraitLine{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
@@ -402,15 +402,25 @@
 #app .hero .kwRepMiniBar{height:3px;background:#120d16;border:0}
 #app .hero .kwRepMiniBar i{background:linear-gradient(90deg,#bd7833,#ffd87f)}
 #app .hero .kwRepLoginMark{display:block;color:#e4b66e;font-size:12px}
-#app .kwNameplate{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;padding:2px 4px;min-height:18px;border:1px solid #a87d4a;border-radius:5px;background:linear-gradient(#493640,#211a26);color:#fff2d6;line-height:1.05;font-weight:800;font-size:clamp(9px,2.7vw,12px);text-shadow:0 1px 3px #000;white-space:nowrap}
+
+/* Shared nameplate compositor: forged metal, sculpted end caps and separate light layers.
+   Existing profile IDs and save semantics remain unchanged. */
+#app .kwNameplate{--np-dark:#201415;--np-edge:#80503b;--np-light:#f6a05a;--np-hot:#ffdf9a;--np-energy:#da432d;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;box-sizing:border-box;padding:1px 12px;min-height:18px;border:1px solid var(--np-edge);border-radius:3px;background:linear-gradient(180deg,#ffffff21 0%,transparent 23%,#0007 52%,transparent 80%),linear-gradient(110deg,var(--np-dark),#17131b 50%,var(--np-dark));color:#fff2d6;line-height:1.05;font-weight:800;font-size:clamp(9px,2.7vw,12px);text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px #000a,inset 0 0 5px var(--np-edge)}
+#app .kwNameplate>*{position:relative;z-index:2}
 #app .kwNameplateName{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#app .kwNameplateRoyal{background:linear-gradient(100deg,#30202a,#3a2838 50%,#30202a);border-color:#e4b563;box-shadow:inset 0 0 4px #dca45355}
-#app .kwNameplateRoyal::before{content:"♛";color:#ffdc95;flex:none}
-#app .kwNameplateRoyal::after{content:"❧";color:#e4b563;flex:none}
-#app .kwNameplateNeon{border-color:#b77aff;background:linear-gradient(110deg,#352044,#211a30);color:#efd8ff;box-shadow:inset 0 0 5px #b77aff55,0 0 4px #b77aff44}
-#app .kwNameplateNeon::before{content:"✦";color:#c8a4ff;flex:none}
+#app .kwNameplate::before{content:"";position:absolute;inset:1px;z-index:1;pointer-events:none;background:linear-gradient(135deg,var(--np-hot) 0%,var(--np-edge) 22%,#16131a 44%,var(--np-light) 51%,var(--np-edge) 70%,#18131a 88%,var(--np-hot));clip-path:polygon(0 0,13px 0,8px 50%,13px 100%,0 100%,5px 50%,0 0,100% 0,calc(100% - 13px) 0,calc(100% - 8px) 50%,calc(100% - 13px) 100%,100% 100%,calc(100% - 5px) 50%,100% 0);opacity:.9}
+#app .kwNameplate::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;background-repeat:no-repeat;opacity:.85}
+#app .kwNameplateClassic::after{background-image:radial-gradient(ellipse at 12% 100%,var(--np-hot) 0%,var(--np-energy) 12%,transparent 40%),radial-gradient(ellipse at 76% 105%,var(--np-light) 0%,var(--np-energy) 12%,transparent 44%),radial-gradient(ellipse at 40% 120%,var(--np-energy) 0%,transparent 45%);background-size:140% 135%,145% 155%,180% 140%;animation:kwNameplateEmber 2.4s ease-in-out infinite alternate}
+#app .kwNameplateRoyal{--np-dark:#403021;--np-edge:#bc8842;--np-light:#edba62;--np-hot:#fff3b7;--np-energy:#a66b2b;color:#fff4d2}
+#app .kwNameplateRoyal::after{background-image:linear-gradient(112deg,transparent 32%,#d89b3630 41%,#fff5b7c0 49%,#d89b3630 57%,transparent 66%);background-size:260% 100%;animation:kwNameplateGold 4.2s ease-in-out infinite}
+#app .kwNameplateNeon{--np-dark:#302045;--np-edge:#805ac7;--np-light:#bc8bff;--np-hot:#effaff;--np-energy:#7442f6;color:#f5eaff}
+#app .kwNameplateNeon::after{background-image:linear-gradient(100deg,transparent 16%,#9f6fff38 30%,#b5a1ffbb 49%,transparent 64%),radial-gradient(ellipse at 82% 100%,#ca8bffad,transparent 60%);background-size:220% 100%,145% 160%;animation:kwNameplateArc 2.8s ease-in-out infinite alternate}
+@keyframes kwNameplateEmber{0%{background-position:0 90%,100% 20%,15% 100%;opacity:.6}100%{background-position:80% 10%,10% 100%,80% 10%;opacity:1}}
+@keyframes kwNameplateGold{0%,15%{background-position:100% 0;opacity:.25}45%{opacity:1}75%,100%{background-position:0 0;opacity:.25}}
+@keyframes kwNameplateArc{0%{background-position:100% 0,0 0;opacity:.5}100%{background-position:0 0,100% 100%;opacity:1}}
 #app .kwNameplatePicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #app .kwNameplatePicker>button{display:grid;justify-items:stretch;gap:4px;padding:4px;min-width:0}
 #app .kwNameplatePicker small{white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.15}
 #app .kwNameplatePicker .kwNameplate{font-size:9px}
-@media(max-height:570px){#app .hero .heroart{--kw-hero-strip:17px;grid-template-rows:var(--kw-hero-strip) minmax(0,1fr) 24px var(--kw-hero-strip)}#app .hero .heroart>.kwRepBadge{padding:1px 3px;gap:2px}#app .hero .kwRepPortraitTotal{font-size:7px}#app .hero .kwNameplate{min-height:15px;padding:1px 3px}}
+@media(max-height:570px){#app .hero .heroart{--kw-hero-strip:17px;--kw-rc-height:24px}#app .hero .heroart>.kwRepBadge{padding:1px 3px;gap:2px}#app .hero .kwRepPortraitTotal{font-size:7px}#app .hero .kwNameplate{min-height:15px;padding:1px 10px}}
+@media(prefers-reduced-motion:reduce){#app .kwNameplate::after{animation:none;opacity:.65}}
