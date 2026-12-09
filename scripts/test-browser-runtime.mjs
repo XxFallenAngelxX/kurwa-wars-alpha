@@ -39,6 +39,29 @@ try{
  });
  assert(itemCompareAudit.sameStyle&&itemCompareAudit.sameY&&itemCompareAudit.fixed&&itemCompareAudit.swapped&&itemCompareAudit.unchanged&&itemCompareAudit.equip&&itemCompareAudit.single&&itemCompareAudit.emptySlot&&!itemCompareAudit.duplicateStats);
  assert.equal(itemCompareAudit.actions,itemCompareAudit.expectedActions);assert(itemCompareAudit.inventoryActions&&itemCompareAudit.back);assert.equal(itemCompareAudit.cp,2);assert(itemCompareAudit.affixRows>0&&itemCompareAudit.inlineTiers&&itemCompareAudit.open&&itemCompareAudit.noButtons&&itemCompareAudit.noCards&&itemCompareAudit.priority&&itemCompareAudit.singleDelta);
+ // Set comparison must show the eligible post-swap count without mutating equipment.
+ const setPreviewAudit=await page.evaluate(()=>{
+  const backup={eq:s.eq,bag:s.bag,level:s.level,sel};
+  try{
+   s.level=70;s.eq=Array(8).fill(null);s.bag=[];
+   const base=slot=>catalog.findIndex(x=>x[1]===slot);
+   const item=slot=>{const x=make(base(slot),65,4);x.set47=0;delete x.myth47;return x};
+   s.eq[0]=item(0);s.eq[1]=make(base(1),65,4);
+   const candidate=item(1);s.bag.push(candidate);
+   const state=JSON.stringify(s.eq);
+   showItem(candidate.id);
+   const next=$('modal').querySelector('.kwItemSpecialNew .kw47SetBox');
+   const count=next?.querySelector('b')?.textContent.endsWith('2/8');
+   const milestone=next?.querySelector('div.on')?.textContent.includes('2/8');
+   const unchanged=JSON.stringify(s.eq)===state;
+   s.eq[1]=item(1);candidate.set47=1;showItem(candidate.id);
+   const old=$('modal').querySelector('.kwItemSpecialOld .kw47SetBox');
+   const changed=$('modal').querySelector('.kwItemSpecialNew .kw47SetBox');
+   return {count,milestone,unchanged,oldCount:old?.querySelector('b')?.textContent.endsWith('2/8'),newCount:changed?.querySelector('b')?.textContent.endsWith('1/8')};
+  }finally{s.eq=backup.eq;s.bag=backup.bag;s.level=backup.level;closeItem();sel=backup.sel}
+ });
+ assert.deepEqual(setPreviewAudit,{count:true,milestone:true,unchanged:true,oldCount:true,newCount:true});
+ console.log('OK projected set milestones without equipment mutation');
  // Verify orientation in actual computed browser styles, including companion exception.
  const portraitOrientation=await page.evaluate(()=>{
   const arena=document.createElement('div');arena.className='arena';
