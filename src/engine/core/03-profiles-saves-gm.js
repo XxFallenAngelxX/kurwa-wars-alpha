@@ -35,6 +35,8 @@ const GM_TIME_KEYS=['travel','garage','hq','fleet','salvage','fusion','shift','a
 function gmTimeFactor(k){let g=gmState();if(!g?.enabled||!GM_TIME_KEYS.includes(k))return 1;let n=Number(g[k]??1);return Number.isFinite(n)?clamp(n,0,1):1}
 function gmTime(k,ms){return Math.round(ms*gmTimeFactor(k))}
 const KW_MERCHANT_INTERVAL=15*60*1000;
+// Shared currency quote for any remaining construction, travel or stock duration in milliseconds.
+function kwTimeSkipCost(remainingMs){if(!Number.isFinite(remainingMs))return Infinity;return remainingMs<=0?0:Math.ceil(3*Math.sqrt(remainingMs/KW_MERCHANT_INTERVAL))}
 function gmShopInterval(){return gmTimeFactor('shop')===0?Infinity:gmTime('shop',KW_MERCHANT_INTERVAL)}
 function gmBattleInterval(ms){return Math.max(1,gmTime('combat',ms))}
 function gmFactor(k){if(k==='travel')return gmTimeFactor(k);let g=gmState();if(!g?.enabled)return 1;let n=Number(g[k]);return Number.isFinite(n)?clamp(n,k==='travel'?.01:1,k==='travel'?1:100):1}
