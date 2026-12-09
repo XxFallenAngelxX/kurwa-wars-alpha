@@ -500,3 +500,71 @@ img[src*="#kw-foe-v"]:where(:not(.unknownImg):not(.codexEntry.unknown img)){filt
 #app .kwRepBadge{position:absolute;z-index:5;bottom:29px;right:4px;max-width:calc(100% - 8px);min-height:25px;padding:3px 6px;border:1px solid #bc965e;border-radius:6px;background:#1f1825ef;color:#f4d49b;font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app .kwRepBadge.isReady{border-color:#a1db83;color:#dcffb8;box-shadow:0 0 7px #85bc5970}
 @media(max-height:570px){#app .kwRepBadge{bottom:24px;min-height:20px;font-size:9px;padding:2px 4px}#app .kwTaskTabs button{min-height:26px}}
+/* Scoped presentation primitives; no new global navigation or inventory geometry. */
+#app #screen:has(>.kwTaskTabs)>h2,#app #screen:has(>.kwMarketSummary)>h2,#app #screen:has(>.kwCrystalBack)>h2{display:none!important}
+#app .kwTaskSummary,#app .kwMarketSummary,#app .kwRepHero,#app .kwCrystalBalance{background:radial-gradient(ellipse at 90% 0,#693c694f,transparent 65%),linear-gradient(115deg,#3b293e,#1b1723 80%);border:1px solid #aa7845;border-radius:8px;box-shadow:inset 0 1px #e0b36a33,0 2px 6px #0005}
+#app .kwTaskSummary{padding:9px 10px}
+#app .kwTaskSummary .bar,#app .kwRepHero .bar{height:8px}
+#app .kwTaskCard{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:stretch;gap:8px;padding:8px;background:radial-gradient(ellipse at 0 50%,#65406340,transparent 45%),linear-gradient(130deg,#342638,#211923);border-color:#966d49}
+#app .kwTaskIcon{display:grid;place-items:center;align-self:stretch;border-right:1px solid #b98f5566;color:#ffd47d;text-shadow:0 2px 3px #000,0 0 8px #f0ad4655;font-size:26px;padding-right:6px}
+#app .kwTaskBody{min-width:0;display:grid;gap:4px}
+#app .kwTaskBody>b{font-size:clamp(12px,3.8vw,15px);line-height:1.15;overflow-wrap:anywhere}
+#app .kwTaskCheck{color:#987b5c}
+#app .kwTaskProgress.isDone .kwTaskCheck{color:#a7e77d}
+#app .kwTaskProgress small{font-size:11px;line-height:1.2}
+#app .kwTaskReward{border-top:1px solid #a87c472c;padding-top:3px}
+#app .kwTaskReward small{min-width:0;overflow-wrap:anywhere}
+#app .kwPriceCash{color:#a5e77c;font-weight:700}
+#app .kwTaskReward .gold{color:#f9c86d;font-weight:700}
+#app .kwTaskCard.isClaimed{opacity:.64}
+#app .kwRCCoin{width:24px;height:24px;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 2px #000a)}
+#app .kwRepPanel{background:radial-gradient(ellipse at 50% 0,#70456645,transparent 65%),#251c2c;border-color:#a57946;padding:9px;overflow:auto;min-height:0}
+#app .kwRepHero{display:grid;grid-template-columns:clamp(48px,17vw,80px) minmax(0,1fr);align-items:center;gap:8px;padding:8px}
+#app .kwRepHero>.kwRCCoin{width:100%;height:auto}
+#app .kwRepHero>div{display:grid;gap:4px;min-width:0}
+#app .kwRepHero strong{font-size:23px}
+#app .kwRepDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#app .kwRepDays>div{display:grid;justify-items:center;gap:3px;min-width:0;padding:5px 1px;border:1px solid #77583e;border-radius:5px;background:#1a1520}
+#app .kwRepDays small{font-size:9px;white-space:nowrap}
+#app .kwRepDays>div.isDone{border-color:#94c96f;background:#30412c}
+#app .kwRepDays .kwRCCoin{width:min(100%,30px);height:auto}
+#app .kwRepBadge{left:4px;right:auto;display:flex;align-items:center;gap:3px;padding:2px 4px;min-height:24px;max-width:calc(100% - 8px);background:linear-gradient(135deg,#402c20f5,#201624f5);text-align:left}
+#app .kwRepBadge>.kwRCCoin{width:25px;height:25px}
+#app .kwRepBadge>span{display:grid;gap:1px;min-width:0}
+#app .kwRepBadge b,#app .kwRepBadge small{font-size:9px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
+#app .kwRepMiniBar{display:block;width:100%;height:2px;background:#120d16;border-radius:2px;overflow:hidden}
+#app .kwRepMiniBar i{display:block;height:100%;background:#dfad55}
+#app .kwNameplateClassic{background:linear-gradient(90deg,transparent,#342635 12%,#342635 88%,transparent);border-bottom:1px solid #c5985e99;color:#fff0d0;text-shadow:0 1px 3px #000}
+#app .kwMarketSummary{display:grid;gap:5px;padding:8px;flex:none}
+#app .kwMarketWallet{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px}
+#app .kwMarketWallet .kwRCCoin{width:17px;height:17px}
+#app .kwMarketTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;flex:none}
+#app .kwMarketTabs button{font-size:clamp(9px,2.7vw,12px);min-width:0;padding:4px 1px;white-space:normal;overflow-wrap:anywhere}
+#app .kwMarketList{min-height:0;gap:5px}
+#app .kwMarketOffer{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(50px,auto);align-items:center;gap:7px;flex:none;padding:6px;background:linear-gradient(115deg,#382a3b,#221922);border-color:#986d48}
+#app .kwMarketArt{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
+#app .kwMarketInfo{display:grid;gap:3px;min-width:0}
+#app .kwMarketInfo>b{overflow-wrap:anywhere;font-size:13px;line-height:1.15}
+#app .kwMarketInfo small{font-size:10px}
+#app .kwMarketPrice{display:flex;align-items:center;gap:3px;min-width:0;font-size:11px;overflow-wrap:anywhere}
+#app .kwMarketPrice img,#app .kwMarketPrice .kwRCCoin{width:19px;height:19px;object-fit:contain;flex:none}
+#app .kwMarketOffer button{font-size:11px;padding:5px;min-width:0}
+#app .kwCrystalBack{align-self:flex-start;min-height:30px}
+#app .kwCrystalStore{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;min-height:0;overflow:auto}
+#app .kwCrystalBalance{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,34%);gap:8px;padding:10px;align-items:center;flex:none}
+#app .kwCrystalBalance>div{display:grid;gap:4px;min-width:0}
+#app .kwCrystalBalance strong{font-size:clamp(24px,8vw,42px);line-height:1.1}
+#app .kwCrystalBalance>img{width:100%;height:clamp(58px,18vw,100px);object-fit:contain;filter:drop-shadow(0 0 14px #4ccaff65)}
+#app .kwCrystalPacks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:none}
+#app .kwCrystalPack{min-width:0;display:grid;grid-template-rows:auto minmax(48px,1fr) auto auto;gap:5px;text-align:center;padding:7px;border-color:#9b744c;background:radial-gradient(ellipse at 50% 38%,#407ab845,transparent 68%),#211923}
+#app .kwCrystalLabel{color:#e8c794;font-weight:700;font-size:11px;overflow-wrap:anywhere}
+#app .kwCrystalArt{display:grid;place-items:center;height:clamp(54px,16vw,92px);min-height:0;background:radial-gradient(ellipse,#395b8155,transparent 70%)}
+#app .kwCrystalArt>img{width:64%;height:85%;object-fit:contain;filter:drop-shadow(0 0 6px #2fbdff99)}
+#app .kwCrystalTier1 .kwCrystalArt>img{width:80%;height:95%}
+#app .kwCrystalTier2 .kwCrystalArt{background:radial-gradient(ellipse,#7853b273,transparent 70%);border:1px solid #8764a455;border-radius:5px}
+#app .kwCrystalTier2 .kwCrystalArt>img,#app .kwCrystalTier3 .kwCrystalArt>img{width:100%;height:100%}
+#app .kwCrystalTier3{border-color:#e3b56a;box-shadow:inset 0 0 12px #c88d3528}
+#app .kwCrystalTier3 .kwCrystalArt{background:radial-gradient(ellipse,#c98c4266,transparent 70%)}
+#app .kwCrystalPack>b{font-size:clamp(18px,5vw,25px)}
+#app .kwCrystalNotice{padding:5px;text-align:center}
+@media(max-height:570px){#app .kwRepBadge>.kwRCCoin{width:19px;height:19px}#app .kwRepBadge{bottom:24px;min-height:19px}#app .kwTaskCard{grid-template-columns:30px minmax(0,1fr);padding:5px}#app .kwTaskIcon{font-size:20px}#app .kwMarketOffer{grid-template-columns:38px minmax(0,1fr) auto}#app .kwMarketArt{width:38px;height:38px}}
