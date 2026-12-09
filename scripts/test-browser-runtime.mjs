@@ -299,12 +299,27 @@ try{
    const deposited=gemStashTransfer(k,'deposit',2)&&gemStashCount(k)===1216&&gemOutsideCount(k)===0;
    s.bag=Array.from({length:BAG_CAP},()=>({id:uid(),material:'scrap',qty:STACK_CAP}));
    const fullRejected=!gemStashTransfer(k,'withdraw',1)&&gemStashCount(k)===1216;
+   // The original inventory store action must route only the selected gem stack to the workbench, even when HQ is full.
+   s.bag=[{id:uid(),material:k,qty:4},{id:uid(),material:k,qty:6}];
+   hqState().warehouse=Array.from({length:warehouseCap()},()=>({id:uid(),material:'scrap',qty:STACK_CAP}));
+   const selected=s.bag[0],other=s.bag[1],warehouseBeforeMove=JSON.stringify(hqState().warehouse);
+   materialDetail(selected);
+   const itemButtons=[...$('modal').querySelectorAll('button')];
+   const singleMove=itemButtons.filter(e=>e.getAttribute('onclick')?.includes("'store'")).length===1&&!itemButtons.some(e=>e.getAttribute('onclick')?.includes('gemTransferDialog'));
+   const opened=inventoryQuantity(selected.id,'store')&&invQuantity.max===4&&$('modal').textContent.includes(hubLabel('Edelsteinlager','Gem stash','Хранилище самоцветов'));
+   const existingMove=opened&&inventorySetQuantity(2)&&inventoryConfirmQuantity()&&gemStashCount(k)===1218&&selected.qty===2&&other.qty===6&&JSON.stringify(hqState().warehouse)===warehouseBeforeMove;
+   const moveRest=inventoryTransfer(selected.id,2)&&inventoryTransfer(other.id,6)&&gemStashCount(k)===1226&&s.bag.length===0;
+   s.bag=[{id:uid(),material:'scrap',qty:1}];
+   const ordinaryFull=!inventoryTransfer(s.bag[0].id,1)&&s.bag[0].qty===1;
+   hqState().warehouse.pop();
+   const ordinaryMove=inventoryTransfer(s.bag[0].id,1)&&s.bag.length===0&&hqState().warehouse.at(-1).material==='scrap'&&gemStashCount(k)===1226;
+
    s.bag.push({id:uid(),material:k,qty:4,locked:true});
-   const lockedProtected=gemOutsideCount(k)===0&&!gemStashTransfer(k,'deposit',1)&&gemStashCount(k)===1216;
-   return {migrated,added,withdrawn,deposited,fullRejected,lockedProtected};
+   const lockedProtected=gemOutsideCount(k)===0&&!gemStashTransfer(k,'deposit',1)&&!inventoryTransfer(s.bag.at(-1).id,1)&&gemStashCount(k)===1226;
+   return {migrated,added,withdrawn,deposited,fullRejected,lockedProtected,singleMove,existingMove,moveRest,ordinaryFull,ordinaryMove};
   }finally{s=backup;render()}
  });
- assert.deepEqual(stashAudit,{migrated:true,added:true,withdrawn:true,deposited:true,fullRejected:true,lockedProtected:true});
+ assert.deepEqual(stashAudit,{migrated:true,added:true,withdrawn:true,deposited:true,fullRejected:true,lockedProtected:true,singleMove:true,existingMove:true,moveRest:true,ordinaryFull:true,ordinaryMove:true});
  assert.equal(await page.locator('[data-recipe="gem:sapphire:100"]').count(),1);
  console.log('OK gem stash: migration, one stack beyond 999, capacity-safe withdrawal, deposit and lock protection');
 
