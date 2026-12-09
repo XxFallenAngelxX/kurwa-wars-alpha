@@ -34,7 +34,8 @@ function gmState(){if(!gmAllowed())return null;return s.gm??={enabled:false,xp:1
 const GM_TIME_KEYS=['travel','garage','hq','fleet','salvage','fusion','shift','arena','vip','energy','shop','production','combat','memory'];
 function gmTimeFactor(k){let g=gmState();if(!g?.enabled||!GM_TIME_KEYS.includes(k))return 1;let n=Number(g[k]??1);return Number.isFinite(n)?clamp(n,0,1):1}
 function gmTime(k,ms){return Math.round(ms*gmTimeFactor(k))}
-function gmShopInterval(){return gmTimeFactor('shop')===0?Infinity:gmTime('shop',21600000)}
+const KW_MERCHANT_INTERVAL=15*60*1000;
+function gmShopInterval(){return gmTimeFactor('shop')===0?Infinity:gmTime('shop',KW_MERCHANT_INTERVAL)}
 function gmBattleInterval(ms){return Math.max(1,gmTime('combat',ms))}
 function gmFactor(k){if(k==='travel')return gmTimeFactor(k);let g=gmState();if(!g?.enabled)return 1;let n=Number(g[k]);return Number.isFinite(n)?clamp(n,k==='travel'?.01:1,k==='travel'?1:100):1}
 function gmRoll(p){return Math.random()<Math.min(1,Math.max(0,p*gmFactor('drop')))}
