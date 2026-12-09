@@ -568,3 +568,5 @@ img[src*="#kw-foe-v"]:where(:not(.unknownImg):not(.codexEntry.unknown img)){filt
 #app .kwCrystalPack>b{font-size:clamp(18px,5vw,25px)}
 #app .kwCrystalNotice{padding:5px;text-align:center}
 @media(max-height:570px){#app .kwRepBadge>.kwRCCoin{width:19px;height:19px}#app .kwRepBadge{bottom:24px;min-height:19px}#app .kwTaskCard{grid-template-columns:30px minmax(0,1fr);padding:5px}#app .kwTaskIcon{font-size:20px}#app .kwMarketOffer{grid-template-columns:38px minmax(0,1fr) auto}#app .kwMarketArt{width:38px;height:38px}}
+#app #screen>.kwRedundantHeading{display:none!important}
+#app .kwTaskIcon img{width:100%;height:auto;max-height:54px;object-fit:contain;filter:drop-shadow(0 2px 3px #0008)}
