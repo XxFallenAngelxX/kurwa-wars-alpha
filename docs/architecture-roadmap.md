@@ -43,3 +43,7 @@ Surgical Precision Integration: ein Fehler/ein klarer Vertrag, Aufrufer und Abh�
 | Release | Closed Alpha / Google Play | Scope-Freeze für erste Tester, keine offenen P0/P1-Blocker, Save-/Update-/Geräteprüfung; Android-Wrapper, reproduzierbarer signierter AAB, getrennte Test-/Produktionskanäle, Store- und Datenschutzanforderungen separat planen. Web-Pages-Erfolg ist kein nativer Store-Build. |
 
 Keine P2-Implementierung in diesem Paket. Reihenfolge nach konkreten Repros und QA-Abnahme, nicht nach Anzahl neuer Features.
+
+## Präzisierung der Scope-Grenzen
+
+Mine und Schrottplatz sind spätere **Gameplay-Reworks**, keine UI-Reworks. Orokai Complex: funktionaler Ausbau und Erreichbarkeit getrennt besprechen; Integration in die Hauptleiste ist eine offene Option, kein beschlossener Umbau. HQ-Raster, Bildausschnitt/Seitenverhältnis und Hauptnavigation bleiben bis zur gesonderten Freigabe unverändert. Aktuelle Arbeiten beschränken sich auf Lokalisierungsfehler, redundante Überschriften, inkonsistente Gegnerdarstellungen und reproduzierte Funktionsfehler. P1-Folge-QA zu Set-Vorschau, Expeditionsbutton und Encounter-Lokalisierung siehe project-audit.md. Keine Änderung der Balance oder Save-Architektur.
