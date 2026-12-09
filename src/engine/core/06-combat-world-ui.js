@@ -556,7 +556,7 @@ function materialShopPrice(k,state=s){return Math.max(1,Math.round(({scrap:45,bo
 function newShopOffer(){if(Math.random()<.24){let m=pick(materialPool(s.level));return {i:{id:uid(),material:m.id,qty:1},premium:false,cost:materialShopPrice(m.id),sold:false}}let i=make(regularBase(),Math.max(1,s.level+pick([-2,-1,0,1,2])),shopRarity());let premium=Math.random()<(i.r>=3?.45:.12);return {i,premium,cost:shopPrice(i,premium),sold:false}}
 // One quote function for display and debit; a degressive, bounded time price.
 function kwMerchantRemaining(now=Date.now()){const interval=gmShopInterval();return Number.isFinite(interval)?Math.max(0,Math.min(interval,s.shopAt+interval-now)):Infinity}
-function kwMerchantRefreshCost(now=Date.now()){if(gmTimeFactor('shop')===0)return 0;const left=kwMerchantRemaining(now);return left>0?Math.min(3,Math.max(1,Math.ceil(3*Math.sqrt(left/KW_MERCHANT_INTERVAL)))):0}
+function kwMerchantRefreshCost(now=Date.now()){if(gmTimeFactor('shop')===0)return 0;const left=kwMerchantRemaining(now);return kwTimeSkipCost(left)}
 function shopRoll(free=false,now=Date.now()){
  const cost=free?0:kwMerchantRefreshCost(now);if(s.premium<cost)return false;
  const old={shop:s.shop,shopAt:s.shopAt,premium:s.premium};
@@ -574,6 +574,17 @@ function shopRefresh(expectedAt,quotedCost){
 }
 function kwMerchantTimerLabel(){const L=hubLabel,sec=Math.ceil(kwMerchantRemaining()/1000);return L('Neue Ware in','New stock in','Новые товары через')+' '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function kwMerchantRefreshLabel(cost){const L=hubLabel;return gmTimeFactor('shop')===0?L('GM: kostenlos neu würfeln','GM: free refresh','GM: обновить бесплатно'):L('Alle 6 Angebote neu würfeln','Reroll all 6 offers','Обновить все 6 предложений')+' · '+(cost?cost+' ◆':L('Kostenlos','Free','Бесплатно'))}
+// Refresh the visible timer and quote without rebuilding the screen each second.
+function kwMerchantClock(){
+ if(page!=='Händler'||battle?.running||onboard52||kwGmShopActive()||gmTimeFactor('shop')===0||!$('modal').hidden)return;
+ const timer=$('screen').querySelector('.kwMerchantTimer'),button=$('screen').querySelector('.kwMerchantRefresh');if(!timer||!button)return;
+ if(kwMerchantRemaining()===0){render();return}
+ const cost=kwMerchantRefreshCost(),action='shopRefresh('+s.shopAt+','+cost+')';
+ timer.textContent=kwMerchantTimerLabel();
+ if(button.getAttribute('onclick')!==action){button.setAttribute('onclick',action);button.textContent=kwMerchantRefreshLabel(cost);if(typeof kwDecorateCrystals==='function')kwDecorateCrystals(button);}
+ button.disabled=s.premium<cost;
+}
+setInterval(kwMerchantClock,1000);
 function shopCanBuy(o){return !!o?.i&&!o.sold&&!battle?.running&&s[o.premium?'premium':'gold']>=o.cost&&(isMaterial(o.i)?canAddOneMaterial(o.i.material):inventoryCanReceiveGear(o.i))}
 function shopOfferName(o){return isMaterial(o.i)?materialName(o.i.material):name(o.i)}
 function shopOfferColor(o){return isMaterial(o.i)?'#b9a77e':qualityColor52(o.i)}
