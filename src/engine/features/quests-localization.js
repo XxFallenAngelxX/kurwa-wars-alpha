@@ -239,12 +239,6 @@ const SPECIAL_LORE={"0":["Aus dem heiligen Porzellan gezogen. Der Orden bestreit
   // Codex uses the same canonical display-name resolver as encounters, without
   // random adventure adjectives. Preserve stored German identity keys.
   const codexBaseGroup=kwCodexLocalGroup;
-  const codexLateZoneTranslations={
-   'Imperium der kaputten Kurbelwellen':['Empire of Broken Crankshafts','Империя сломанных коленвалов'],
-   'Discounter der finanziellen Endzeit':['Discount Store of Financial Doom','Дискаунтер финансового апокалипсиса'],
-   'Plattenbau der letzten Mahnung':['Tower Block of the Final Notice','Панельный дом последнего уведомления'],
-   'Kosmischer Hinterhof der Unvernunft':['Cosmic Backyard of Irrationality','Космический двор безрассудства']
-  };
   kwCodexLocalName=function(e,item=false){
    if(item)return name({a:e.type});
    if(e.key.startsWith('mob:')||e.name===foeTypes[e.type]?.[0])return foeBase(e.type,s.lang);
@@ -253,8 +247,7 @@ const SPECIAL_LORE={"0":["Aus dem heiligen Porzellan gezogen. Der Orden bestreit
   kwCodexLocalGroup=function(e,item=false){
    const group=codexBaseGroup(e,item);
    if(item||!e.key.startsWith('boss:')||s.lang==='de')return group;
-   const tr=codexLateZoneTranslations[group];
-   return tr?tr[s.lang==='ru'?1:0]:loc(group);
+   return loc(group);
   };
   const ruGender={2:1,7:1,8:0,9:1,12:1,18:1,19:0,23:1,25:2,32:1,33:1,34:0,36:1,38:1,39:0,40:1,41:1,45:1,52:1,53:1,56:1,57:0};
   function questEnemy(t,lang,ai){if(t>=KW47_FOE_START)return foeBase(t,lang);if(CROSS_FOES[t-CROSS_FOE_START])return foeBase(t,lang);if(MEME_FOES[t-MEME_START]||RETRO_MEMES[t-RETRO_FOE_START])return foeBase(t,lang);const a=KW_ADJ[lang]||KW_ADJ.de,g=lang==='ru'?(ruGender[t]??genders[t]??0):genders[t]??0;return a[ai%a.length][g]+' '+foeBase(t,lang);}
