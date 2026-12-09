@@ -18,7 +18,7 @@ runInNewContext([
  check((normal.match(/kwMerchantCard/g)||[]).length===6);check(normal.includes('shopDetail(2)'));check(normal.includes('102 ◆'));check(normal.includes('100 $'));check(normal.includes('kwOfferUnavailable'));check(JSON.stringify(s)===original);
  mode=true;const gm=kwMerchantView();check((gm.match(/kwMerchantCard/g)||[]).length===6);check(gm.includes('kwGmShopDetail(5)'));check(gm.includes('kwGmShopRefresh()'));check(!gm.includes('onclick="shopRefresh()"'));
  mode=false;free=true;check(!kwMerchantView().includes('Infinity'));check(kwMerchantView().includes('GM: kostenlos neu würfeln'));
- const p=premiumView();check((p.match(/class="premiumPack kwCrystalPack"/g)||[]).length===4);check((p.match(/<button disabled>/g)||[]).length===4);check(PREMIUM_PACKS.every(n=>p.includes('◆ '+n)));check(JSON.stringify(s)===original);
+ const p=premiumView();check((p.match(/class="premiumPack kwCrystalPack kwCrystalTier[0-3]"/g)||[]).length===4);check((p.match(/<button disabled>/g)||[]).length===4);check(PREMIUM_PACKS.every(n=>p.includes('<b>'+n+'</b>')));check(JSON.stringify(s)===original);
  if(count!==16)throw Error('merchant coverage');`
 ].join('\n'));
 console.log('PASS 16 merchant/crystal presentation checks; no changes to offer or wallet state');
