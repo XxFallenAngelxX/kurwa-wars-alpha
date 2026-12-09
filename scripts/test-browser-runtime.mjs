@@ -118,7 +118,9 @@ try{
   for(const k of KW_NAMEPLATE_STYLES){
    profileEdit52();const choices=$('modal').querySelectorAll('[data-nameplate]').length;
    kwChooseNameplate(k);const ok=submitEdit52();
-   results.push(ok&&choices===3&&$('screen').querySelector('.heroName .kwNameplate'+k)!==null&&JSON.parse(localStorage.getItem(PROFILE_STORE)).find(p=>p.id===activeProfile.id)?.nameplate===k);
+   const plate=$('screen').querySelector('.heroName .kwNameplate'+k),fx=plate&&getComputedStyle(plate,'::after');
+   const expected={Classic:'kwNameplateEmber',Royal:'kwNameplateGold',Neon:'kwNameplateArc'}[k];
+   results.push(ok&&choices===3&&!!plate&&fx.animationName===expected&&JSON.parse(localStorage.getItem(PROFILE_STORE)).find(p=>p.id===activeProfile.id)?.nameplate===k);
   }
   profileEdit52();kwChooseNameplate(original);submitEdit52();
   return results.every(Boolean)&&s.premium===before&&(activeProfile.renames52||0)===renames;
@@ -202,6 +204,9 @@ try{
    const badge=$('screen').querySelector('.kwRepBadge'),xp=$('screen').querySelector('.heroXp');
    const a=badge.getBoundingClientRect(),b=xp.getBoundingClientRect();
    const portrait=badge.closest('.heroart').getBoundingClientRect();const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2&&a.left>=portrait.left&&a.left-portrait.left<3&&Math.abs(a.right-portrait.right)<3&&!!badge.querySelector('.kwRCCoin');
+   const art=badge.closest('.heroart').querySelector('.portrait51'),rect=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+   const artBefore=rect(art),artBox=art.getBoundingClientRect(),overlay=getComputedStyle(badge).position==='absolute'&&a.top<artBox.bottom&&a.top>=artBox.top;
+   badge.style.display='none';const stablePortrait=JSON.stringify(artBefore)===JSON.stringify(rect(art));badge.style.display='';
    badge.click();
    const noAuto=s.reputation===undefined&&$('modal').querySelector('.kwRepPanel');
    $('modal').querySelector('button[onclick="kwReputationClaim()"]').click();
@@ -212,14 +217,14 @@ try{
    kwBoardSetTab('weekly');
    const weekly=$('screen').querySelectorAll('.kwTaskCard').length===kwObjectiveTasks('weekly').length&&[...$('screen').querySelectorAll('.kwTaskCard')].every(x=>x.querySelectorAll('.kwTaskProgress').length>=2);
    kwBoardSetTab('login');const login=$('screen').querySelector('button[onclick="kwReputationClaim()"]').disabled;
-   return {badgeVisible,noAuto:!!noAuto,claimed,persisted,daily,weekly,login};
+   return {badgeVisible,overlay,stablePortrait,noAuto:!!noAuto,claimed,persisted,daily,weekly,login};
   }finally{
    closeItem();if(backup.reputation===undefined)delete s.reputation;else s.reputation=backup.reputation;
    if(backup.activities===null)delete s.activities62;else s.activities62=backup.activities;
    kwBoardTab=backup.tab;go(backup.page);save();render();
   }
  });
- assert.deepEqual(objectivesQa,{badgeVisible:true,noAuto:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
+ assert.deepEqual(objectivesQa,{badgeVisible:true,overlay:true,stablePortrait:true,noAuto:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
  console.log('OK task tabs, portrait reputation, manual login and offline persistence');
 
 
@@ -392,10 +397,10 @@ try{
  // Ensure the rarity effect is separate from the item and the frame remains fixed.
  const rarityFX=await page.evaluate(async()=>{
   const slots=[...document.querySelectorAll('.slot.kw47-set,.slot.kw47-myth')];
-  const capture=()=>slots.map(e=>{const f=e.querySelector('.kw47Frame'),fx=e.querySelector('.kw47Energy'),r=f.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],source:f.getAttribute('src'),transform:getComputedStyle(f).transform,fx:!!fx&&getComputedStyle(fx).animationName==='kw47EnergyFlow',loaded:f.complete&&f.naturalWidth>0}});
-  const a=capture();await new Promise(r=>setTimeout(r,350));return {a,b:capture()};
+  const capture=()=>slots.map(e=>{const f=e.querySelector('.kw47Frame'),fx=e.querySelector('.kw47Energy'),r=f.getBoundingClientRect();return {rect:[r.x,r.y,r.width,r.height],source:f.getAttribute('src'),transform:getComputedStyle(f).transform,fx:!!fx&&getComputedStyle(fx).animationName==='kw47EnergyFlow'&&Number(getComputedStyle(fx).zIndex)>Number(getComputedStyle(f).zIndex)&&getComputedStyle(fx,'::before').animationName==='kw47EmberRise',loaded:f.complete&&f.naturalWidth>0}});
+  const phase=()=>slots.map(e=>getComputedStyle(e.querySelector('.kw47Energy')).backgroundPosition);const a=capture(),p=phase();await new Promise(r=>setTimeout(r,350));const q=phase();return {a,b:capture(),moving:p.every((x,i)=>x!==q[i])};
  });
- assert(rarityFX.a.length>=2);assert.deepEqual(rarityFX.a,rarityFX.b);assert(rarityFX.a.every(x=>x.fx&&x.loaded&&x.transform==='none'));assert(rarityFX.a.some(x=>x.source.includes('kw47_myth_stable.webp')));assert(rarityFX.a.some(x=>x.source.includes('kw47_set.webp')));
+ assert(rarityFX.a.length>=2);assert(rarityFX.moving,'Rarity energy actually changes over time');assert.deepEqual(rarityFX.a,rarityFX.b);assert(rarityFX.a.every(x=>x.fx&&x.loaded&&x.transform==='none'));assert(rarityFX.a.some(x=>x.source.includes('kw47_myth_stable.webp')));assert(rarityFX.a.some(x=>x.source.includes('kw47_set.webp')));
  console.log('OK stable rarity frame geometry and separate animated energy layers');
 
  assert.equal(await page.locator('#screen>.baggrid>.slot').count(),12);
