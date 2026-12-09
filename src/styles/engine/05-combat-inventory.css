@@ -469,18 +469,16 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 @media(max-height:650px){#app .kwFusionSlot{min-height:70px}}
 /* Deterministic portrait palettes: one base asset, distinct named identities.
  * Unknown codex silhouettes retain their existing concealment filter. */
-#app img[src$="#kw-foe-v1"]{--kw-foe-filter:sepia(.38) hue-rotate(95deg) saturate(1.45)}
-#app img[src$="#kw-foe-v2"]{--kw-foe-filter:sepia(.48) hue-rotate(205deg) saturate(1.65)}
-#app img[src$="#kw-foe-v3"]{--kw-foe-filter:sepia(.58) hue-rotate(330deg) saturate(1.65)}
-#app img[src$="#kw-foe-v4"]{--kw-foe-filter:sepia(.35) hue-rotate(150deg) saturate(1.65) brightness(.88)}
-#app img[src$="#kw-foe-v5"]{--kw-foe-filter:sepia(.58) hue-rotate(260deg) saturate(1.4)}
-#app img[src$="#kw-foe-v6"]{--kw-foe-filter:sepia(.72) hue-rotate(12deg) saturate(1.8) brightness(1.06)}
-#app img[src$="#kw-foe-v7"]{--kw-foe-filter:sepia(.5) hue-rotate(65deg) saturate(1.25) brightness(.78)}
-#app img[src$="#kw-foe-v8"]{--kw-foe-filter:sepia(.55) hue-rotate(178deg) saturate(1.5) brightness(1.13)}
-#app img[src$="#kw-foe-v9"]{--kw-foe-filter:sepia(.75) hue-rotate(295deg) saturate(1.5) brightness(.83)}
-#app img[src$="#kw-foe-v10"]{--kw-foe-filter:sepia(.35) hue-rotate(35deg) saturate(1.7) brightness(.92)}
-#app img[src$="#kw-foe-v11"]{--kw-foe-filter:sepia(.55) hue-rotate(120deg) saturate(1.1) brightness(1.14)}
-#app img[src$="#kw-foe-v12"]{--kw-foe-filter:sepia(.65) hue-rotate(235deg) saturate(1.6) brightness(.88)}
-#app img[src*="#kw-foe-v"]:not(.unknownImg):not(.codexEntry.unknown img){filter:var(--kw-foe-filter,none)}
-/* Keep the more specific marker effect composited with the identity palette. */
-#app .arena[data-kw-marker="2"] .fightart>img[src*="#kw-foe-v"],#app .arena[data-kw-marker="3"] .fightart>img[src*="#kw-foe-v"],#app .arena[data-kw-marker="4"] .fightart>img[src*="#kw-foe-v"]{filter:var(--kw-foe-filter,brightness(1)) drop-shadow(2px 0 #e9385590) drop-shadow(-2px 0 #37c6ea70)}
+img[src$="#kw-foe-v1"]{--kw-foe-filter:sepia(.38) hue-rotate(95deg) saturate(1.45)}
+img[src$="#kw-foe-v2"]{--kw-foe-filter:sepia(.48) hue-rotate(205deg) saturate(1.65)}
+img[src$="#kw-foe-v3"]{--kw-foe-filter:sepia(.58) hue-rotate(330deg) saturate(1.65)}
+img[src$="#kw-foe-v4"]{--kw-foe-filter:sepia(.35) hue-rotate(150deg) saturate(1.65) brightness(.88)}
+img[src$="#kw-foe-v5"]{--kw-foe-filter:sepia(.58) hue-rotate(260deg) saturate(1.4)}
+img[src$="#kw-foe-v6"]{--kw-foe-filter:sepia(.72) hue-rotate(12deg) saturate(1.8) brightness(1.06)}
+img[src$="#kw-foe-v7"]{--kw-foe-filter:sepia(.5) hue-rotate(65deg) saturate(1.25) brightness(.78)}
+img[src$="#kw-foe-v8"]{--kw-foe-filter:sepia(.55) hue-rotate(178deg) saturate(1.5) brightness(1.13)}
+img[src$="#kw-foe-v9"]{--kw-foe-filter:sepia(.75) hue-rotate(295deg) saturate(1.5) brightness(.83)}
+img[src$="#kw-foe-v10"]{--kw-foe-filter:sepia(.35) hue-rotate(35deg) saturate(1.7) brightness(.92)}
+img[src$="#kw-foe-v11"]{--kw-foe-filter:sepia(.55) hue-rotate(120deg) saturate(1.1) brightness(1.14)}
+img[src$="#kw-foe-v12"]{--kw-foe-filter:sepia(.65) hue-rotate(235deg) saturate(1.6) brightness(.88)}
+img[src*="#kw-foe-v"]:where(:not(.unknownImg):not(.codexEntry.unknown img)){filter:var(--kw-foe-filter,none)}
