@@ -482,3 +482,21 @@ img[src$="#kw-foe-v10"]{--kw-foe-filter:sepia(.35) hue-rotate(35deg) saturate(1.
 img[src$="#kw-foe-v11"]{--kw-foe-filter:sepia(.55) hue-rotate(120deg) saturate(1.1) brightness(1.14)}
 img[src$="#kw-foe-v12"]{--kw-foe-filter:sepia(.65) hue-rotate(235deg) saturate(1.6) brightness(.88)}
 img[src*="#kw-foe-v"]:where(:not(.unknownImg):not(.codexEntry.unknown img)){filter:var(--kw-foe-filter,none)}
+/* Task centre and reputation: isolated selectors, no changes to hero grid or navigation. */
+#app .kwTaskTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none}
+#app .kwTaskTabs button{min-width:0;min-height:32px;white-space:normal;overflow-wrap:anywhere;padding:4px}
+#app .kwTaskSummary{display:grid;gap:4px;flex:none}
+#app .kwTaskList{min-height:0;gap:5px}
+#app .kwTaskCard{padding:7px;gap:5px;border:1px solid #735a47;background:linear-gradient(145deg,#322832,#211923)}
+#app .kwTaskCard.isReady{border-color:#86bd79;box-shadow:inset 0 0 10px #6aa25129}
+#app .kwTaskCard.isClaimed{opacity:.66}
+#app .kwTaskProgress{display:grid;gap:2px;min-width:0}
+#app .kwTaskProgress .bar{height:5px}
+#app .kwTaskCard.isReady .bar i{background:#83bd72}
+#app .kwTaskReward{gap:4px}
+#app .kwTaskReward button{min-height:29px;min-width:76px;padding:3px 6px}
+#app .kwRepPanel{gap:8px;min-width:0}
+#app .kwRepPanel .bar{height:8px}
+#app .kwRepBadge{position:absolute;z-index:5;bottom:29px;right:4px;max-width:calc(100% - 8px);min-height:25px;padding:3px 6px;border:1px solid #bc965e;border-radius:6px;background:#1f1825ef;color:#f4d49b;font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .kwRepBadge.isReady{border-color:#a1db83;color:#dcffb8;box-shadow:0 0 7px #85bc5970}
+@media(max-height:570px){#app .kwRepBadge{bottom:24px;min-height:20px;font-size:9px;padding:2px 4px}#app .kwTaskTabs button{min-height:26px}}
