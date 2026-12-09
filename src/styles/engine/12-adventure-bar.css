@@ -386,3 +386,31 @@
 #app main:has(>.hero) .stat .statUpgrade{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"]{background:#28232a;border-color:#65515a;opacity:.75}
 #app main:has(>.hero) .stat .statUpgrade[aria-disabled="true"] small{color:#e5a19b}
+/* Profile cosmetics share one nameplate renderer. The portrait, RC and XP stay inside one frame. */
+#app .hero .heroart{grid-template-rows:var(--kw-hero-strip) minmax(0,1fr) clamp(27px,4.6vh,36px) var(--kw-hero-strip);border:1px solid #a4774d;border-radius:8px;--kw-hero-strip:20px}
+#app .hero .heroart>.heroName{background:#201923;padding:1px 3px;overflow:visible}
+#app .hero .heroart>.portrait51{grid-area:2/1/3/2;background:radial-gradient(ellipse,#4b2852,#17131c 80%)!important}
+#app .hero .heroart>.portrait51>img{object-fit:contain;object-position:center}
+#app .hero .heroart>.heroXp{grid-area:4/1/5/2}
+#app .hero .heroart>.kwRepBadge{grid-area:3/1/4/2;position:relative;inset:auto;z-index:2;display:grid;grid-template-columns:clamp(18px,5vw,25px) minmax(0,1fr) 12px;gap:4px;align-items:center;width:100%;height:100%;min-height:0;max-width:none;padding:2px 4px;margin:0;border:0;border-top:1px solid #b98c51;border-radius:0;background:linear-gradient(110deg,#3b2736,#211722 72%);box-shadow:none;overflow:hidden}
+#app .hero .heroart>.kwRepBadge.isReady{background:linear-gradient(110deg,#4b3930,#292120 72%);border-top-color:#e5b55e}
+#app .hero .heroart>.kwRepBadge>.kwRCCoin{width:100%;height:auto;max-height:100%}
+#app .hero .heroart>.kwRepBadge>.kwRepPortraitBody{display:grid;grid-template-rows:auto 3px auto;gap:1px;min-width:0}
+#app .kwRepPortraitLine{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
+#app .hero .kwRepPortraitLine>b,#app .hero .kwRepPortraitLine>small{font-size:clamp(8px,2.4vw,11px);white-space:nowrap;line-height:1.04}
+#app .hero .kwRepPortraitTotal{font-size:8px;text-align:center;line-height:1}
+#app .hero .kwRepMiniBar{height:3px;background:#120d16;border:0}
+#app .hero .kwRepMiniBar i{background:linear-gradient(90deg,#bd7833,#ffd87f)}
+#app .hero .kwRepLoginMark{display:block;color:#e4b66e;font-size:12px}
+#app .kwNameplate{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;padding:2px 4px;min-height:18px;border:1px solid #a87d4a;border-radius:5px;background:linear-gradient(#493640,#211a26);color:#fff2d6;line-height:1.05;font-weight:800;font-size:clamp(9px,2.7vw,12px);text-shadow:0 1px 3px #000;white-space:nowrap}
+#app .kwNameplateName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#app .kwNameplateRoyal{background:linear-gradient(100deg,#30202a,#3a2838 50%,#30202a);border-color:#e4b563;box-shadow:inset 0 0 4px #dca45355}
+#app .kwNameplateRoyal::before{content:"♛";color:#ffdc95;flex:none}
+#app .kwNameplateRoyal::after{content:"❧";color:#e4b563;flex:none}
+#app .kwNameplateNeon{border-color:#b77aff;background:linear-gradient(110deg,#352044,#211a30);color:#efd8ff;box-shadow:inset 0 0 5px #b77aff55,0 0 4px #b77aff44}
+#app .kwNameplateNeon::before{content:"✦";color:#c8a4ff;flex:none}
+#app .kwNameplatePicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#app .kwNameplatePicker>button{display:grid;justify-items:stretch;gap:4px;padding:4px;min-width:0}
+#app .kwNameplatePicker small{white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.15}
+#app .kwNameplatePicker .kwNameplate{font-size:9px}
+@media(max-height:570px){#app .hero .heroart{--kw-hero-strip:17px;grid-template-rows:var(--kw-hero-strip) minmax(0,1fr) 24px var(--kw-hero-strip)}#app .hero .heroart>.kwRepBadge{padding:1px 3px;gap:2px}#app .hero .kwRepPortraitTotal{font-size:7px}#app .hero .kwNameplate{min-height:15px;padding:1px 3px}}
