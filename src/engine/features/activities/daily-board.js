@@ -562,3 +562,81 @@ function kwBoardDisplayTasks(){
 }
 function kwBoardReward(b){return {gold:Math.round(40+12*b.level),xp:Math.round(15+4*b.level)}}
 function kwBoardClaim(id){if(!kwActivityAccess('SchwarzesBrett'))return false;kwActivityTick();let b=kwActivityState().board,t=kwBoardTasks().find(x=>x.id===id);if(!t||b.claimed[id]||kwBoardProgress(t)<t.target)return false;b.claimed[id]=true;let r=kwBoardReward(b);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true}
+
+/* Additional objectives reuse the existing counters, period snapshots and reward path. */
+const KW_DAILY_COMBOS=[
+ {id:'combat',min:5,name:['Straßenroutine','Street routine','Уличная рутина'],goals:{missions:2,arenaPlayed:2,energySpent:30}},
+ {id:'training',min:5,name:['Disziplin','Discipline','Дисциплина'],goals:{training:3,shifts:1}},
+ {id:'trade',min:5,name:['Geschäftiger Tag','Busy day','Деловой день'],goals:{purchases:2,memory:1}}
+];
+const KW_WEEKLY_COMBOS=[
+ {id:'combat',min:5,name:['Straßenlegende','Street legend','Легенда улиц'],goals:{wins:35,missions:15,energySpent:300}},
+ {id:'arena',min:5,name:['Arena-Marathon','Arena marathon','Марафон арены'],goals:{arenaPlayed:15,arena:5}},
+ {id:'training',min:5,name:['Trainingslager','Training camp','Тренировочный лагерь'],goals:{training:20,energySpent:200}},
+ {id:'shift',min:5,name:['Nachtschicht-Profi','Night shift veteran','Ветеран ночных смен'],goals:{shifts:5,wins:10}},
+ {id:'trade',min:5,name:['Geschäftswoche','Business week','Деловая неделя'],goals:{purchases:10,memory:3}},
+ {id:'memory',min:5,name:['Gedächtniskünstler','Memory master','Мастер памяти'],goals:{memory:5,arenaPlayed:5}},
+ {id:'mission',min:5,name:['Auftragsserie','Contract streak','Серия заданий'],goals:{missions:20,training:10}},
+ {id:'endurance',min:5,name:['Ausdauerprobe','Endurance trial','Испытание выносливости'],goals:{energySpent:500,wins:25}},
+ {id:'scrap',min:7,name:['Schrottsammler','Scrap collector','Сборщик лома'],goals:{searches:12,purchases:4}},
+ {id:'recycle',min:10,name:['Kreislaufwirtschaft','Recycling expert','Мастер переработки'],goals:{sacrifices:8,searches:8}},
+ {id:'expedition',min:15,name:['Fernreisender','Long-range traveller','Дальний путешественник'],goals:{expeditions:3,missions:10}},
+ {id:'tower',min:25,name:['Aufstieg','Ascension','Восхождение'],goals:{tower:10,wins:20}},
+ {id:'mine',min:30,name:['Tiefenforscher','Deep explorer','Исследователь глубин'],goals:{excavations:12,energySpent:300}}
+];
+const KW_OBJECTIVE_LABELS={
+ wins:['Kampfsiege','Fight wins','Победы в боях'],missions:['Abenteuer','Adventures','Приключения'],arena:['Arena-Siege','Arena wins','Победы на арене'],arenaPlayed:['Arenakämpfe','Arena fights','Бои на арене'],energySpent:['Ausdauer verbraucht','Energy spent','Потрачено энергии'],training:['Attributpunkte','Attribute points','Очки характеристик'],shifts:['Nachtdienste','Night shifts','Ночные смены'],purchases:['Händlerkäufe','Shop purchases','Покупки'],memory:['Pfandspiel-Siege','Memory wins','Победы в игре на память'],searches:['Schrottsuchen','Scrap searches','Поиски лома'],sacrifices:['Verwertungen','Sacrifices','Предметы на переработку'],expeditions:['Expeditionen','Expeditions','Экспедиции'],tower:['Turmetagen','Tower floors','Этажи башни'],excavations:['Abbauversuche','Mining attempts','Попытки добычи']
+};
+function kwObjectiveWeek(day=kwActivityDay()){return Math.floor((day+3)/7)}
+function kwObjectiveTick(a,day){
+ const week=kwObjectiveWeek(day);
+ if(!a.weekly||week>a.weekly.week)a.weekly={week,level:s.level,base:kwActivityCounters(),claimed:{}};
+ else {a.weekly.base??={};a.weekly.claimed??={};for(const [id,n] of Object.entries(kwActivityCounters()))if(a.weekly.base[id]===undefined)a.weekly.base[id]=n;}
+}
+function kwObjectivePeriod(mode){const a=kwActivityState();return mode==='weekly'?a.weekly:a.board}
+function kwObjectiveTasks(mode){const p=kwObjectivePeriod(mode);return p?(mode==='weekly'?KW_WEEKLY_COMBOS:KW_DAILY_COMBOS).filter(t=>t.min<=p.level):[]}
+function kwObjectiveRows(t,p){const counters=kwActivityCounters();return Object.entries(t.goals).map(([id,target])=>({id,target,n:Math.max(0,Math.min(target,(counters[id]||0)-(p.base[id]||0)))}))}
+function kwObjectiveReady(t,p){return kwObjectiveRows(t,p).every(x=>x.n>=x.target)}
+function kwObjectiveReward(p,mode){const r=kwBoardReward(p),m=mode==='weekly'?4:1;return {gold:r.gold*m,xp:r.xp*m}}
+function kwObjectiveClaim(mode,id){
+ if(!['daily','weekly'].includes(mode)||!kwActivityAccess('SchwarzesBrett'))return false;
+ kwActivityTick();const p=kwObjectivePeriod(mode),t=kwObjectiveTasks(mode).find(x=>x.id===id),key='combo:'+id;
+ if(!p||!t||p.claimed[key]||!kwObjectiveReady(t,p))return false;
+ p.claimed[key]=true;const r=kwObjectiveReward(p,mode);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true;
+}
+/* Reputation is profile-local, manually claimed, never converted into cash/XP/crystals. */
+const KW_REPUTATION_RANKS=[0,7,30,90,180,365];
+function kwReputationState(){return s.reputation||{coins:0,total:0,lastDay:null}}
+function kwReputationValid(r){return Number.isSafeInteger(r.coins)&&Number.isSafeInteger(r.total)&&r.coins>=0&&r.total>=r.coins&&(r.lastDay===null||Number.isSafeInteger(r.lastDay))}
+function kwReputationReady(day=kwActivityDay()){
+ const r=kwReputationState();return !onboard52&&!battle?.running&&kwReputationValid(r)&&r.total<Number.MAX_SAFE_INTEGER&&(r.lastDay===null||day>r.lastDay);
+}
+function kwReputationClaim(){
+ const day=kwActivityDay();if(!kwReputationReady(day))return false;
+ const old=s.reputation,r=kwReputationState();s.reputation={coins:r.coins+1,total:r.total+1,lastDay:day};
+ if(!save()){if(old===undefined)delete s.reputation;else s.reputation=old;return false;}
+ if(page==='SchwarzesBrett')render();else{render();kwReputationOpen()}return true;
+}
+function kwReputationRank(r=kwReputationState()){return KW_REPUTATION_RANKS.filter(n=>r.total>=n).length||1}
+function kwReputationMarkup(){
+ const L=hubLabel,r=kwReputationState(),rank=kwReputationRank(r),next=KW_REPUTATION_RANKS[rank],base=KW_REPUTATION_RANKS[rank-1],pct=next?Math.max(0,Math.min(100,100*(r.total-base)/(next-base))):100,ready=kwReputationReady();
+ return '<div class="panel stack kwRepPanel"><div class="row"><b>'+L('Reputation','Reputation','Репутация')+' · '+L('Rang','Rank','Ранг')+' '+rank+'</b><strong class="gold">⬡ '+fmt(r.coins)+' RC</strong></div><small>'+L('Gesamt gesammelt','Lifetime earned','Всего получено')+': '+fmt(r.total)+(next?' / '+next:'')+'</small><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+L('1 Reputation-Coin pro UTC-Tag. Keine Cash- oder XP-Belohnung.','1 Reputation Coin per UTC day. No cash or XP reward.','1 монета репутации в сутки UTC. Без денег и опыта.')+'</small><button class="primary" onclick="kwReputationClaim()" '+(ready?'':'disabled')+'>'+(ready?L('Login-Bonus abholen · +1 RC','Claim login bonus · +1 RC','Забрать бонус входа · +1 RC'):L('Heute abgeholt / nicht verfügbar','Claimed today / unavailable','Сегодня получено / недоступно'))+'</button><small>'+L('Coins für den späteren Shop · kein Rangverlust bei verpassten Tagen.','Coins for the future shop · missed days do not reduce rank.','Монеты для будущего магазина · пропуски не снижают ранг.')+'</small></div>';
+}
+function kwReputationOpen(){if(onboard52||battle?.running)return false;const L=hubLabel;$('modal').hidden=false;$('modal').innerHTML='<div class="sheet"><div class="row"><b>'+L('Täglicher Login','Daily login','Ежедневный вход')+'</b><button onclick="closeItem()">×</button></div>'+kwReputationMarkup()+'</div>';return true}
+function kwReputationBadge(){const r=kwReputationState();return '<button class="kwRepBadge'+(kwReputationReady()?' isReady':'')+'" onclick="kwReputationOpen()" aria-label="'+hubLabel('Reputation und Login-Bonus','Reputation and login bonus','Репутация и бонус входа')+'">⬡ '+fmt(r.coins)+' RC · R'+kwReputationRank(r)+'</button>'}
+let kwBoardTab='daily';
+function kwBoardSetTab(mode){if(!['daily','weekly','login'].includes(mode)||!kwActivityAccess('SchwarzesBrett'))return false;kwBoardTab=mode;render();return true}
+function kwBoardRow(t,p,mode,combo=false){
+ const L=hubLabel,key=combo?'combo:'+t.id:t.id,claimed=!!p.claimed[key],rows=combo?kwObjectiveRows(t,p):[{id:null,target:t.target,n:kwBoardProgress(t)}],ready=rows.every(x=>x.n>=x.target),r=combo?kwObjectiveReward(p,mode):kwBoardReward(p),action=combo?"kwObjectiveClaim('"+mode+"','"+t.id+"')":"kwBoardClaim('"+t.id+"')";
+ return '<div class="panel stack kwTaskCard '+(claimed?'isClaimed':ready?'isReady':'')+'" style="flex-shrink:0"><b>'+L(...t.name)+'</b>'+rows.map(x=>'<div class="kwTaskProgress"><small>'+(x.id?L(...KW_OBJECTIVE_LABELS[x.id])+' · ':'')+x.n+'/'+x.target+'</small><div class="bar"><i style="width:'+100*x.n/x.target+'%"></i></div></div>').join('')+'<div class="row kwTaskReward"><small>$'+fmt(r.gold)+' · '+fmt(r.xp)+' XP</small><button onclick="'+action+'" '+(claimed||!ready?'disabled':'')+'>'+(claimed?L('Abgeholt','Claimed','Получено'):L('Abholen','Claim','Забрать'))+'</button></div></div>';
+}
+function kwBoardView(){
+ const L=hubLabel,mode=kwBoardTab,tabs=[['daily',L('Täglich','Daily','Ежедневно')],['weekly',L('Wöchentlich','Weekly','Еженедельно')],['login',L('Login','Login','Вход')]];
+ let out='<div class="kwTaskTabs">'+tabs.map(([k,label])=>'<button class="'+(k===mode?'active':'')+'" onclick="kwBoardSetTab(\''+k+'\')">'+label+'</button>').join('')+'</div>';
+ if(mode==='login')return out+kwReputationMarkup();
+ const p=kwObjectivePeriod(mode),tasks=mode==='daily'?kwBoardDisplayTasks():[],combos=kwObjectiveTasks(mode),n=tasks.filter(t=>p.claimed[t.id]).length+combos.filter(t=>p.claimed['combo:'+t.id]).length,total=tasks.length+combos.length;
+ out+='<div class="panel kwTaskSummary"><div class="row"><b>'+L(mode==='daily'?'Tagesaufträge':'Wochenaufträge',mode==='daily'?'Daily tasks':'Weekly tasks',mode==='daily'?'Ежедневные задания':'Еженедельные задания')+'</b><b>'+n+'/'+total+'</b></div><div class="bar"><i style="width:'+(total?100*n/total:0)+'%"></i></div><small>'+ (mode==='daily'?L('Reset 00:00 UTC','Reset 00:00 UTC','Сброс 00:00 UTC'):L('Reset Montag 00:00 UTC','Reset Monday 00:00 UTC','Сброс в понедельник 00:00 UTC'))+'</small></div><div class="grow stack kwTaskList" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y">';
+ const entries=[...tasks.map(t=>({t,combo:false})),...combos.map(t=>({t,combo:true}))];
+ const order=x=>p.claimed[(x.combo?'combo:':'')+x.t.id]?2:(x.combo?kwObjectiveReady(x.t,p):kwBoardProgress(x.t)>=x.t.target)?0:1;
+ return out+entries.sort((a,b)=>order(a)-order(b)).map(x=>kwBoardRow(x.t,p,mode,x.combo)).join('')+'</div>';
+}
