@@ -153,14 +153,14 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('weekly reset takes current baseline and clears claims',()=>kwActivityState().weekly.week===kwObjectiveWeek(day)&&!kwActivityState().weekly.claimed['combo:combat']&&!kwObjectiveClaim('weekly','combat'));
   kwBoardTab='weekly';test('weekly tab uses existing board and per-goal bars',()=>{const html=kwActivityView('SchwarzesBrett');return html.includes('Wochenaufträge')&&html.includes('kwObjectiveClaim')&&(html.match(/kwTaskProgress/g)||[]).length>13});
   kwBoardTab='login';
-  test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+1 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
+  test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+5 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
   const gold=s.gold,xp=s.xp,premium=s.premium;
-  test('manual login grants exactly one coin only',()=>kwReputationClaim()&&s.reputation.coins===1&&s.reputation.total===1&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
-  s=JSON.parse(JSON.stringify(s));test('same-day reload cannot double claim',()=>!kwReputationClaim()&&s.reputation.coins===1);
+  test('manual login grants exactly five coins only',()=>kwReputationClaim()&&s.reputation.coins===5&&s.reputation.total===5&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
+  s=JSON.parse(JSON.stringify(s));test('same-day reload cannot double claim',()=>!kwReputationClaim()&&s.reputation.coins===5);
   day-=1;test('backdated clock does not allow claim',()=>!kwReputationClaim());day+=3;
-  test('missed days do not reset or grant catch-up coins',()=>kwReputationClaim()&&s.reputation.coins===2&&s.reputation.total===2);
+  test('missed days do not reset or grant catch-up coins',()=>kwReputationClaim()&&s.reputation.coins===10&&s.reputation.total===10);
   day++;saveOk=false;test('failed save rolls back coin and claimed day',()=>{const old=JSON.stringify(s.reputation);return !kwReputationClaim()&&JSON.stringify(s.reputation)===old});saveOk=true;
-  const p=s;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===1&&p.reputation.coins===2);s=p;
+  const p=s;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===10);s=p;
   test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===3);
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
 }
