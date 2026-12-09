@@ -69,3 +69,14 @@ Basis: 4472b65, erfolgreich ausgelieferter Build #368 (0.6.2 Alpha). Kein Versio
 - Spielerbefund Level 600: Mythic dominiert Legendary, Set und Unique. Noch keine bestätigte Ursachenverteilung oder Änderung von Seltenheitsstufen. Repräsentativen anonymisierten Gear-Snapshot und kontrollierte Vergleichsfixtures über Level, Slots, Affixe, Sockets, Enchants und Set-Breakpoints prüfen.
 - HQ-Raster und Hintergrund sind ausdrücklich beabsichtigt und bleiben unverändert. Bedienungsflow getrennt analysieren; kein Karten-Architekturwechsel.
 - Mine, Schrottplatz, Opferraum/Toilette, Sound-Zuordnung und HQ-Reworks nur als eigene Planungs-/Freigabepakete. Geschlossene Alpha vor Store-Veröffentlichung; keine Behauptung nativer Google-Play-Buildbereitschaft.
+
+## 2026-12-09 – P1 Folge-QA
+
+Build #369 (bf70a6c) ist laut GitHub erfolgreich gebaut und deployed. Unabhängige HTTP-/Geräteabnahme nicht durchgeführt.
+
+- Itemvergleich: Setanzeige zeigte 1/8 statt 2/8 beim geplanten Wechsel auf das zweite Setteil. Reproduziert an Originalfunktionen. Die vorhandene Setdarstellung akzeptiert nun die hypothetische Ausrüstung; alte Seite zeigt den Ist-Stand, neue Seite den Zustand nach Wechsel. Level-Malus schließt inaktive Teile wie im bisherigen Bonusvertrag aus. Keine Änderungen an Setwerten, CP-Formel, Itemgenerierung oder tatsächlicher Ausrüstung.
+- Expedition: Startbutton war bei vollem Rucksack aktiv, obwohl der gemeinsame Kampfstart blockiert. Bestehende Sperre und lokalisierte Beschriftung jetzt auch in der Vorschau. Kein neues Inventar-/Kampfverhalten.
+- Aktivitäten: Bereits gespeicherte Begegnungen verwendeten den beim Erzeugen hinterlegten deutschen Gegnernamen. Anzeige und Kampfstart verwenden denselben vorhandenen sprachabhängigen Basisnamen-Resolver wie der Kodex; gespeicherte Begegnung und Gegneridentität bleiben unverändert.
+- Validierung: 56 Aktivitäts-Regressionsfälle aus dem produktiven Quellcode mit vorhandenen Test-Fixtures ausgeführt, PASS. Sieben isolierte Setdarstellungs-Prüfungen (Ist-/Soll-Zähler, Bonusanzeige, Malus, Unveränderlichkeit und Setwechsel), PASS. Browser-Regression ergänzt; vollständige CI und Live-Abnahme des Folgepakets separat nachweisen.
+
+Weiterhin offen: vollständiger Sprach-/Content-Audit, CP/Sockel-Vertrag und weitere reproduzierte Fehler. Keine neuen UI-/Gameplay-Reworks in diesem Paket. Portraitpaletten aus #369 färben das Bild selbst, nicht nur den Rahmen; keine neu gezeichneten Portraits.
