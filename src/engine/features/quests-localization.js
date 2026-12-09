@@ -236,6 +236,26 @@ const SPECIAL_LORE={"0":["Aus dem heiligen Porzellan gezogen. Der Orden bestreit
     KW_QUESTS.push({id:'legacy_'+i,bg:LEGACY_BACKDROPS[i],type:j[2]??LEGACY_FOE_IDS[i],de:{name:j[0],desc:j[1]},en:{name:tx[0],desc:tx[1]},ru:{name:tx[2],desc:tx[3]}});
   });
   function foeBase(t,lang){let robot=kwSchrotFoe(t);if(robot)return robot[lang==='en'?1:lang==='ru'?2:0];let horror=kwHorrorFoe(t);if(horror)return horror[lang==='en'?1:lang==='ru'?2:0];let animal=KW_ANIMAL26_FOES[t-KW_ANIMAL26_START];if(animal)return animal[lang==='en'?1:lang==='ru'?2:0];let z=KW47_FOES[t-KW47_FOE_START];if(z)return z[lang==='en'?1:lang==='ru'?2:0];let cross=CROSS_FOES[t-CROSS_FOE_START];if(cross)return cross[0];const retro=RETRO_MEMES[t-RETRO_FOE_START];if(retro)return retro[0][lang==='en'?1:lang==='ru'?2:0];const fresh=NEW_FOE_NAMES[t-NEW_FOE_START];if(fresh)return fresh[lang==='en'?1:lang==='ru'?2:0];const m=MEME_FOES[t-MEME_START];return m?m[lang==='en'?1:lang==='ru'?2:0]:lang==='de'?foeTypes[t][0]:foeTranslations[t]?.[lang==='en'?0:1]||foeTypes[t][0];}
+  // Codex uses the same canonical display-name resolver as encounters, without
+  // random adventure adjectives. Preserve stored German identity keys.
+  const codexBaseGroup=kwCodexLocalGroup;
+  const codexLateZoneTranslations={
+   'Imperium der kaputten Kurbelwellen':['Empire of Broken Crankshafts','Империя сломанных коленвалов'],
+   'Discounter der finanziellen Endzeit':['Discount Store of Financial Doom','Дискаунтер финансового апокалипсиса'],
+   'Plattenbau der letzten Mahnung':['Tower Block of the Final Notice','Панельный дом последнего уведомления'],
+   'Kosmischer Hinterhof der Unvernunft':['Cosmic Backyard of Irrationality','Космический двор безрассудства']
+  };
+  kwCodexLocalName=function(e,item=false){
+   if(item)return name({a:e.type});
+   if(e.key.startsWith('mob:')||e.name===foeTypes[e.type]?.[0])return foeBase(e.type,s.lang);
+   return loc(e.name);
+  };
+  kwCodexLocalGroup=function(e,item=false){
+   const group=codexBaseGroup(e,item);
+   if(item||!e.key.startsWith('boss:')||s.lang==='de')return group;
+   const tr=codexLateZoneTranslations[group];
+   return tr?tr[s.lang==='ru'?1:0]:loc(group);
+  };
   const ruGender={2:1,7:1,8:0,9:1,12:1,18:1,19:0,23:1,25:2,32:1,33:1,34:0,36:1,38:1,39:0,40:1,41:1,45:1,52:1,53:1,56:1,57:0};
   function questEnemy(t,lang,ai){if(t>=KW47_FOE_START)return foeBase(t,lang);if(CROSS_FOES[t-CROSS_FOE_START])return foeBase(t,lang);if(MEME_FOES[t-MEME_START]||RETRO_MEMES[t-RETRO_FOE_START])return foeBase(t,lang);const a=KW_ADJ[lang]||KW_ADJ.de,g=lang==='ru'?(ruGender[t]??genders[t]??0):genders[t]??0;return a[ai%a.length][g]+' '+foeBase(t,lang);}
   // Any enemy without an authored quest gets a dedicated dispatch, not a random mismatch.
