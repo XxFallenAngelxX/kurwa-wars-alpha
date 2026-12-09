@@ -177,7 +177,7 @@ try{
    delete s.reputation;go('Held');render();
    const badge=$('screen').querySelector('.kwRepBadge'),xp=$('screen').querySelector('.heroXp');
    const a=badge.getBoundingClientRect(),b=xp.getBoundingClientRect();
-   const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2;
+   const portrait=badge.closest('.heroart').getBoundingClientRect();const badgeVisible=a.width>0&&a.height>0&&a.bottom<=b.top+2&&a.left>=portrait.left&&a.left-portrait.left<12&&!!badge.querySelector('.kwRCCoin');
    badge.click();
    const noAuto=s.reputation===undefined&&$('modal').querySelector('.kwRepPanel');
    $('modal').querySelector('button[onclick="kwReputationClaim()"]').click();
@@ -197,6 +197,26 @@ try{
  });
  assert.deepEqual(objectivesQa,{badgeVisible:true,noAuto:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
  console.log('OK task tabs, portrait reputation, manual login and offline persistence');
+
+
+ // Market presentation: stable stock and real filters on the production DOM.
+ const marketQa=await page.evaluate(()=>{
+  const backup=JSON.parse(JSON.stringify(s)),previous=page,filter=kwMarketFilter;
+  try{
+   s.level=Math.max(40,s.level);go('Schwarzmarkt');kwMarketSetFilter('all');
+   const screen=$('screen'),m=kwActivityState().market,offers=kwMarketOffers(m.day),count=screen.querySelectorAll('.kwMarketOffer').length;
+   const hidden=getComputedStyle(screen.querySelector('h2')).display==='none';
+   const before=JSON.stringify(s.reputation),gold=s.gold,premium=s.premium;
+   const filtered=['cash','material','rc','crystal'].every(method=>{kwMarketSetFilter(method);return screen.querySelectorAll('.kwMarketOffer').length===offers.filter(o=>o.method===method).length});
+   const stale=!kwMarketTrade(0,m.day-1);
+   go('SchwarzesBrett');kwBoardSetTab('daily');const boardHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&!!screen.querySelector('.kwTaskIcon');
+   kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===8;
+   go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every(x=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').disabled);
+   return {count:count===offers.length&&count>=20&&count<=30,hidden,filtered,stale,boardHidden,sprite,crystalHidden,unchanged:JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium};
+  }finally{s=backup;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}
+ });
+ assert.deepEqual(marketQa,{count:true,hidden:true,filtered:true,stale:true,boardHidden:true,sprite:true,crystalHidden:true,unchanged:true});
+ console.log('OK scoped market filters, hidden headings, RC sprite and crystal preview');
 
  // Run the real production markup and filters after the warm offline restart.
  const codexQa=await page.evaluate(async()=>{
