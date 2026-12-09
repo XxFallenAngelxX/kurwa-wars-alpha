@@ -7,11 +7,11 @@ console.log('PASS GM shop filters, slots, level scaling, stock, price, purchase 
  // Presentation must share the same six offers and never execute a purchase.
 const merchantSource=readFileSync(new URL('../src/engine/core/06-combat-world-ui.js',import.meta.url),'utf8');
 const inventorySource=readFileSync(new URL('../src/engine/core/08-inventory-loot.js',import.meta.url),'utf8');
-const merchantCode=merchantSource.slice(merchantSource.indexOf('function shopOfferColor('),merchantSource.indexOf('function buy(',merchantSource.indexOf('function shopOfferColor(')));
+const merchantCode=merchantSource.slice(merchantSource.indexOf('function kwMerchantRemaining('),merchantSource.indexOf('function buy(',merchantSource.indexOf('function kwMerchantRemaining(')));
 const line=(s,p)=>s.split('\n').find(x=>x.startsWith(p));
 runInNewContext([
  `let s={shopAt:Date.now(),gold:1234,premium:2,shop:Array.from({length:6},(_,k)=>({i:{id:'item'+k,r:k%5},cost:100+k,premium:k===2}))},mode=false,free=false;
- const npcArt=['','merchant.webp'],hubLabel=(...x)=>x[0],isMaterial=i=>!!i?.material,qualityColor52=i=>'#abcdef',qualityName52=i=>'Quality '+i.r,shopOfferName=o=>o.i.id,logEscape=String,slot=(i,action)=>'<button class="slot" onclick="'+action+'">'+i.id+'</button>',shopCanBuy=o=>o.premium?s.premium>=o.cost:s.gold>=o.cost,num=String,fmt=String,kwGmShopActive=()=>mode,gmTimeFactor=()=>free?0:1,gmShopInterval=()=>free?Infinity:21600000,ensureShop=()=>{},kwGmShopControls=()=>'',kwGmShopOffers=()=>s.shop;`,
+ const npcArt=['','merchant.webp'],hubLabel=(...x)=>x[0],isMaterial=i=>!!i?.material,qualityColor52=i=>'#abcdef',qualityName52=i=>'Quality '+i.r,shopOfferName=o=>o.i.id,logEscape=String,slot=(i,action)=>'<button class="slot" onclick="'+action+'">'+i.id+'</button>',shopCanBuy=o=>o.premium?s.premium>=o.cost:s.gold>=o.cost,num=String,fmt=String,kwGmShopActive=()=>mode,gmTimeFactor=()=>free?0:1,gmShopInterval=()=>free?Infinity:900000,kwGmShopControls=()=>'',kwGmShopOffers=()=>s.shop,setInterval=()=>{}; const KW_MERCHANT_INTERVAL=900000; function kwTimeSkipCost(ms){return ms<=0?0:Math.ceil(3*Math.sqrt(ms/KW_MERCHANT_INTERVAL))}`,
  merchantCode,source.slice(source.indexOf('function kwGmShopView(){')),line(inventorySource,'const PREMIUM_PACKS='),line(inventorySource,'function premiumView('),
  `let count=0;const check=c=>{if(!c)throw Error('merchant presentation '+count);count++};
  const original=JSON.stringify(s),normal=kwMerchantView();
