@@ -106,6 +106,47 @@ try{
  console.log('OK advanced mythic/set character offline reload');
  assert.equal(await page.locator('.hero .gearpair').count(),8);
 
+ // Run the real production markup and filters after the warm offline restart.
+ const codexQa=await page.evaluate(async()=>{
+  const backup={lang:s.lang,page,tab:codexTab,index:codexPage,filter:codexFilter,codex:JSON.parse(JSON.stringify(s.codex)),activities:JSON.parse(JSON.stringify(s.activities62||null))};
+  const e=foeCatalog.find(x=>x.key.startsWith('mob:')&&codexPortrait(x).includes('#kw-foe-v')),index=foeCatalog.indexOf(e);
+  const title={de:'Chronik der fragwürdigen Taten',en:'Chronicle of questionable deeds',ru:'Хроника сомнительных деяний'};
+  const discovered={de:'Entdeckt',en:'Discovered',ru:'Открыто'};
+  const results=[],names=[];
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  try{
+   for(const lang of ['de','en','ru']){
+    window.setLang(lang);s.codex.foes[e.key]=true;codexTab='foes';codexFilter=false;codexPage=Math.floor(index/12);go('Kodex');render();await frame();
+    const card=[...$('screen').querySelectorAll('.codexEntry')].find(x=>x.getAttribute('onclick')==="codexDetail('foes',"+index+")");
+    const art=card.querySelector('img');await art.decode();
+    const known=art.naturalWidth>0&&art.getAttribute('src')===codexPortrait(e)&&getComputedStyle(art).filter.includes('sepia');
+    const listTitle=$('screen').querySelector('.codexTop b').textContent===title[lang];
+    names.push(kwCodexLocalName(foeCatalog[0]));
+    card.click();await frame();
+    const detail=$('modal').querySelector('.codexBig');await detail.decode();
+    const consistent=detail.getAttribute('src')===art.getAttribute('src')&&$('modal').textContent.includes(discovered[lang])&&getComputedStyle(detail).filter.includes('sepia');
+    closeItem();delete s.codex.foes[e.key];render();await frame();
+    const hidden=[...$('screen').querySelectorAll('.codexEntry')].find(x=>x.getAttribute('onclick')==="codexDetail('foes',"+index+")").querySelector('img');
+    const concealed=getComputedStyle(hidden).filter.includes('grayscale')&&!getComputedStyle(hidden).filter.includes('sepia');
+    const activities=[];
+    for(const id of ['Schrottplatz','Kristallmine','SchwarzesBrett','Schwarzmarkt']){
+     go(id);await frame();const label=hubLabel(...KW_ACTIVITY_NAMES[id]),screen=$('screen');
+     activities.push(screen.querySelector('h2')?.textContent===label&&![...screen.querySelectorAll('h3')].some(h=>h.textContent===label));
+    }
+    results.push({lang,known,listTitle,consistent,concealed,activities});
+   }
+   const fixture={tower:0,codex:{foes:{'mob:0':true}}};kwSyncTowerCodex(fixture,1);kwSyncTowerCodex(fixture,2);
+   return {results,localized:new Set(names).size===3,milestones:fixture.codex.foes};
+  }finally{
+   closeItem();s.codex=backup.codex;if(backup.activities===null)delete s.activities62;else s.activities62=backup.activities;
+   if(s.lang!==backup.lang)window.setLang(backup.lang);codexTab=backup.tab;codexPage=backup.index;codexFilter=backup.filter;go(backup.page);render();
+  }
+ });
+ assert(codexQa.localized);assert.deepEqual(codexQa.milestones,{'mob:0':true,'tower:0':true,'tower:1':true});
+ for(const row of codexQa.results)assert(row.known&&row.listTitle&&row.consistent&&row.concealed&&row.activities.every(Boolean),JSON.stringify(row));
+ console.log('OK offline codex portrait variant, detail, concealment, DE/EN/RU and single activity headings');
+
+
  // Attribute swipe selects only; tap/hold uses the existing per-point escalating prices.
  const trainBefore=await page.evaluate(()=>{
   const backup={gold:s.gold,stats:s.stats.slice(),training:s.training?.slice(),trainingPurchases:s.trainingPurchases?.slice()};
