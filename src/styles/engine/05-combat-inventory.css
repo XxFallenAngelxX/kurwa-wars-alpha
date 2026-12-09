@@ -313,7 +313,7 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .arena[data-kw-marker="3"] .kwMarkerDistortion,#app .arena[data-kw-marker="4"] .kwMarkerDistortion{opacity:.43}
 #app .arena .kwMarkerDistortion>i{position:absolute;left:0;right:0;height:7%;top:25%;background:linear-gradient(90deg,#eb2b4d25,transparent 55%,#5ed8f640);transform:translateX(-1%);animation:kwMarkerScan 5s ease-in-out infinite alternate}
 #app .arena .kwMarkerDistortion>i+i{top:72%;animation-delay:-2.3s;transform:translateX(1%)}
-#app .arena[data-kw-marker="2"] .fightart>img,#app .arena[data-kw-marker="3"] .fightart>img,#app .arena[data-kw-marker="4"] .fightart>img{filter:drop-shadow(2px 0 #e9385590) drop-shadow(-2px 0 #37c6ea70)}
+#app .arena[data-kw-marker="2"] .fightart>img,#app .arena[data-kw-marker="3"] .fightart>img,#app .arena[data-kw-marker="4"] .fightart>img{filter:var(--kw-foe-filter,brightness(1)) drop-shadow(2px 0 #e9385590) drop-shadow(-2px 0 #37c6ea70)}
 #app .arena[data-kw-marker="1"] .foe .fightart,#app .arena[data-kw-marker="2"] .foe .fightart,#app .arena[data-kw-marker="3"] .foe .fightart,#app .arena[data-kw-marker="4"] .foe .fightart{border-color:var(--kw-marker-color);box-shadow:0 0 15px var(--kw-marker-color);animation:kwMarkerGlow 3s ease-in-out infinite alternate}
 #app .arena .fighter .kwMarkerMeter{position:absolute;z-index:3;top:calc(var(--speech-height) + var(--fighter-gap) + var(--portrait-edge) - 13px);width:calc(var(--portrait-edge) - 5px);height:18px;min-height:0;padding:2px 3px;display:flex;align-items:center;gap:3px;border:1px solid #884d50;background:#170c13ef;border-radius:3px;line-height:1;font-size:9px;color:#ffe4dd;white-space:nowrap;box-shadow:0 2px 5px #000b}
 #app .arena .kwMarkerMeterSegments{display:flex;flex:1;gap:2px;height:7px;min-width:0}
@@ -467,3 +467,20 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app .kwGemTransfer>button{min-width:0;min-height:29px;font-size:11px;padding:3px;white-space:normal;overflow-wrap:anywhere}
 #app .kwGemOutside{color:#e6cf9e}
 @media(max-height:650px){#app .kwFusionSlot{min-height:70px}}
+/* Deterministic portrait palettes: one base asset, distinct named identities.
+ * Unknown codex silhouettes retain their existing concealment filter. */
+#app img[src$="#kw-foe-v1"]{--kw-foe-filter:sepia(.38) hue-rotate(95deg) saturate(1.45)}
+#app img[src$="#kw-foe-v2"]{--kw-foe-filter:sepia(.48) hue-rotate(205deg) saturate(1.65)}
+#app img[src$="#kw-foe-v3"]{--kw-foe-filter:sepia(.58) hue-rotate(330deg) saturate(1.65)}
+#app img[src$="#kw-foe-v4"]{--kw-foe-filter:sepia(.35) hue-rotate(150deg) saturate(1.65) brightness(.88)}
+#app img[src$="#kw-foe-v5"]{--kw-foe-filter:sepia(.58) hue-rotate(260deg) saturate(1.4)}
+#app img[src$="#kw-foe-v6"]{--kw-foe-filter:sepia(.72) hue-rotate(12deg) saturate(1.8) brightness(1.06)}
+#app img[src$="#kw-foe-v7"]{--kw-foe-filter:sepia(.5) hue-rotate(65deg) saturate(1.25) brightness(.78)}
+#app img[src$="#kw-foe-v8"]{--kw-foe-filter:sepia(.55) hue-rotate(178deg) saturate(1.5) brightness(1.13)}
+#app img[src$="#kw-foe-v9"]{--kw-foe-filter:sepia(.75) hue-rotate(295deg) saturate(1.5) brightness(.83)}
+#app img[src$="#kw-foe-v10"]{--kw-foe-filter:sepia(.35) hue-rotate(35deg) saturate(1.7) brightness(.92)}
+#app img[src$="#kw-foe-v11"]{--kw-foe-filter:sepia(.55) hue-rotate(120deg) saturate(1.1) brightness(1.14)}
+#app img[src$="#kw-foe-v12"]{--kw-foe-filter:sepia(.65) hue-rotate(235deg) saturate(1.6) brightness(.88)}
+#app img[src*="#kw-foe-v"]:not(.unknownImg):not(.codexEntry.unknown img){filter:var(--kw-foe-filter,none)}
+/* Keep the more specific marker effect composited with the identity palette. */
+#app .arena[data-kw-marker="2"] .fightart>img[src*="#kw-foe-v"],#app .arena[data-kw-marker="3"] .fightart>img[src*="#kw-foe-v"],#app .arena[data-kw-marker="4"] .fightart>img[src*="#kw-foe-v"]{filter:var(--kw-foe-filter,brightness(1)) drop-shadow(2px 0 #e9385590) drop-shadow(-2px 0 #37c6ea70)}
