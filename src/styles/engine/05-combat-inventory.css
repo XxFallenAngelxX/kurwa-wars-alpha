@@ -460,3 +460,10 @@ html #app .arena:has(.kwVipEventLayer) .kwVipSceneBackdrop:not([data-kw-vip-scen
 #app #screen:has(>.fleetCard)>.fleetPicker{grid-row:2}
 #app #screen:has(>.fleetCard)>.fleetButtons{grid-row:3}
 #app #screen:has(>.fleetCard)>.fleetSelect{grid-row:4}
+/* Gem workbench: remove duplicate page title, keep compact inventory and transfer controls. */
+#app #screen:has(>.kwFusionHeader)>h2{display:none!important}
+#app .kwFusionSlot{min-height:84px}
+#app .kwGemTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#app .kwGemTransfer>button{min-width:0;min-height:29px;font-size:11px;padding:3px;white-space:normal;overflow-wrap:anywhere}
+#app .kwGemOutside{color:#e6cf9e}
+@media(max-height:650px){#app .kwFusionSlot{min-height:70px}}
