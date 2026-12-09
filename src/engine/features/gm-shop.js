@@ -87,6 +87,6 @@ function kwGmShopControls(){
 }
 function kwGmShopView(){
  const offers=kwGmShopOffers();
- const cells=offers.map((o,k)=>o?'<div class="shopcell">'+slot(o.i,'kwGmShopDetail('+k+')')+'<small style="color:'+qualityColor52(o.i)+'">'+logEscape(name(o.i))+'</small><button onclick="kwGmShopDetail('+k+')">'+num(o.cost)+' $</button></div>':'<div class="shopcell sold"><div class="slot empty">·</div><small>'+hubLabel('Nicht verfügbar','Unavailable','Недоступно')+'</small><button disabled>—</button></div>').join('');
+ const cells=offers.map((o,k)=>kwMerchantOfferCard(o,k,true)).join('');
  return '<div class="shopgrid grow">'+cells+'</div><button class="primary" onclick="kwGmShopRefresh()" '+(offers.some(Boolean)?'':'disabled')+'>'+hubLabel('Alle 6 GM-Angebote neu würfeln','Reroll all 6 GM offers','Обновить все 6 предложений GM')+'</button>';
 }
