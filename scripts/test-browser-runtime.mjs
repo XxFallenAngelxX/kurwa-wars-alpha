@@ -171,6 +171,16 @@ try{
    const stock=JSON.stringify(s.shop),gold=s.gold,premium=s.premium,screen=$('screen'),cards=[...screen.querySelectorAll('.kwMerchantCard')];
    const six=cards.length===6&&screen.querySelectorAll('.shopgrid').length===1&&cards.every(x=>x.querySelector('.kwOfferQuality')&&x.querySelector('.kwOfferName'));
    const route=cards.every((x,k)=>x.querySelector('.kwOfferPrice').getAttribute('onclick')==='shopDetail('+k+')');
+   const header=screen.querySelector('.kwMerchantHeader'),portrait=header.querySelector('.kwMerchantPortrait'),identity=header.querySelector('.kwMerchantIdentity');
+   const sub=$('npcSubtitle'),oldText=sub.textContent,oldHidden=sub.hidden;
+   let merchantPortrait=false,merchantSpeech=false;
+   try{
+    sub.hidden=false;sub.textContent='KURWA SUPPLIES · Test dialogue with enough words to exercise wrapping.';
+    header.querySelectorAll('.npcSpeech').forEach(x=>x.remove());world45Dialogues($('app'));
+    const bubble=header.querySelector('.npcSpeech'),p=portrait.getBoundingClientRect(),h=header.getBoundingClientRect(),i=identity.getBoundingClientRect(),b=bubble?.getBoundingClientRect();
+    merchantPortrait=getComputedStyle(portrait).objectFit==='contain'&&p.width>0&&p.height>0&&Math.abs(p.width-p.height)<2;
+    merchantSpeech=!!b&&b.width>0&&b.height>0&&b.left>=p.right-1&&b.right<=h.right+1&&b.bottom<=h.bottom+1&&(b.top>=i.bottom-1||b.left>=i.right-1);
+   }finally{sub.textContent=oldText;sub.hidden=oldHidden;header.querySelectorAll('.npcSpeech').forEach(x=>x.remove());header.classList.remove('dialogueAnchor')}
    const box=screen.querySelector('.shopgrid').getBoundingClientRect(),layout=cards.every(x=>{const r=x.getBoundingClientRect(),art=x.querySelector('.slot').getBoundingClientRect();return r.width>0&&r.height>0&&art.height>0&&r.bottom<=box.bottom+2});
    cards[0].querySelector('.kwOfferPrice').click();
    const detail=!$('modal').hidden&&JSON.stringify(s.shop)===stock&&s.gold===gold&&s.premium===premium;
@@ -178,10 +188,10 @@ try{
    const grid=screen.querySelector('.kwCrystalPacks'),columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
    const boxGrid=grid.getBoundingClientRect(),cardsFit=packs.every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.left>=boxGrid.left-1&&r.right<=boxGrid.right+1&&x.scrollWidth<=x.clientWidth+2});
    const preview=columns===3&&cardsFit&&packs.length===6&&packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&x.querySelector('button').disabled&&x.querySelector('.kwCrystalTile'+k+' img'))&&!!screen.querySelector('.kwCrystalHeroArt img')&&screen.querySelectorAll('.kwCrystalBenefits>div').length===3&&screen.querySelectorAll('.kwCrystalSticker').length===3;
-   return {six,route,layout,detail,preview,unchanged:s.gold===gold&&s.premium===premium};
+   return {six,route,layout,detail,preview,merchantPortrait,merchantSpeech,unchanged:s.gold===gold&&s.premium===premium};
   }finally{closeItem();s=backup;go(previous);save();render()}
  });
- assert.deepEqual(shopQa,{six:true,route:true,layout:true,detail:true,preview:true,unchanged:true});
+ assert.deepEqual(shopQa,{six:true,route:true,layout:true,detail:true,preview:true,merchantPortrait:true,merchantSpeech:true,unchanged:true});
  console.log('OK merchant six slots, details, unchanged stock and non-purchasable crystal preview');
 
  // Exercise the new task tabs and manual login on the real offline runtime.
