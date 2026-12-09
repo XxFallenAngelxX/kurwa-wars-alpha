@@ -163,7 +163,9 @@ try{
    cards[0].querySelector('.kwOfferPrice').click();
    const detail=!$('modal').hidden&&JSON.stringify(s.shop)===stock&&s.gold===gold&&s.premium===premium;
    closeItem();go('Kristallshop');const packs=[...screen.querySelectorAll('.kwCrystalPack')];
-   const preview=packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&x.querySelector('button').disabled);
+   const grid=screen.querySelector('.kwCrystalPacks'),columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+   const boxGrid=grid.getBoundingClientRect(),cardsFit=packs.every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.left>=boxGrid.left-1&&r.right<=boxGrid.right+1&&x.scrollWidth<=x.clientWidth+2});
+   const preview=columns===3&&cardsFit&&packs.length===6&&packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&x.querySelector('button').disabled&&x.querySelector('.kwCrystalTile'+k+' img'))&&!!screen.querySelector('.kwCrystalHeroArt img')&&screen.querySelectorAll('.kwCrystalBenefits>div').length===3&&screen.querySelectorAll('.kwCrystalSticker').length===3;
    return {six,route,layout,detail,preview,unchanged:s.gold===gold&&s.premium===premium};
   }finally{closeItem();s=backup;go(previous);save();render()}
  });
