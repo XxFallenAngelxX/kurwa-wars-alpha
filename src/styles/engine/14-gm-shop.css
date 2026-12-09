@@ -31,3 +31,13 @@
 #app .kwCrystalArt{display:flex;align-items:center;justify-content:center;min-height:34px;color:#8ce4f2;font-size:24px;letter-spacing:-.25em;padding-right:.25em;text-shadow:0 0 8px #58cde5aa}
 #app .kwCrystalPack button{width:100%;min-width:0;white-space:normal;font-size:11px;padding:4px}
 @media(max-height:600px){#app .kwMerchantHeader{padding:4px;gap:5px}#app .kwMerchantHeader>img{width:42px;height:42px}#app .kwMerchantHeader>div{gap:1px}#app .kwMerchantCard{grid-template-rows:minmax(0,1fr) minmax(23px,auto) 24px;padding:2px;gap:2px}#app .kwOfferIdentity small{font-size:9px;line-height:10px}#app .kwCrystalStore{gap:5px;padding:5px}#app .kwCrystalPack{padding:4px;gap:2px}#app .kwCrystalArt{min-height:22px;font-size:18px}}
+/* Merchant-specific layout. The dialogue tail points to the portrait, not the header. */
+#app .kwMerchantHeader,#app .kwMerchantHeader.dialogueAnchor{display:grid;grid-template-columns:clamp(48px,16vw,76px) minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:4px 8px;min-width:0;overflow:visible}
+#app .kwMerchantHeader.dialogueAnchor:has(>.npcSpeech){grid-template-rows:auto auto}
+#app .kwMerchantHeader>.kwMerchantPortrait{grid-column:1;grid-row:1/-1;width:100%;height:auto;aspect-ratio:1;object-fit:contain;object-position:center;background:#201723;border:1px solid #b08343;border-radius:6px;align-self:center}
+#app .kwMerchantHeader>.kwMerchantIdentity{grid-column:2;grid-row:1;min-width:0;display:grid;gap:2px}
+#app .kwMerchantHeader>.kwMerchantIdentity h3{line-height:1.05;overflow-wrap:anywhere}
+#app .kwMerchantHeader>.npcSpeech{grid-column:2;grid-row:2;position:relative;min-width:0;max-width:100%;width:100%;margin:0 0 1px;padding:5px 7px;font-size:clamp(10px,2.9vw,13px);line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:left;justify-self:stretch}
+#app .kwMerchantHeader>.npcSpeech::after{top:50%;bottom:auto;left:-5px;right:auto;transform:translateY(-50%) rotate(45deg);width:8px;height:8px}
+@media(min-width:440px){#app .kwMerchantHeader.dialogueAnchor:has(>.npcSpeech){grid-template-columns:clamp(48px,16vw,76px) minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto}#app .kwMerchantHeader>.npcSpeech{grid-column:3;grid-row:1}}
+@media(max-height:570px){#app .kwMerchantHeader,#app .kwMerchantHeader.dialogueAnchor{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;gap:3px 5px}#app .kwMerchantHeader.dialogueAnchor:has(>.npcSpeech){grid-template-rows:auto}#app .kwMerchantHeader>.npcSpeech{grid-column:3;grid-row:1;font-size:10px;padding:3px 5px}}
