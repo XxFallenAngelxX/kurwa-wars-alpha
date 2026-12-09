@@ -17,7 +17,7 @@ function rememberFoe(o){
  const entry=foeCatalog.find(x=>x.key===key);
  if(!entry)return;
  const count=codexCount();
- window.__events.push(['codexDiscovery',{name:entry.name,foes:count.foes,total:foeCatalog.length,percent:Math.floor(count.ratio*1000)/10,portrait:battlePortrait(o),mode:kwBattleCelebrationMode()}]);
+ window.__events.push(['codexDiscovery',{name:kwCodexLocalName(entry),foes:count.foes,total:foeCatalog.length,percent:Math.floor(count.ratio*1000)/10,portrait:codexPortrait(entry),mode:kwBattleCelebrationMode()}]);
 }
 function foeKey(o){if(o.d!==undefined)return kwBossKey(zones,o.d,kwBossIndex(o));if(o.tower&&!o.event&&!o.fairy&&!o.vip&&!o.randomFoe){const k=((o.floor||o.l)-1)%towerNames.length;return towerNames[k]!==undefined?'tower:'+k:null}return Number.isInteger(o.type)&&foeTypes[o.type]?'mob:'+o.type:null}
 function codexCount(state=s){let items=catalog.filter((c,i)=>state.codex?.items?.['item:'+i]===true).length,foes=foeCatalog.filter(c=>state.codex?.foes?.[c.key]===true).length,total=catalog.length+foeCatalog.length;return {items,foes,total,found:items+foes,ratio:(items+foes)/total}}
