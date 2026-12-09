@@ -16,7 +16,7 @@ function kwCanSpendEnergy(n){return s.energy>=n}
 function spendEnergy(n){if(s.energy<n)return false;s.energy-=n;return true}
 const MATERIAL_GATES={scrap:1,bolts:1,rubber:1,tape:1,oil:8,wire:8,electronics:8,precision:25};
 function materialPool(level){return Object.keys(MATERIAL_GATES).filter(k=>MATERIAL_GATES[k]<=level).map(id=>({id}))}
-function materialName(k){return k} function pick(a){return a[0]}
+function materialName(k){return k} function materialArt(k){return 'assets/'+k+'.webp'} function pick(a){return a[0]}
 function addMaterial(k,n){if(!capacity)return 0;inventory[k]=(inventory[k]||0)+n;return n}
 function materialCount(k){return inventory[k]||0}
 function canAddOneMaterial(){return capacity}
