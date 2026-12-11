@@ -71,6 +71,22 @@ const brokenInspection={battle:{running:true},page:'Kampf',skippingBattle:false,
 runInNewContext(core.slice(core.indexOf('function kwBattleInspectOpen('),core.indexOf('function kwBattleInspectSync(')),brokenInspection);
 assert.throws(()=>brokenInspection.kwBattleInspectOpen(false),/inspection failed/);
 assert.equal(modal.hidden,true,'A failed inspection must leave input available');
+
+ // Effect details use the same inspection timer and close/sync lifecycle as portraits.
+ const effectModal={hidden:true,innerHTML:''},effectLive={innerHTML:''},intervals=[],clears=[];
+ const effectCtx={battle:{running:true,o:{},turn:1,weaponFx:[{},{}]},page:'Kampf',fast:false,timer:1,skippingBattle:false,gmBattleInterval:n=>n,tick(){},setInterval:(fn,n)=>{intervals.push(n);return intervals.length+1},clearInterval:id=>clears.push(id),render(){},hubLabel:(...a)=>a[0],fmt:String,logEscape:String,kwEffectIcon:()=>'<span>icon</span>',kwBattleEffects:()=>[{id:'poison',turns:3}],kwBattleWeaponStatus:()=>({poison:{power:42}}),KW_BATTLE_EFFECTS:{poison:{n:['Gift'],d:['Giftschaden.']}},KW_VIP_SIGNATURES:{},$:id=>id==='modal'?effectModal:id==='kwBattleEffectLive'&&effectModal.innerHTML.includes('kwBattleEffectLive')?effectLive:null};
+ effectCtx.closeItem=()=>{effectModal.hidden=true;effectModal.innerHTML='';effectCtx.kwBattleInspectClose()};
+ runInNewContext(core.slice(core.indexOf('var kwBattleInspection='),core.indexOf('function kwBattleInspectLive('))+core.slice(core.indexOf('function kwBattleInspectShow('),core.indexOf('function kwBattleWeaponFx('))+core.slice(core.indexOf('function kwBattleEffectLive('),core.indexOf('const enemyWeaponArtIds=')),effectCtx);
+ assert.equal(effectCtx.kwBattleEffectDetail('poison',true),true);
+ assert.equal(intervals.at(-1),3375);assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.match(effectModal.innerHTML,/Zeitlupe/);assert.match(effectModal.innerHTML,/Verbleibende Aktionen: 3/);
+ effectCtx.kwBattleInspectSync();assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.match(effectLive.innerHTML,/Schaden pro Aktion: 42/);
+ effectCtx.kwBattleEffects=()=>[];effectCtx.kwBattleInspectSync();assert.match(effectLive.innerHTML,/Effekt nicht mehr aktiv/);assert.equal(effectCtx.kwBattleInspectSlow(),true);
+ effectCtx.closeItem();assert.equal(effectCtx.kwBattleInspectSlow(),false);assert.equal(intervals.at(-1),675);
+ effectCtx.fast=true;effectCtx.kwBattleEffectDetail('poison',false);assert.equal(intervals.at(-1),3375);effectCtx.closeItem();assert.equal(intervals.at(-1),225);
+ effectCtx.kwBattleEffectDetail('poison',true);effectCtx.battle.running=false;effectCtx.kwBattleInspectSync();assert.match(effectLive.innerHTML,/Kampf beendet/);const countBefore=intervals.length;effectCtx.closeItem();assert.equal(intervals.length,countBefore);
+ assert.equal(effectCtx.kwBattleEffectDetail('missing',true),false);
+ console.log('OK: status inspector shares portrait slow motion, live state, normal/fast restoration and finished-combat cleanup');
+
 for(const kind of ['double','flush','revive','ward'])assert(core.includes("kwBattleCue(b,'"+kind+"'"));
 assert(read('src/host/browser-ui.js').includes('window.kwCombatFX?.attack(hit)'));
 for(const p of ['index.html','gm.html'])assert(read(p).indexOf('src/host/combat-fx.js')<read(p).indexOf('src/host/browser-ui.js'));

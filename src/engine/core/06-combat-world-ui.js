@@ -1312,16 +1312,24 @@ function kwBattleInspectMarkup(b,player){
  const traits=!player?kwEnemyProfileLabels(p):[];if(!player&&p.vipMechanic!==undefined&&KW_VIP_MECHANICS[p.vipMechanic])traits.push(L(...KW_VIP_MECHANICS[p.vipMechanic].slice(3,6)));if(!player&&p.redGuard&&!b.o.vip)traits.push(L('Unter 60 % LP: Demba schützt drei Treffer (−40 %) und kontert mit 50 % Angriff. Einmal pro Kampf.','At 60% HP: Demba shields three hits (−40%) and counters for 50% attack. Once per fight.','При 60% ОЗ: Дэмбе защищает от трёх попаданий (−40%) и контратакует на 50% атаки. Раз за бой.'));
  return '<div class="sheet kwInspectSheet kwCombatInspectSheet" role="dialog" aria-modal="true"><div class="row"><b>'+L('Kampfinspektion','Combat inspection','Осмотр бойца')+'</b><button class="close" onclick="closeItem()">×</button></div><div class="kwInspectHead"><img src="'+art+'" alt=""><div><h3>'+logEscape(label)+'</h3><b class="gold">Lv '+fmt(level)+'</b></div></div><div id="kwCombatInspectLive">'+kwBattleInspectLive(b,player)+'</div><div class="kwInspectMetrics">'+metrics.map(([k,v])=>'<div><small>'+logEscape(k)+'</small><b>'+logEscape(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>'+(Array.isArray(p.a)?'<div class="kwInspectStats">'+attrs.map((n,i)=>'<div class="row"><small>'+logEscape(n)+'</small><b>'+fmt(p.a[i]||0)+'</b></div>').join('')+'</div>':'')+'<h3>'+L('Passive Boni','Passive bonuses','Пассивные бонусы')+'</h3>'+(traits.length?'<small>'+logEscape(traits.join(' · '))+'</small>':'')+(passives||'<small>—</small>')+'<h3>'+L('Ausrüstung','Equipment','Экипировка')+'</h3>'+kwBattleInspectGear(b,player)+'<button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div>';
 }
-function kwBattleInspectOpen(player){
- if(!battle||page!=='Kampf'||skippingBattle)return false;
- const b=battle,already=kwBattleInspectSlow(b),markup=kwBattleInspectMarkup(b,!!player),modal=$('modal');
- kwBattleInspection={battle:b,opponent:b.o,player:!!player};
+function kwBattleInspectShow(b,player,markup,kind='profile',id=null){
+ const already=kwBattleInspectSlow(b),modal=$('modal');
+ kwBattleInspection={battle:b,opponent:b.o,player:!!player,kind,id};
  modal.innerHTML=markup;modal.hidden=false;
  if(b.running&&!already)kwBattleInspectTimer();render();return true;
+}
+function kwBattleInspectOpen(player){
+ if(!battle||page!=='Kampf'||skippingBattle)return false;
+ return kwBattleInspectShow(battle,player,kwBattleInspectMarkup(battle,!!player));
 }
 function kwBattleInspectSync(){
  const q=kwBattleInspection;if(!q)return;
  if(q.battle!==battle||page!=='Kampf'||$('modal').hidden){kwBattleInspectClose();return}
+ if(q.kind==='effect'){
+  const live=$('kwBattleEffectLive');if(!live){kwBattleInspectClose();return}
+  if(q.opponent!==battle.o){closeItem();return}
+  live.innerHTML=kwBattleEffectLive(battle,q.id,q.player);return;
+ }
  const live=$('kwCombatInspectLive');if(!live){kwBattleInspectClose();return}
  if(q.opponent!==battle.o){q.opponent=battle.o;$('modal').innerHTML=kwBattleInspectMarkup(battle,q.player);return}
  live.innerHTML=kwBattleInspectLive(battle,q.player);
@@ -1483,21 +1491,27 @@ function effectMarkup(b,player){
   return `<button type="button" class="effectTag kwEffect-${id} ${(['arcane','fury','armor','rage','continental','wickRageCard','wickOverdrive','vipGuest','revive','reviveRecovery','reviveArmor'].includes(id)||KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id]?.group&&!KW_BATTLE_EFFECTS[id]?.debuff)?'buff':'debuff'}" onclick="kwBattleEffectDetail('${id}',${side})" aria-label="${logEscape(name+remaining+(display!=null?' · '+display:''))}" title="${logEscape(name+remaining+(display!=null?' · '+display:''))}">${kwEffectIcon(id)}<span class="kwEffectCount${cooldown||spent?' cooling':''}">${logEscape(kwBattleEffectCount({id,turns,charges,cooldown,display}))}</span></button>`;
  }).join('')}</div>`;
 }
-function kwBattleEffectDetail(id,player){
- const effect=KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id];
- if(!effect||!battle||page!=='Kampf')return;
- const state=kwBattleEffects(battle,player).find(x=>x.id===id),name=hubLabel(...effect.n);
+function kwBattleEffectLive(b,id,player){
+ const state=kwBattleEffects(b,player).find(x=>x.id===id);
  const remaining=state?.turns?((state.unit==='rounds'||KW_VIP_SIGNATURES[id]||(id==='continental'||id==='vipGuest'))?hubLabel('Verbleibende Runden: ','Rounds remaining: ','Осталось раундов: '):hubLabel('Verbleibende Aktionen: ','Actions remaining: ','Осталось действий: '))+state.turns:'';
  const reviveState=id==='revive'&&state?state.cooldown?hubLabel('Abklingzeit aktiv','Cooldown active','Перезарядка активна'):hubLabel('Bereit','Ready','Готово'):'';
  const extraState=state?[state.display!=null?hubLabel('Status: ','Status: ','Статус: ')+state.display:'',state.cooldown?hubLabel('Abklingzeit (Runden): ','Cooldown (rounds): ','Перезарядка (раунды): ')+state.cooldown:'',state.spent?hubLabel('Verbraucht','Spent','Израсходовано'):'',state.armed?hubLabel('Markierung aktiv','Mark armed','Метка активна'):'',state.stacks?hubLabel('Aktive Stapel: ','Active stacks: ','Активные стаки: ')+state.stacks:'',state.critProgress!=null?hubLabel('Krits in Folge: ','Consecutive crits: ','Криты подряд: ')+state.critProgress+'/2':''].filter(Boolean).map(t=>'<small>'+logEscape(t)+'</small>').join(''):'';
  const charges=state?.charges!=null?hubLabel('Vorhersagen: ','Predictions: ','Предсказания: ')+state.charges+'/3':'';
  const echo=state?.echo!=null?hubLabel('Vorgemerkter Echo-Schaden: ','Pending echo damage: ','Ожидаемый урон эха: ')+fmt(state.echo):'';
  const stored=state?.stored!=null?hubLabel('Gespeicherter Schaden: ','Stored damage: ','Накопленный урон: ')+fmt(state.stored):'';
- const fighter=battle.duel?.fighters[player?0:1];
- const damage=id==='bleed'?(fighter?.bleedDamage??(player?battle.playerBleedDamage:battle.bleedDamage)):kwBattleWeaponStatus(battle,player)[id]?.power;
+ const fighter=b.duel?.fighters[player?0:1];
+ const damage=id==='bleed'?(fighter?.bleedDamage??(player?b.playerBleedDamage:b.bleedDamage)):kwBattleWeaponStatus(b,player)[id]?.power;
  const damageText=state&&damage?hubLabel('Schaden pro Aktion: ','Damage per action: ','Урон за действие: ')+fmt(damage):'';
- $('modal').hidden=false;
- $('modal').innerHTML=`<div class="sheet kwBattleEffectSheet" role="dialog" aria-modal="true" aria-label="${logEscape(name)}"><div class="row"><h3>${logEscape(name)}</h3><button class="close" onclick="closeItem()" aria-label="${hubLabel('Schließen','Close','Закрыть')}">×</button></div><div class="kwBattleEffectDetail">${kwEffectIcon(id)}<p>${hubLabel(...effect.d)}</p></div>${damageText?`<small>${damageText}</small>`:''}${remaining?`<small>${remaining}</small>`:''}${reviveState?`<small>${reviveState}</small>`:''}${charges?`<small>${charges}</small>`:''}${echo?`<small>${echo}</small>`:''}${stored?`<small>${stored}</small>`:''}${extraState}<button class="primary" onclick="closeItem()">${hubLabel('Schließen','Close','Закрыть')}</button></div>`;
+ const speed=b.running?hubLabel('Zeitlupe · ×0,2','Slow motion · ×0.2','Замедление · ×0,2'):hubLabel('Kampf beendet','Combat finished','Бой завершён');
+ const inactive=!state&&b.running?'<small>'+hubLabel('Effekt nicht mehr aktiv','Effect no longer active','Эффект больше не активен')+'</small>':'';
+ return `<small>${speed}</small>${inactive}${damageText?`<small>${damageText}</small>`:''}${remaining?`<small>${remaining}</small>`:''}${reviveState?`<small>${reviveState}</small>`:''}${charges?`<small>${charges}</small>`:''}${echo?`<small>${echo}</small>`:''}${stored?`<small>${stored}</small>`:''}${extraState}`;
+}
+function kwBattleEffectDetail(id,player){
+ const effect=KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id];
+ if(!effect||!battle||page!=='Kampf'||skippingBattle)return false;
+ const b=battle,name=hubLabel(...effect.n);
+ const markup=`<div class="sheet kwBattleEffectSheet" role="dialog" aria-modal="true" aria-label="${logEscape(name)}"><div class="row"><h3>${logEscape(name)}</h3><button class="close" onclick="closeItem()" aria-label="${hubLabel('Schließen','Close','Закрыть')}">×</button></div><div class="kwBattleEffectDetail">${kwEffectIcon(id)}<p>${hubLabel(...effect.d)}</p></div><div id="kwBattleEffectLive">${kwBattleEffectLive(b,id,player)}</div><button class="primary" onclick="closeItem()">${hubLabel('Schließen','Close','Закрыть')}</button></div>`;
+ return kwBattleInspectShow(b,player,markup,'effect',id);
 }
 const enemyWeaponArtIds=[0,7,18,19,20,29,30,87,100,102,104,170,184,192,212];
 function randomEnemyWeapon(){return enemyWeaponArtIds[crypto.getRandomValues(new Uint32Array(1))[0]%enemyWeaponArtIds.length]}
