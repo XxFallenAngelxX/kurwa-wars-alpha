@@ -18,30 +18,35 @@ try{
  assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
  // Exercise the real status renderer and production CSS at mobile widths.
  const effectHUD=await page.evaluate(async()=>{
-  const results=[],host=document.createElement('div');host.className='arena';host.style.cssText='position:fixed;left:0;top:0;width:180px;z-index:-1;pointer-events:none;';
-  const b={running:true,p:{hp:1000,epicSoul:true,epicStun:true,pctLeech:.25,pctRegen:.029,pctRecoup:.068,epicMirror:true},foe:{hp:1000},h:500,e:500,turn:5,o:{},effects:{fury:2},weaponFx:[{soulHits:2,stunCrits:1,mirrorReady:8,poison:{turns:3,power:4}},{}]};
+  const host=document.createElement('div');host.className='arena';host.style.cssText='position:fixed;left:0;top:0;width:340px;z-index:-1;pointer-events:none;';
+  const p={hp:1000,epicSoul:true,epicStun:true,pctLeech:.25,pctRegen:.029,pctRecoup:.068,epicMirror:true,epicEcho:true,epicPrayer:true,epicReactor:true,epicPhase:true,epicSanctuary:true,epicFate:true,epicCleanse:true,shrineStrike:true,shrineWard:true,shrineDouble:true,myth47:[2,1,1]};
+  const b={running:true,p,foe:{...p,pctLeech:.1,pctRegen:.008},h:500,e:500,turn:5,o:{},effects:{fury:2},weaponFx:[{soulHits:2,stunCrits:1,mirrorReady:8,poison:{turns:3,power:4}},{}]};
   document.querySelector('#app').appendChild(host);
   try{
-   host.innerHTML=effectMarkup(b,true);
-   const tags=[...host.querySelectorAll('.effectTag')],icons=tags.map(e=>e.querySelector('.kwBattleEffectIcon'));
+   host.innerHTML='<div class="fighter">'+effectMarkup(b,true)+'</div><div class="vs">VS</div><div class="fighter foe">'+effectMarkup(b,false)+'</div>';
+   const tags=[...host.querySelectorAll('.effectTag')],icons=tags.map(e=>e.querySelector('.kwBattleEffectIcon')),badges=tags.map(e=>e.querySelector('.kwEffectCount'));
    const measure=e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]};
-   const counts=tags.map(e=>e.querySelector('.kwEffectCount').textContent);
+   const counts=badges.map(e=>e.textContent);
    const art=await Promise.all(icons.map(icon=>{const bg=getComputedStyle(icon).backgroundImage;return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth>0);im.onerror=()=>resolve(false);im.src=bg.slice(5,-2);})}));
-   const list=host.querySelector('.fightEffects'),layout=[];
-   for(const width of [120,180])for(const marker of ['', '4']){
+   const inside=(inner,outer)=>inner.top>=outer.top-1&&inner.bottom<=outer.bottom+1&&inner.left>=outer.left-1&&inner.right<=outer.right+1;
+   const layout=[];
+   for(const width of [280,340,390])for(const marker of ['', '4']){
     host.style.width=width+'px';host.dataset.kwMarker=marker;
-    const style=getComputedStyle(list),rect=list.getBoundingClientRect();
-    layout.push({width,marker,overflowX:style.overflowX,overflowY:style.overflowY,maxHeight:style.maxHeight,height:list.clientHeight,scrollHeight:list.scrollHeight,allVisible:tags.every(tag=>{const r=tag.getBoundingClientRect();return r.top>=rect.top-1&&r.bottom<=rect.bottom+1&&r.left>=rect.left-1&&r.right<=rect.right+1;})});
+    const arena=host.getBoundingClientRect();
+    for(const list of host.querySelectorAll('.fightEffects')){
+     const style=getComputedStyle(list),rect=list.getBoundingClientRect(),children=[...list.querySelectorAll('.effectTag')];
+     layout.push({width,marker,count:children.length,overflowX:style.overflowX,overflowY:style.overflowY,maxHeight:style.maxHeight,height:list.clientHeight,scrollHeight:list.scrollHeight,allVisible:children.every(tag=>inside(tag.getBoundingClientRect(),rect)&&inside(tag.getBoundingClientRect(),arena)),overlay:children.every(tag=>{const badge=tag.querySelector('.kwEffectCount'),icon=tag.querySelector('.kwBattleEffectIcon'),br=badge.getBoundingClientRect(),ir=icon.getBoundingClientRect();return getComputedStyle(badge).position==='absolute'&&inside(br,ir)&&badge.scrollWidth<=badge.clientWidth+1&&getComputedStyle(badge).backgroundColor==='rgba(12, 9, 16, 0.68)';})});
+    }
    }
-   host.style.width='180px';delete host.dataset.kwMarker;
-   return {count:tags.length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,layout,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
+   host.style.width='340px';delete host.dataset.kwMarker;
+   return {count:tags.length,expected:kwBattleEffects(b,true).length+kwBattleEffects(b,false).length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,layout,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
   }finally{host.remove();}
  });
- assert(effectHUD.count>=7&&effectHUD.art.every(Boolean)&&effectHUD.expanded,JSON.stringify(effectHUD));
- assert(effectHUD.sizes.every(r=>r[0]===54&&r[1]===31)&&effectHUD.icons.every(r=>r[0]===25&&r[1]===25),JSON.stringify(effectHUD));
+ assert(effectHUD.count>=24&&effectHUD.count===effectHUD.expected&&effectHUD.art.every(Boolean)&&effectHUD.expanded,JSON.stringify(effectHUD));
+ assert(effectHUD.sizes.every(r=>r[0]===32&&r[1]===32)&&effectHUD.icons.every(r=>r[0]===30&&r[1]===30),JSON.stringify(effectHUD));
  assert(effectHUD.counts.includes('2')&&effectHUD.counts.includes('3')&&effectHUD.counts.includes('2/3')&&effectHUD.counts.includes('25%')&&effectHUD.counts.includes('2.9%'),JSON.stringify(effectHUD));
- assert(effectHUD.layout.every(r=>r.overflowX==='visible'&&r.overflowY==='visible'&&r.maxHeight==='none'&&r.height>=r.scrollHeight-1&&r.allVisible),JSON.stringify(effectHUD.layout));
- console.log('OK status HUD: uniform chips, loaded atlas, no inner scrolling or clipped effects in normal and Marker encounters');
+ assert(effectHUD.layout.every(r=>r.count>=12&&r.overflowX==='visible'&&r.overflowY==='visible'&&r.maxHeight==='none'&&r.height>=r.scrollHeight-1&&r.allVisible&&r.overlay),JSON.stringify(effectHUD.layout));
+ console.log('OK status HUD: compact 32px sprites with translucent overlaid counts, full wrapping and no clipping or inner scrolling on both fighters');
  // Inventory entry path and fixed action controls; these are functional checks, not visual approval.
  const itemCompareAudit=await page.evaluate(()=>{
   const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;

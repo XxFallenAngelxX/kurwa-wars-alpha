@@ -12,4 +12,4 @@ console.log('OK: real combat state, cooldowns, counters, myth stacks, PvP, no mu
 
 const count=new Function(c.slice(c.indexOf('function kwBattleEffectCount('),c.indexOf('function effectMarkup('))+'return kwBattleEffectCount')();
 for(const [state,expected] of [[{id:'bleed',turns:2},'2'],[{id:'epicMirror',cooldown:8,display:'8'},'8'],[{id:'epicSanctuary',turns:2,cooldown:10,display:'2'},'2'],[{id:'epicSoul',display:'2/3'},'2/3'],[{id:'leech',display:'25%'},'25%'],[{id:'revive'},'✓'],[{id:'armor'},'∞'],[{id:'prediction-gigachad',turns:3,charges:1},'3']])assert.equal(count(state),expected);
-console.log('OK: existing side count renderer, round and cooldown priority, no concatenated variable-width labels');
+console.log('OK: shared icon count renderer, round and cooldown priority, no concatenated labels');

@@ -36,9 +36,13 @@
 #app .arena .battleControls { position:absolute; top:5px; right:5px; z-index:5; display:flex; align-items:center; gap:3px; }
 #app .arena .battleControls button { min-width:0; min-height:25px; padding:3px 5px; font-size:10px; line-height:1.15; background:#211923eF; }
 #app .arena .fightEffects { width:100%; height:auto; max-height:none; flex:0 0 auto; overflow:visible; align-content:flex-start; }
-#app .fightEffects .effectTag { display:inline-grid; grid-template-columns:25px minmax(0,1fr); align-items:center; justify-items:center; gap:1px; box-sizing:border-box; width:54px; min-width:54px; max-width:54px; height:31px; min-height:31px; max-height:31px; flex:0 0 54px; padding:2px; line-height:1; }
+/* Compact combat-only sprite buttons: count overlays the artwork, never occupies another column. */
+#app .fightEffects .effectTag { position:relative; display:block; box-sizing:border-box; width:32px; min-width:32px; max-width:32px; height:32px; min-height:32px; max-height:32px; flex:0 0 32px; padding:0; margin:0; line-height:1; border-radius:4px; overflow:hidden; }
+#app .fightEffects .effectTag>.kwBattleEffectIcon { position:absolute; inset:0; width:100%; height:100%; border-radius:2px; }
+#app .fightEffects .effectTag.buff { border-color:#5d9c73; }
+#app .fightEffects .effectTag.debuff { border-color:#b26882; }
 .kwBattleEffectIcon { display:inline-block; width:25px; height:25px; flex:none; border-radius:4px; background-size:400% 300%; background-repeat:no-repeat; background-color:#131018; }
-#app .fightEffects .effectTag>span:not(.kwBattleEffectIcon) { display:block; box-sizing:border-box; width:100%; min-width:0; font-size:9px; text-align:center; font-weight:800; white-space:nowrap; overflow:hidden; font-variant-numeric:tabular-nums; }
+#app .fightEffects .effectTag>.kwEffectCount { position:absolute; z-index:1; right:0; bottom:0; display:block; box-sizing:border-box; width:max-content; max-width:100%; min-width:0; margin:0; padding:1px 2px; border-radius:3px 0 0 0; background:rgba(12,9,16,.68); color:rgba(255,244,218,.95); font-size:10px; line-height:11px; text-align:right; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:-.25px; text-shadow:0 1px 2px #000; pointer-events:none; }
 .kwBattleEffectDetail { display:flex; align-items:center; gap:12px; }
 .kwBattleEffectDetail .kwBattleEffectIcon { width:64px; height:64px; }
 .kwBattleEffectDetail p { margin:0; line-height:1.35; }
@@ -380,7 +384,7 @@
 #app main:has(>.hero) .stat .statUpgrade small{font-size:9px;line-height:1.05}
 #app main:has(>.hero) .statDerived .statValue+button{border-left:1px solid #594451;border-radius:0}
 
-#app .fightEffects .kwEffectCount{min-width:0;color:#ffe9b8;font-variant-numeric:tabular-nums}#app .fightEffects .kwEffectCount.cooling{color:#c9b8ac}
+#app .fightEffects .kwEffectCount.cooling{color:#c9b8ac}
 
 /* Attribute upgrade gestures: horizontal selection, vertical page scroll, keyboard access. */
 #app main:has(>.hero) .stat .statUpgrade{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

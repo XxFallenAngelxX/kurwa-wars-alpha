@@ -1471,7 +1471,7 @@ function kwBattleEffects(b,player){
  return base.filter(([turns])=>turns>0).map(([turns,id])=>({id,turns:id==='armor'||id==='rage'?null:turns}))
   .concat(['poison','fire','frost','shadow','arcane',...KW_CONTROL_KEYS].filter(id=>fx[id]?.turns>0).map(id=>({id,turns:fx[id].turns}))).concat(!player?[kwVipSignatureStatus(b,fx)].filter(Boolean):[]).concat(!player&&b.vipDynamic?.guest!=null?[{id:'vipGuest',turns:Math.max(1,Math.ceil((b.vipDynamic.end-b.turn)/2))}]:[]).concat(!player&&b.o?.vipId===5?[...(b.phase===2?[{id:'wickRageCard',turns:null}]:[]),...(fx.wickOverdrive?[{id:'wickOverdrive',turns:null}]:[])]:[]).concat(player&&kwMarkerInfection(fx)?[{id:'markerInfection',turns:Math.max(1,Math.ceil((b.marker.end-b.turn)/2)),unit:'rounds'}]:[]).concat(kwReviveStatuses(b,player,fx),kwAdditionalBattleEffects(b,player,fx,duelist));
 }
-// Keep the established count beside every icon. Duration takes precedence over auxiliary counters.
+// Shared count overlaid on each combat icon. Duration takes precedence over auxiliary counters.
 function kwBattleEffectCount({id,turns,charges,cooldown,display}){
  return String(turns>0?turns:cooldown>0?cooldown:display!=null?display:id==='revive'?'✓':charges!=null?charges+'/3':'∞');
 }
