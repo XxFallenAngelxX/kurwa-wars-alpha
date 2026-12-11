@@ -23,17 +23,20 @@ assert.equal(effects.toString('ascii',0,4),'RIFF');assert.equal(effects.toString
 assert.equal(effects.readUInt16LE(26)&0x3fff,192);assert.equal(effects.readUInt16LE(28)&0x3fff,144);assert.equal(effects.length,8096);
 for(let lang=0;lang<3;lang++){
  const out=new Function('hubLabel',effectCode+guideCode+'return {html:kwGuideEffects55(),icons:KW_EXTRA_EFFECT_TILES,render:kwEffectIcon,status:KW_BATTLE_EFFECTS};')((...v)=>v[lang]);
- assert.equal(Object.keys(out.status).length,24);assert.equal(Object.keys(out.icons).length,11);
- assert.equal((out.html.match(/class="kwGuideEffect"/g)||[]).length,26);
- assert.equal((out.html.match(/class="kwBattleEffectIcon"/g)||[]).length,26);
+ assert.equal(Object.keys(out.status).length,77);assert.equal(Object.keys(out.icons).length,11);
+ assert.equal((out.html.match(/class="kwGuideEffect"/g)||[]).length,77);
+ assert.equal((out.html.match(/class="kwBattleEffectIcon"/g)||[]).length,77);
  assert(!/kwGuideGlyph|kwControlGlyph|data:image|base64,/.test(out.html));
  for(const [id,tile] of Object.entries(out.icons)){assert(out.render(id).includes('assets/ui/guide-effects.webp?v=5ed6abefa5d6'));assert(out.render(id).includes('background-position:'+(tile%4)/3*100+'% '+Math.floor(tile/4)/2*100+'%'))}
  for(const key of ['rig-emergency-protocol','kinesis','marker-convergence']){const html=out.render(key);assert(html.includes('/'+key+'-icon.webp?v='));assert(html.includes('background-size:100% 100%'));}
  assert(out.render('markerInfection').includes('marker-infection-icon.webp'));assert(out.html.includes(out.status.markerInfection.n[lang]));assert(out.render('revive').includes('kw_battle_effects.webp'));assert(out.html.includes(out.status.epicCurse.n[lang]));assert(out.html.includes(out.status.continental.n[lang]));assert(out.html.includes(out.status.continental.d[lang]));assert(out.html.includes(out.status.vipGuest.n[lang]));assert(out.html.includes(out.status.vipGuest.d[lang]));
 }
+const extended=new Function('hubLabel',effectCode+guideCode+'return {registry:KW_BATTLE_EFFECTS,groups:KW_EFFECT_GUIDE_GROUPS,render:kwEffectIcon};')((...v)=>v[0]);
+const documented=extended.groups.flatMap(g=>g[1]);assert.equal(new Set(documented).size,documented.length);assert.deepEqual([...documented].sort(),Object.keys(extended.registry).sort());
+for(const [id,e] of Object.entries(extended.registry)){assert(e.n.length===3&&e.d.length===3,id);assert(extended.render(id).includes('kwBattleEffectIcon'),id);if(e.art)assert(existsSync(new URL('../'+e.art.replace(/^\\.\\//,''),import.meta.url)),e.art);}
 const guideCss=read('src/styles/engine/12-adventure-bar.css');
 assert(guideCss.includes('.kw55GuideTile,#app .kwGuideEffect'));
 assert(guideCss.includes('.kwGuideEffects{display:grid;grid-template-columns:minmax(0,1fr)'));
-console.log('OK all 26 effect rows render shared real icons in DE/EN/RU and use consistent banners');
+console.log('OK all 77 effect rows render shared real icons in DE/EN/RU and use consistent banners');
 
 assert(ui.includes('function kwGuideVip55()'));assert(ui.includes('KW_VIP_SIGNATURE_ROSTER[id]'));assert(ui.includes('KW_VIP_EVENT_ART.continental'));assert(ui.includes('kwGuideVipBody'));console.log('OK VIP guide category and shared card data');

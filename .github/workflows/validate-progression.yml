@@ -91,6 +91,7 @@ jobs:
       - run: node scripts/test-codex-speed.mjs
       - run: node scripts/test-chat-dock.mjs
       - run: node scripts/test-guide-art.mjs
+      - run: node scripts/test-effect-status-coverage.mjs
       - run: npm run test:offline-audio
       - run: npm run test:update
       - run: npm run test:vip-signatures
