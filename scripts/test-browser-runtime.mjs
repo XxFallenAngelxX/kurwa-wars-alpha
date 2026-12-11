@@ -27,13 +27,21 @@ try{
    const measure=e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]};
    const counts=tags.map(e=>e.querySelector('.kwEffectCount').textContent);
    const art=await Promise.all(icons.map(icon=>{const bg=getComputedStyle(icon).backgroundImage;return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth>0);im.onerror=()=>resolve(false);im.src=bg.slice(5,-2);})}));
-   return {count:tags.length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
+   const list=host.querySelector('.fightEffects'),layout=[];
+   for(const width of [120,180])for(const marker of ['', '4']){
+    host.style.width=width+'px';host.dataset.kwMarker=marker;
+    const style=getComputedStyle(list),rect=list.getBoundingClientRect();
+    layout.push({width,marker,overflowX:style.overflowX,overflowY:style.overflowY,maxHeight:style.maxHeight,height:list.clientHeight,scrollHeight:list.scrollHeight,allVisible:tags.every(tag=>{const r=tag.getBoundingClientRect();return r.top>=rect.top-1&&r.bottom<=rect.bottom+1&&r.left>=rect.left-1&&r.right<=rect.right+1;})});
+   }
+   host.style.width='180px';delete host.dataset.kwMarker;
+   return {count:tags.length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,layout,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
   }finally{host.remove();}
  });
  assert(effectHUD.count>=7&&effectHUD.art.every(Boolean)&&effectHUD.expanded,JSON.stringify(effectHUD));
  assert(effectHUD.sizes.every(r=>r[0]===54&&r[1]===31)&&effectHUD.icons.every(r=>r[0]===25&&r[1]===25),JSON.stringify(effectHUD));
  assert(effectHUD.counts.includes('2')&&effectHUD.counts.includes('3')&&effectHUD.counts.includes('2/3')&&effectHUD.counts.includes('25%')&&effectHUD.counts.includes('2.9%'),JSON.stringify(effectHUD));
- console.log('OK status HUD: actual effect markup, uniform 54×31 chips, 25×25 icons, shared round counter and loaded painted atlas');
+ assert(effectHUD.layout.every(r=>r.overflowX==='visible'&&r.overflowY==='visible'&&r.maxHeight==='none'&&r.height>=r.scrollHeight-1&&r.allVisible),JSON.stringify(effectHUD.layout));
+ console.log('OK status HUD: uniform chips, loaded atlas, no inner scrolling or clipped effects in normal and Marker encounters');
  // Inventory entry path and fixed action controls; these are functional checks, not visual approval.
  const itemCompareAudit=await page.evaluate(()=>{
   const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;
