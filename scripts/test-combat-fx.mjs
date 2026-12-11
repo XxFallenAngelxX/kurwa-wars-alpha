@@ -68,7 +68,7 @@ runInNewContext(core.slice(core.indexOf('function kwBattleInspectLive('),core.in
 assert.match(inspection.kwBattleInspectLive({foe:{hp:100},e:70,running:true,turn:3},false),/Schwarze Liste · 3/);
 const modal={hidden:true,innerHTML:''};
 const brokenInspection={battle:{running:true},page:'Kampf',skippingBattle:false,kwBattleInspectSlow:()=>false,kwBattleInspectMarkup:()=>{throw Error('inspection failed')},$:()=>modal};
-runInNewContext(core.slice(core.indexOf('function kwBattleInspectOpen('),core.indexOf('function kwBattleInspectSync(')),brokenInspection);
+runInNewContext(core.slice(core.indexOf('function kwBattleInspectShow('),core.indexOf('function kwBattleInspectSync(')),brokenInspection);
 assert.throws(()=>brokenInspection.kwBattleInspectOpen(false),/inspection failed/);
 assert.equal(modal.hidden,true,'A failed inspection must leave input available');
 
