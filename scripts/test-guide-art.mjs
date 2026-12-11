@@ -33,7 +33,7 @@ for(let lang=0;lang<3;lang++){
 }
 const extended=new Function('hubLabel',effectCode+guideCode+'return {registry:KW_BATTLE_EFFECTS,groups:KW_EFFECT_GUIDE_GROUPS,render:kwEffectIcon};')((...v)=>v[0]);
 const documented=extended.groups.flatMap(g=>g[1]);assert.equal(new Set(documented).size,documented.length);assert.deepEqual([...documented].sort(),Object.keys(extended.registry).sort());
-for(const [id,e] of Object.entries(extended.registry)){assert(e.n.length===3&&e.d.length===3,id);assert(extended.render(id).includes('kwBattleEffectIcon'),id);if(e.art)assert(existsSync(new URL('../'+e.art.replace(/^\\.\\//,''),import.meta.url)),e.art);}
+for(const [id,e] of Object.entries(extended.registry)){assert(e.n.length===3&&e.d.length===3,id);assert(extended.render(id).includes('kwBattleEffectIcon'),id);if(e.art){assert(e.art.startsWith('./assets/'),e.art);assert(existsSync(new URL('../'+e.art.slice(2),import.meta.url)),e.art);}}
 const guideCss=read('src/styles/engine/12-adventure-bar.css');
 assert(guideCss.includes('.kw55GuideTile,#app .kwGuideEffect'));
 assert(guideCss.includes('.kwGuideEffects{display:grid;grid-template-columns:minmax(0,1fr)'));
