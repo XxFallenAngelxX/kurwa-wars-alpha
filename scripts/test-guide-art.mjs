@@ -45,3 +45,13 @@ assert(guideCss.includes('.kwGuideEffects{display:grid;grid-template-columns:min
 console.log('OK all 77 effect rows render shared real icons in DE/EN/RU and use consistent banners');
 
 assert(ui.includes('function kwGuideVip55()'));assert(ui.includes('KW_VIP_SIGNATURE_ROSTER[id]'));assert(ui.includes('KW_VIP_EVENT_ART.continental'));assert(ui.includes('kwGuideVipBody'));console.log('OK VIP guide category and shared card data');
+
+// Check the complete CSS cascade, including the separately loaded mobile shell.
+const statusManifest=JSON.parse(read('src/engine/manifest.json'));
+for(const path of ['src/styles/shell.css',...Object.values(statusManifest).flat().filter(p=>p.endsWith('.css'))]){
+ const css=read(path);
+ for(const [,selector,body] of css.matchAll(/([^{}]*\.fightEffects\s*)\{([^{}]*)\}/g)){
+  assert(!/overflow(?:-[xy])?\s*:\s*(?:auto|scroll|hidden|clip)\b|max-height\s*:\s*(?!none\b)[^;]+|(?:^|;)\s*height\s*:\s*(?!auto\b)[^;]+/.test(body),'Status container may not scroll or clip: '+path+' '+selector.trim());
+ }
+}
+console.log('OK status CSS contract across engine and mobile shell');

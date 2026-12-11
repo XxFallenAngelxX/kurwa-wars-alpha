@@ -521,8 +521,15 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.kwDefeatArena {
  --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(100cqh - 84px)));
 }
-html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .arena .fightEffects {
- max-height:64px;overflow:auto;
+/* Active combat must accommodate every status row. Keep the ordinary layout
+   when it fits; only the outer screen can grow on exceptionally short viewports. */
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena.battleActive) {
+ grid-template-rows:minmax(min-content,1fr) minmax(64px,.32fr) auto;
+ overflow-x:hidden;overflow-y:auto;
+}
+html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena.battleActive {
+ container-type:inline-size;min-height:min-content;
+ --portrait-size:min(clamp(52px,24dvh,168px),max(29px,calc(75dvh - 230px)));
 }
 html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.raidLog {
  grid-row:2;min-height:0;
@@ -536,6 +543,9 @@ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app .
 @media(orientation:landscape) and (max-height:550px){
  html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena) {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ }
+ html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen:has(>.arena.battleActive) {
+  grid-template-rows:minmax(min-content,1fr) auto;
  }
  html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.arena {grid-area:1/1/2/2}
  html:is([data-kw-platform="mobile-web"],[data-kw-platform="android-app"]) #app #screen>.raidLog {grid-area:1/2/2/3}

@@ -39,14 +39,29 @@ try{
     }
    }
    host.style.width='340px';delete host.dataset.kwMarker;
-   return {count:tags.length,expected:kwBattleEffects(b,true).length+kwBattleEffects(b,false).length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,layout,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
+   const sizes=tags.map(measure),iconSizes=icons.map(measure);
+   // Exercise the real mobile shell's direct-child arena and its height constraint.
+   const screen=document.querySelector('#screen'),saved=[...screen.childNodes],oldStyle=host.style.cssText,oldClass=host.className;
+   let shell;
+   try{
+    host.style.cssText='';host.className='arena battleActive';
+    for(const fighter of host.querySelectorAll('.fighter'))fighter.insertAdjacentHTML('afterbegin','<div class="fightSpeechSlot"></div><div class="fightart"></div><div class="name">Status test</div><div class="bar"></div><small>100 / 100 LP</small>');
+    const log=document.createElement('div');log.className='raidLog';log.innerHTML='<div class="raidLogHead">Log</div><div class="raidRecent raidRecentRunning"></div>';
+    screen.replaceChildren(host,log);
+    const arena=host.getBoundingClientRect();
+    shell={allVisible:tags.every(tag=>inside(tag.getBoundingClientRect(),arena)),lists:[...host.querySelectorAll('.fightEffects')].map(list=>({overflow:getComputedStyle(list).overflowY,maxHeight:getComputedStyle(list).maxHeight,height:list.clientHeight,scrollHeight:list.scrollHeight})),arenaHeight:host.clientHeight,arenaScrollHeight:host.scrollHeight,logAfterArena:log.getBoundingClientRect().top>=arena.bottom-1};
+   }finally{
+    screen.replaceChildren(...saved);host.style.cssText=oldStyle;host.className=oldClass;document.querySelector('#app').appendChild(host);
+   }
+   return {shell,count:tags.length,expected:kwBattleEffects(b,true).length+kwBattleEffects(b,false).length,sizes,icons:iconSizes,counts,art,layout,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
   }finally{host.remove();}
  });
  assert(effectHUD.count>=24&&effectHUD.count===effectHUD.expected&&effectHUD.art.every(Boolean)&&effectHUD.expanded,JSON.stringify(effectHUD));
  assert(effectHUD.sizes.every(r=>r[0]===32&&r[1]===32)&&effectHUD.icons.every(r=>r[0]===30&&r[1]===30),JSON.stringify(effectHUD));
  assert(effectHUD.counts.includes('2')&&effectHUD.counts.includes('3')&&effectHUD.counts.includes('2/3')&&effectHUD.counts.includes('25%')&&effectHUD.counts.includes('2.9%'),JSON.stringify(effectHUD));
  assert(effectHUD.layout.every(r=>r.count>=12&&r.overflowX==='visible'&&r.overflowY==='visible'&&r.maxHeight==='none'&&r.height>=r.scrollHeight-1&&r.allVisible&&r.overlay),JSON.stringify(effectHUD.layout));
- console.log('OK status HUD: compact 32px sprites with translucent overlaid counts, full wrapping and no clipping or inner scrolling on both fighters');
+ assert(effectHUD.shell.allVisible&&effectHUD.shell.logAfterArena&&effectHUD.shell.arenaHeight>=effectHUD.shell.arenaScrollHeight-1&&effectHUD.shell.lists.every(r=>r.overflow==='visible'&&r.maxHeight==='none'&&r.height>=r.scrollHeight-1),JSON.stringify(effectHUD.shell));
+ console.log('OK status HUD: compact sprites, full wrapping, mobile shell contains both fighters and the log without clipped effects');
  // Inventory entry path and fixed action controls; these are functional checks, not visual approval.
  const itemCompareAudit=await page.evaluate(()=>{
   const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;
