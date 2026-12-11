@@ -31,9 +31,14 @@ for(let lang=0;lang<3;lang++){
  for(const key of ['rig-emergency-protocol','kinesis','marker-convergence']){const html=out.render(key);assert(html.includes('/'+key+'-icon.webp?v='));assert(html.includes('background-size:100% 100%'));}
  assert(out.render('markerInfection').includes('marker-infection-icon.webp'));assert(out.html.includes(out.status.markerInfection.n[lang]));assert(out.render('revive').includes('kw_battle_effects.webp'));assert(out.html.includes(out.status.epicCurse.n[lang]));assert(out.html.includes(out.status.continental.n[lang]));assert(out.html.includes(out.status.continental.d[lang]));assert(out.html.includes(out.status.vipGuest.n[lang]));assert(out.html.includes(out.status.vipGuest.d[lang]));
 }
-const extended=new Function('hubLabel',effectCode+guideCode+'return {registry:KW_BATTLE_EFFECTS,groups:KW_EFFECT_GUIDE_GROUPS,render:kwEffectIcon};')((...v)=>v[0]);
+const extended=new Function('hubLabel',effectCode+guideCode+'return {registry:KW_BATTLE_EFFECTS,groups:KW_EFFECT_GUIDE_GROUPS,render:kwEffectIcon,atlas:KW_EXPANDED_EFFECT_ATLAS,tiles:KW_EXPANDED_EFFECT_TILES};')((...v)=>v[0]);
 const documented=extended.groups.flatMap(g=>g[1]);assert.equal(new Set(documented).size,documented.length);assert.deepEqual([...documented].sort(),Object.keys(extended.registry).sort());
-for(const [id,e] of Object.entries(extended.registry)){assert(e.n.length===3&&e.d.length===3,id);assert(extended.render(id).includes('kwBattleEffectIcon'),id);if(e.art){assert(e.art.startsWith('./assets/'),e.art);assert(existsSync(new URL('../'+e.art.slice(2),import.meta.url)),e.art);}}
+const expandedAtlas=readFileSync(new URL('../assets/ui/combat-effects-expanded.webp',import.meta.url));
+assert.equal(expandedAtlas.toString('ascii',0,4),'RIFF');assert.equal(expandedAtlas.toString('ascii',8,12),'WEBP');assert.equal(expandedAtlas.readUInt16LE(26)&0x3fff,320);assert.equal(expandedAtlas.readUInt16LE(28)&0x3fff,576);assert.equal(expandedAtlas.length,93764);
+assert.equal(Object.keys(extended.tiles).length,44);assert.deepEqual(Object.values(extended.tiles).sort((a,b)=>a-b),Array.from({length:44},(_,i)=>i));
+for(const [id,e] of Object.entries(extended.registry)){assert(e.n.length===3&&e.d.length===3,id);assert(extended.render(id).includes('kwBattleEffectIcon'),id);assert(!e.art,id);assert(!extended.render(id).includes('.svg'),id);}
+for(const [id,tile] of Object.entries(extended.tiles)){const html=extended.render(id);assert(extended.registry[id],id);assert(html.includes(extended.atlas),id);assert(html.includes('background-size:500% 900%'),id);assert(html.includes('background-position:'+tile%5*25+'% '+Math.floor(tile/5)*12.5+'%'),id);}
+assert(!existsSync(new URL('../assets/ui/effects/vip0.svg',import.meta.url)));
 const guideCss=read('src/styles/engine/12-adventure-bar.css');
 assert(guideCss.includes('.kw55GuideTile,#app .kwGuideEffect'));
 assert(guideCss.includes('.kwGuideEffects{display:grid;grid-template-columns:minmax(0,1fr)'));

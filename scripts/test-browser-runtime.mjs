@@ -16,6 +16,24 @@ try{
  const ready=async()=>{try{await page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000})}catch(e){console.error(await page.locator('#kwLoadPhase,#kwLoadError,#connection').allTextContents());throw e}assert.equal(await page.locator('iframe').count(),0);assert.equal(await page.locator('#mount #app').count(),1);assert.equal(await page.locator('#screen').count(),1);assert.deepEqual(errors,[])};
  await page.goto('http://127.0.0.1:8080/');await ready();
  assert(await page.evaluate(()=>navigator.serviceWorker.controller!==null));
+ // Exercise the real status renderer and production CSS at mobile widths.
+ const effectHUD=await page.evaluate(async()=>{
+  const results=[],host=document.createElement('div');host.className='arena';host.style.cssText='position:fixed;left:0;top:0;width:180px;z-index:-1;pointer-events:none;';
+  const b={running:true,p:{hp:1000,epicSoul:true,epicStun:true,pctLeech:.25,pctRegen:.029,pctRecoup:.068,epicMirror:true},foe:{hp:1000},h:500,e:500,turn:5,o:{},effects:{fury:2},weaponFx:[{soulHits:2,stunCrits:1,mirrorReady:8,poison:{turns:3,power:4}},{}]};
+  document.querySelector('#app').appendChild(host);
+  try{
+   host.innerHTML=effectMarkup(b,true);
+   const tags=[...host.querySelectorAll('.effectTag')],icons=tags.map(e=>e.querySelector('.kwBattleEffectIcon'));
+   const measure=e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]};
+   const counts=tags.map(e=>e.querySelector('.kwEffectCount').textContent);
+   const art=await Promise.all(icons.map(icon=>{const bg=getComputedStyle(icon).backgroundImage;return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth>0);im.onerror=()=>resolve(false);im.src=bg.slice(5,-2);})}));
+   return {count:tags.length,sizes:tags.map(measure),icons:icons.map(measure),counts,art,expanded:icons.some(e=>getComputedStyle(e).backgroundImage.includes('combat-effects-expanded.webp'))};
+  }finally{host.remove();}
+ });
+ assert(effectHUD.count>=7&&effectHUD.art.every(Boolean)&&effectHUD.expanded,JSON.stringify(effectHUD));
+ assert(effectHUD.sizes.every(r=>r[0]===54&&r[1]===31)&&effectHUD.icons.every(r=>r[0]===25&&r[1]===25),JSON.stringify(effectHUD));
+ assert(effectHUD.counts.includes('2')&&effectHUD.counts.includes('3')&&effectHUD.counts.includes('2/3')&&effectHUD.counts.includes('25%')&&effectHUD.counts.includes('2.9%'),JSON.stringify(effectHUD));
+ console.log('OK status HUD: actual effect markup, uniform 54×31 chips, 25×25 icons, shared round counter and loaded painted atlas');
  // Inventory entry path and fixed action controls; these are functional checks, not visual approval.
  const itemCompareAudit=await page.evaluate(()=>{
   const item=make(0,Math.max(1,s.level),2),old=s.eq[item.slot],saved=s.bag.slice(),prior=sel;
