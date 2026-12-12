@@ -1502,9 +1502,9 @@ function kwBattleEffectLive(b,id,player){
  const fighter=b.duel?.fighters[player?0:1];
  const damage=id==='bleed'?(fighter?.bleedDamage??(player?b.playerBleedDamage:b.bleedDamage)):kwBattleWeaponStatus(b,player)[id]?.power;
  const damageText=state&&damage?hubLabel('Schaden pro Aktion: ','Damage per action: ','Урон за действие: ')+fmt(damage):'';
- const speed=b.running?hubLabel('Zeitlupe · ×0,2','Slow motion · ×0.2','Замедление · ×0,2'):hubLabel('Kampf beendet','Combat finished','Бой завершён');
+ const finished=b.running?'':'<small>'+hubLabel('Kampf beendet','Combat finished','Бой завершён')+'</small>';
  const inactive=!state&&b.running?'<small>'+hubLabel('Effekt nicht mehr aktiv','Effect no longer active','Эффект больше не активен')+'</small>':'';
- return `<small>${speed}</small>${inactive}${damageText?`<small>${damageText}</small>`:''}${remaining?`<small>${remaining}</small>`:''}${reviveState?`<small>${reviveState}</small>`:''}${charges?`<small>${charges}</small>`:''}${echo?`<small>${echo}</small>`:''}${stored?`<small>${stored}</small>`:''}${extraState}`;
+ return `${finished}${inactive}${damageText?`<small>${damageText}</small>`:''}${remaining?`<small>${remaining}</small>`:''}${reviveState?`<small>${reviveState}</small>`:''}${charges?`<small>${charges}</small>`:''}${echo?`<small>${echo}</small>`:''}${stored?`<small>${stored}</small>`:''}${extraState}`;
 }
 function kwBattleEffectDetail(id,player){
  const effect=KW_VIP_SIGNATURES[id]||KW_BATTLE_EFFECTS[id];

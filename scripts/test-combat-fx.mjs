@@ -78,8 +78,10 @@ assert.equal(modal.hidden,true,'A failed inspection must leave input available')
  effectCtx.closeItem=()=>{effectModal.hidden=true;effectModal.innerHTML='';effectCtx.kwBattleInspectClose()};
  runInNewContext(core.slice(core.indexOf('var kwBattleInspection='),core.indexOf('function kwBattleInspectLive('))+core.slice(core.indexOf('function kwBattleInspectShow('),core.indexOf('function kwBattleWeaponFx('))+core.slice(core.indexOf('function kwBattleEffectLive('),core.indexOf('const enemyWeaponArtIds=')),effectCtx);
  assert.equal(effectCtx.kwBattleEffectDetail('poison',true),true);
- assert.equal(intervals.at(-1),3375);assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.match(effectModal.innerHTML,/Zeitlupe/);assert.match(effectModal.innerHTML,/Verbleibende Aktionen: 3/);
- effectCtx.kwBattleInspectSync();assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.match(effectLive.innerHTML,/Schaden pro Aktion: 42/);
+ assert.equal(intervals.at(-1),3375);assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.doesNotMatch(effectModal.innerHTML,/Zeitlupe|Slow motion|Замедление/);assert.match(effectModal.innerHTML,/Verbleibende Aktionen: 3/);
+ effectCtx.kwBattleInspectSync();assert.equal(effectCtx.kwBattleInspectSlow(),true);assert.match(effectLive.innerHTML,/Schaden pro Aktion: 42/);assert.doesNotMatch(effectLive.innerHTML,/Zeitlupe|Slow motion|Замедление/);
+ const originalEffects=effectCtx.kwBattleEffects;effectCtx.kwBattleEffects=()=>[{id:'leech',display:'1.7%'}];
+ assert.equal(effectCtx.kwBattleEffectLive(effectCtx.battle,'leech',true),'<small>Status: 1.7%</small>');effectCtx.kwBattleEffects=originalEffects;
  effectCtx.kwBattleEffects=()=>[];effectCtx.kwBattleInspectSync();assert.match(effectLive.innerHTML,/Effekt nicht mehr aktiv/);assert.equal(effectCtx.kwBattleInspectSlow(),true);
  effectCtx.closeItem();assert.equal(effectCtx.kwBattleInspectSlow(),false);assert.equal(intervals.at(-1),675);
  effectCtx.fast=true;effectCtx.kwBattleEffectDetail('poison',false);assert.equal(intervals.at(-1),3375);effectCtx.closeItem();assert.equal(intervals.at(-1),225);
