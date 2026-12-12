@@ -68,8 +68,8 @@ runInNewContext(core.slice(core.indexOf('function kwBattleInspectLive('),core.in
 const activeInspection=inspection.kwBattleInspectLive({foe:{hp:100},e:70,running:true,turn:3},false);
 assert.match(activeInspection,/Schwarze Liste · 3/);
 assert.doesNotMatch(activeInspection,/Zeitlupe|Slow motion|Замедление|×0[,.]2/);
-assert.doesNotMatch(core,/Zeitlupe · ×0,2|Slow motion · ×0\.2|Замедление · ×0,2|×0,2/);
-assert(core.includes("${fast?'×3':'×1'}</button>"));
+assert.doesNotMatch(core,/Zeitlupe · ×0,2|Slow motion · ×0\.2|Замедление · ×0,2/);
+assert(core.includes("${kwBattleInspectSlow(b)?'×0,2':fast?'×3':'×1'}</button>"));
 assert(core.includes('data-kw-fx-speed="${kwBattleInspectSlow(b)?.2:fast?3:1}"'));
 const modal={hidden:true,innerHTML:''};
 const brokenInspection={battle:{running:true},page:'Kampf',skippingBattle:false,kwBattleInspectSlow:()=>false,kwBattleInspectMarkup:()=>{throw Error('inspection failed')},$:()=>modal};
