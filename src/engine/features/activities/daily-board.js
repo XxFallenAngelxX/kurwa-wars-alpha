@@ -550,6 +550,24 @@ const KW_BOARD_POOL=[
    "5 попыток добычи в шахте"
   ]
  }
+,
+ {"id":"wins_12","counter":"wins","min":5,"target":12,"name":["12 Kämpfe gewinnen (außer Arena/Expedition)","12 fights won (not arena/expedition)","12 побед вне арены и экспедиции"]},
+ {"id":"missions_4","counter":"missions","min":5,"target":4,"name":["4 Abenteuer gewinnen","4 adventures won","4 победы в приключениях"]},
+ {"id":"arena_5","counter":"arena","min":5,"target":5,"name":["5 Arena-Siege","5 arena wins","5 побед на арене"]},
+ {"id":"training_4","counter":"training","min":5,"target":4,"name":["4 Attributpunkte trainieren","4 attribute points trained","4 повышения характеристик"]},
+ {"id":"energy_15","counter":"energySpent","min":5,"target":15,"name":["15 Ausdauer verbrauchen","15 energy spent","15 единиц потраченной энергии"]},
+ {"id":"energy_80","counter":"energySpent","min":5,"target":80,"name":["80 Ausdauer verbrauchen","80 energy spent","80 единиц потраченной энергии"]},
+ {"id":"arena_played_3","counter":"arenaPlayed","min":5,"target":3,"name":["3 Arenakämpfe beenden","3 arena fights completed","3 завершённых боя на арене"]},
+ {"id":"arena_played_5","counter":"arenaPlayed","min":5,"target":5,"name":["5 Arenakämpfe beenden","5 arena fights completed","5 завершённых боёв на арене"]},
+ {"id":"purchases_5","counter":"purchases","min":5,"target":5,"name":["5 Gegenstände beim Händler kaufen","5 shop items bought","5 покупок у торговца"]},
+ {"id":"searches_3","counter":"searches","min":7,"target":3,"name":["3 Schrottsuchen durchführen","3 scrap searches","3 поиска лома"]},
+ {"id":"searches_5","counter":"searches","min":7,"target":5,"name":["5 Schrottsuchen durchführen","5 scrap searches","5 поисков лома"]},
+ {"id":"sacrifices_4","counter":"sacrifices","min":10,"target":4,"name":["4 Items in die Toilette werfen","4 items thrown into the toilet","4 предмета, брошенных в унитаз"]},
+ {"id":"expeditions_3","counter":"expeditions","min":15,"target":3,"name":["3 Expeditionen abschließen","3 expeditions completed","3 завершённые экспедиции"]},
+ {"id":"tower_1","counter":"tower","min":25,"target":1,"name":["1 Turmetage abschließen","1 tower floor cleared","1 пройденный этаж башни"]},
+ {"id":"tower_3","counter":"tower","min":25,"target":3,"name":["3 Turmetagen abschließen","3 tower floors cleared","3 пройденных этажа башни"]},
+ {"id":"excavations_2","counter":"excavations","min":30,"target":2,"name":["2 Abbauversuche in der Kristallmine","2 crystal mining attempts","2 попытки добычи в шахте"]},
+ {"id":"excavations_4","counter":"excavations","min":30,"target":4,"name":["4 Abbauversuche in der Kristallmine","4 crystal mining attempts","4 попытки добычи в шахте"]}
 ];
 function kwBoardSelect(day,level){let groups=[...new Set(KW_BOARD_POOL.filter(t=>level>=t.min).map(t=>t.counter))];if(groups.length<10)return [];return Array.from({length:10},(_,i)=>{let k=((day+i)%groups.length+groups.length)%groups.length,variants=KW_BOARD_POOL.filter(t=>t.counter===groups[k]&&level>=t.min);return variants[((day+k+Math.floor(day/groups.length))%variants.length+variants.length)%variants.length]})}
 function kwBoardLegacyTasks(level){return ['wins','arena','training','shifts','memory','rooms','purchases','missions',level>=7?'searches':'wins_more',level>=30?'excavations':level>=10?'sacrifices':'arena_more'].map(id=>KW_BOARD_POOL.find(t=>t.id===id))}
@@ -560,14 +578,24 @@ function kwBoardDisplayTasks(){
  const ready=t=>!board.claimed[t.id]&&kwBoardProgress(t)>=t.target;
  return [...tasks.filter(ready),...tasks.filter(t=>!ready(t))];
 }
-function kwBoardReward(b){return {gold:Math.round(40+12*b.level),xp:Math.round(15+4*b.level)}}
+function kwBoardReward(b){return {gold:Math.round(2*(40+12*b.level)),xp:Math.round(2*(15+4*b.level))}}
 function kwBoardClaim(id){if(!kwActivityAccess('SchwarzesBrett'))return false;kwActivityTick();let b=kwActivityState().board,t=kwBoardTasks().find(x=>x.id===id);if(!t||b.claimed[id]||kwBoardProgress(t)<t.target)return false;b.claimed[id]=true;let r=kwBoardReward(b);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true}
 
 /* Additional objectives reuse the existing counters, period snapshots and reward path. */
 const KW_DAILY_COMBOS=[
  {id:'combat',min:5,name:['Straßenroutine','Street routine','Уличная рутина'],goals:{missions:2,arenaPlayed:2,energySpent:30}},
  {id:'training',min:5,name:['Disziplin','Discipline','Дисциплина'],goals:{training:3,shifts:1}},
- {id:'trade',min:5,name:['Geschäftiger Tag','Busy day','Деловой день'],goals:{purchases:2,memory:1}}
+ {id:'trade',min:5,name:['Geschäftiger Tag','Busy day','Деловой день'],goals:{purchases:2,memory:1}},
+ {"id":"frontier","min":15,"name":["Grenzgänger","Frontier runner","Пограничник"],"goals":{"expeditions":1,"missions":2}},
+ {"id":"deep","min":30,"name":["Tiefenrausch","Deep rush","Рывок в глубины"],"goals":{"excavations":3,"searches":2}},
+ {"id":"discipline-alt","group":"training","min":5,"name":["Feierabendtraining","After-hours training","Тренировка после смены"],"goals":{"training":4,"energySpent":30}},
+ {"id":"night-alt","group":"training","min":5,"name":["Nachtwache","Night watch","Ночной дозор"],"goals":{"shifts":1,"wins":4}},
+ {"id":"deal-alt","group":"trade","min":5,"name":["Schnäppchenjäger","Bargain hunter","Охотник за скидками"],"goals":{"purchases":3,"arenaPlayed":2}},
+ {"id":"scrap-alt","group":"trade","min":7,"name":["Schrottdealer","Scrap dealer","Торговец ломом"],"goals":{"searches":3,"purchases":2}},
+ {"id":"recycle-alt","group":"trade","min":10,"name":["Resteverwertung","Recycling run","Переработка"],"goals":{"sacrifices":2,"searches":2}},
+ {"id":"frontier-alt","group":"frontier","min":15,"name":["Expeditionsschutz","Expedition escort","Охрана экспедиции"],"goals":{"expeditions":1,"wins":5}},
+ {"id":"tower-alt","group":"frontier","min":25,"name":["Höhenluft","High altitude","На высоте"],"goals":{"tower":2,"energySpent":40}},
+ {"id":"deep-alt","group":"deep","min":30,"name":["Kristallfieber","Crystal fever","Кристальная лихорадка"],"goals":{"excavations":4,"energySpent":40}}
 ];
 const KW_WEEKLY_COMBOS=[
  {id:'combat',min:5,name:['Straßenlegende','Street legend','Легенда улиц'],goals:{wins:35,missions:15,energySpent:300}},
@@ -582,7 +610,23 @@ const KW_WEEKLY_COMBOS=[
  {id:'recycle',min:10,name:['Kreislaufwirtschaft','Recycling expert','Мастер переработки'],goals:{sacrifices:8,searches:8}},
  {id:'expedition',min:15,name:['Fernreisender','Long-range traveller','Дальний путешественник'],goals:{expeditions:3,missions:10}},
  {id:'tower',min:25,name:['Aufstieg','Ascension','Восхождение'],goals:{tower:10,wins:20}},
- {id:'mine',min:30,name:['Tiefenforscher','Deep explorer','Исследователь глубин'],goals:{excavations:12,energySpent:300}}
+ {id:'mine',min:30,name:['Tiefenforscher','Deep explorer','Исследователь глубин'],goals:{excavations:12,energySpent:300}},
+ {"id":"logistics","min":20,"name":["Logistiknetz","Logistics network","Логистическая сеть"],"goals":{"expeditions":2,"purchases":8,"shifts":3}},
+ {"id":"elite","min":35,"name":["Elite-Auftrag","Elite contract","Элитный контракт"],"goals":{"tower":8,"excavations":10,"wins":30}},
+ {"id":"arena-alt","group":"arena","min":5,"name":["Gladiator","Gladiator","Гладиатор"],"goals":{"arenaPlayed":20,"arena":6}},
+ {"id":"training-alt","group":"training","min":5,"name":["Kampftraining","Combat training","Боевая подготовка"],"goals":{"training":15,"wins":25}},
+ {"id":"shift-alt","group":"shift","min":5,"name":["Nachtpatrouille","Night patrol","Ночной патруль"],"goals":{"shifts":4,"arenaPlayed":10}},
+ {"id":"trade-alt","group":"trade","min":5,"name":["Großeinkauf","Bulk purchase","Крупная закупка"],"goals":{"purchases":12,"missions":8}},
+ {"id":"memory-alt","group":"memory","min":5,"name":["Kopf und Körper","Mind and body","Разум и тело"],"goals":{"memory":5,"training":12}},
+ {"id":"mission-alt","group":"mission","min":5,"name":["Auftragsjäger","Contract hunter","Охотник за контрактами"],"goals":{"missions":25,"wins":30}},
+ {"id":"endurance-alt","group":"endurance","min":5,"name":["Eiserner Wille","Iron will","Железная воля"],"goals":{"energySpent":600,"arenaPlayed":15}},
+ {"id":"scrap-alt","group":"scrap","min":7,"name":["Schrottimperium","Scrap empire","Империя лома"],"goals":{"searches":15,"energySpent":250}},
+ {"id":"recycle-alt","group":"recycle","min":10,"name":["Zweite Chance","Second chance","Второй шанс"],"goals":{"sacrifices":10,"purchases":6}},
+ {"id":"expedition-alt","group":"expedition","min":15,"name":["Grenzregion","Borderlands","Пограничье"],"goals":{"expeditions":4,"wins":20}},
+ {"id":"logistics-alt","group":"logistics","min":20,"name":["Versorgungskette","Supply chain","Цепочка поставок"],"goals":{"expeditions":3,"searches":10,"purchases":5}},
+ {"id":"tower-alt","group":"tower","min":25,"name":["Turmwächter","Tower guardian","Страж башни"],"goals":{"tower":12,"arena":5}},
+ {"id":"mine-alt","group":"mine","min":30,"name":["Kristalljagd","Crystal hunt","Охота за кристаллами"],"goals":{"excavations":15,"searches":10}},
+ {"id":"elite-alt","group":"elite","min":35,"name":["Unterwelt-Marathon","Underworld marathon","Марафон подземного мира"],"goals":{"tower":10,"expeditions":4,"excavations":8}}
 ];
 const KW_OBJECTIVE_LABELS={
  wins:['Kampfsiege','Fight wins','Победы в боях'],missions:['Abenteuer','Adventures','Приключения'],arena:['Arena-Siege','Arena wins','Победы на арене'],arenaPlayed:['Arenakämpfe','Arena fights','Бои на арене'],energySpent:['Ausdauer verbraucht','Energy spent','Потрачено энергии'],training:['Attributpunkte','Attribute points','Очки характеристик'],shifts:['Nachtdienste','Night shifts','Ночные смены'],purchases:['Händlerkäufe','Shop purchases','Покупки'],memory:['Pfandspiel-Siege','Memory wins','Победы в игре на память'],searches:['Schrottsuchen','Scrap searches','Поиски лома'],sacrifices:['Verwertungen','Sacrifices','Предметы на переработку'],expeditions:['Expeditionen','Expeditions','Экспедиции'],tower:['Turmetagen','Tower floors','Этажи башни'],excavations:['Abbauversuche','Mining attempts','Попытки добычи']
@@ -590,20 +634,98 @@ const KW_OBJECTIVE_LABELS={
 function kwObjectiveWeek(day=kwActivityDay()){return Math.floor((day+3)/7)}
 function kwObjectiveTick(a,day){
  const week=kwObjectiveWeek(day);
- if(!a.weekly||week>a.weekly.week)a.weekly={week,level:s.level,base:kwActivityCounters(),claimed:{}};
+ if(!a.weekly||week>a.weekly.week)a.weekly={week,level:s.level,base:kwActivityCounters(),claimed:{},comboIds:kwObjectiveSelect('weekly',s.level,week).map(t=>t.id)};
  else {a.weekly.base??={};a.weekly.claimed??={};for(const [id,n] of Object.entries(kwActivityCounters()))if(a.weekly.base[id]===undefined)a.weekly.base[id]=n;}
 }
 function kwObjectivePeriod(mode){const a=kwActivityState();return mode==='weekly'?a.weekly:a.board}
-function kwObjectiveTasks(mode){const p=kwObjectivePeriod(mode);return p?(mode==='weekly'?KW_WEEKLY_COMBOS:KW_DAILY_COMBOS).filter(t=>t.min<=p.level):[]}
+function kwObjectivePool(mode){return mode==='weekly'?KW_WEEKLY_COMBOS:KW_DAILY_COMBOS}
+function kwObjectiveSelect(mode,level,seed){const pool=kwObjectivePool(mode);return pool.filter(t=>!t.group&&t.min<=level).map((t,i)=>{const choices=[t,...pool.filter(v=>v.group===t.id&&v.min<=level)];return choices[((seed+i)%choices.length+choices.length)%choices.length]})}
+function kwObjectiveTasks(mode){const p=kwObjectivePeriod(mode),pool=kwObjectivePool(mode);if(!p)return [];return Array.isArray(p.comboIds)?p.comboIds.map(id=>pool.find(t=>t.id===id)).filter(t=>t&&t.min<=p.level):pool.filter(t=>!t.group&&t.min<=p.level)}
 function kwObjectiveRows(t,p){const counters=kwActivityCounters();return Object.entries(t.goals).map(([id,target])=>({id,target,n:Math.max(0,Math.min(target,(counters[id]||0)-(p.base[id]||0)))}))}
 function kwObjectiveReady(t,p){return kwObjectiveRows(t,p).every(x=>x.n>=x.target)}
-function kwObjectiveReward(p,mode){const r=kwBoardReward(p),m=mode==='weekly'?4:1;return {gold:r.gold*m,xp:r.xp*m}}
+function kwObjectiveReward(p,mode,t){const r=kwBoardReward(p),extra=Math.max(0,Object.keys(t?.goals||{}).length-2),m=mode==='weekly'?5+extra:1.5+.25*extra;return {gold:Math.round(r.gold*m),xp:Math.round(r.xp*m)}}
 function kwObjectiveClaim(mode,id){
  if(!['daily','weekly'].includes(mode)||!kwActivityAccess('SchwarzesBrett'))return false;
  kwActivityTick();const p=kwObjectivePeriod(mode),t=kwObjectiveTasks(mode).find(x=>x.id===id),key='combo:'+id;
  if(!p||!t||p.claimed[key]||!kwObjectiveReady(t,p))return false;
- p.claimed[key]=true;const r=kwObjectiveReward(p,mode);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true;
+ p.claimed[key]=true;const r=kwObjectiveReward(p,mode,t);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true;
 }
+
+/* Milestones are independent per period. Basis-point loot odds; special rarity gates match normal drops. */
+const KW_BOARD_CHEST_STEPS=[5,7,10,13,15];
+const KW_BOARD_CHEST_COLORS=['#54aaff','#cc70ff','#ffb935','#ff668e','#ff5b38'];
+const KW_BOARD_CHEST_RARITIES=['rare','epic','legendary','relic','set','myth'];
+const KW_BOARD_CHEST_ODDS={
+ daily:[[6500,3000,500,0,0,0],[3500,5500,1000,0,0,0],[1500,5500,2900,100,0,0],[500,4500,4500,400,100,0],[0,3000,6000,800,200,0]],
+ weekly:[[4000,5000,1000,0,0,0],[1500,6000,2400,100,0,0],[500,4500,4500,400,100,0],[0,3000,6000,800,200,0],[0,2000,6500,1000,490,10]]
+};
+function kwBoardChestPeriod(mode,p){return mode==='weekly'?p.week:p.day}
+function kwBoardClaimCount(mode,p=kwObjectivePeriod(mode)){
+ if(!p)return 0;
+ return (mode==='daily'?kwBoardTasks():[]).filter(t=>p.claimed[t.id]).length+kwObjectiveTasks(mode).filter(t=>p.claimed['combo:'+t.id]).length;
+}
+function kwBoardChestReward(mode,p,index){
+ const r=kwBoardReward(p),weekly=mode==='weekly';
+ return {gold:Math.round(r.gold*(weekly?[3,4,5,7,10]:[1,1.5,2,3,4])[index]),crystals:(weekly?[1,1,2,3,4]:[0,0,1,1,2])[index]};
+}
+function kwBoardChestKind(mode,index,level,roll=Math.random()){
+ const weights=KW_BOARD_CHEST_ODDS[mode][index],n=Math.min(9999,Math.max(0,Math.floor(roll*10000)));
+ let cumulative=0;
+ for(let i=weights.length-1;i>=0;i--){
+  cumulative+=weights[i];if(n>=cumulative)continue;
+  const kind=KW_BOARD_CHEST_RARITIES[i];
+  if(kind==='myth'&&level<50)return level>=30?'set':level>=25?'relic':'legendary';
+  if(kind==='set'&&level<30)return level>=25?'relic':'legendary';
+  if(kind==='relic'&&level<25)return 'legendary';
+  return kind;
+ }
+ return 'rare';
+}
+function kwBoardChestGear(mode,index,level){
+ const kind=kwBoardChestKind(mode,index,level),base=regularBase();
+ if(kind==='set'){
+  const k=range(0,SET47.length-1),slot=catalog[base][1],a=SET47_BASES[k][slot];
+  return special47(make(a>=0?a:base,level,4,null,7),'set',k);
+ }
+ if(kind==='myth')return special47(make(base,level,5,null,8),'myth',range(0,MYTH47.length-1));
+ return make(base,level,{rare:2,epic:3,legendary:4,relic:5}[kind]);
+}
+function kwBoardChestBlocked(){
+ const L=hubLabel,modal=$('modal');
+ modal.innerHTML='<div class="sheet"><div class="row"><b>'+L('Rucksack voll','Backpack full','Рюкзак полон')+'</b><button class="close" onclick="closeItem()">×</button></div><p>'+L('Mache einen Platz frei. Die Kiste bleibt in dieser Periode verfügbar.','Free one slot. The chest remains available during this period.','Освободи одно место. Сундук доступен до конца периода.')+'</p><button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div>';modal.hidden=false;
+}
+function kwBoardChestClaim(mode,step,expectedPeriod){
+ const index=KW_BOARD_CHEST_STEPS.indexOf(step);
+ if(!['daily','weekly'].includes(mode)||index<0||!kwActivityAccess('SchwarzesBrett'))return false;
+ kwActivityTick();const p=kwObjectivePeriod(mode);
+ if(!p||kwBoardChestPeriod(mode,p)!==expectedPeriod||p.chests?.[step]||kwBoardClaimCount(mode,p)<step)return false;
+ // Require space before rolling, so a full bag cannot be used to reroll for rare loot.
+ if(bagFull()){kwBoardChestBlocked();return false;}
+ const snapshot=JSON.parse(JSON.stringify(s)),loot=kwBoardChestReward(mode,p,index),item=kwBoardChestGear(mode,index,p.level);
+ const destination=inventoryReceiveGear(item);
+ if(!destination){s=snapshot;kwBoardChestBlocked();return false;}
+ rememberItem(item);s.gold+=loot.gold;s.premium=(s.premium||0)+loot.crystals;
+ p.chests??={};p.chests[step]=true;
+ if(!save()){s=snapshot;return false;}
+ render();kwBoardChestReveal(mode,step,index,loot,item,destination);return true;
+}
+function kwBoardChestMarkup(mode,p,count,total){
+ const L=hubLabel,period=kwBoardChestPeriod(mode,p);
+ return '<div class="kwBoardChestTrack" aria-label="'+L('Etappenbelohnungen','Milestone rewards','Награды этапов')+'">'+KW_BOARD_CHEST_STEPS.map((step,i)=>{
+  const claimed=!!p.chests?.[step],ready=count>=step&&!claimed,state=claimed?'isClaimed':ready?'isReady':'isLocked';
+  const label=claimed?L('Geöffnet','Opened','Открыто'):ready?L('Öffnen','Open','Открыть'):step>total?L('Später','Later','Позже'):L('Gesperrt','Locked','Закрыто');
+  return '<button type="button" class="kwBoardChest '+state+'" style="--kw-chest-color:'+KW_BOARD_CHEST_COLORS[i]+'" onclick="kwBoardChestClaim(\''+mode+'\','+step+','+period+')" '+(ready?'':'disabled')+' aria-label="'+step+' · '+label+'"><img src="./assets/ui/loot-safe-'+(claimed?'open':'closed')+'.svg" alt=""><b>'+step+'/15</b><small>'+label+'</small></button>';
+ }).join('')+'</div>';
+}
+function kwBoardSkipChest(){const el=$('modal').querySelector('.kwBoardChestSheet');if(el)el.classList.add('kwBoardChestInstant')}
+function kwBoardChestReveal(mode,step,index,loot,item,destination){
+ const L=hubLabel,r=rarity47(item),color=r===7?'#8bff35':r===8?'#ff5b38':colors[item.r]||KW_BOARD_CHEST_COLORS[index],modal=$('modal');
+ const title=mode==='weekly'?L('Wochenkiste','Weekly chest','Недельный сундук'):L('Tageskiste','Daily chest','Дневной сундук');
+ const card=(i,art,label,detail,c)=>'<div class="kwBoardChestLootCard" style="--kw-chest-i:'+i+';--kw-card-color:'+c+'">'+art+'<div><b>'+label+'</b><small>'+detail+'</small></div></div>';
+ modal.innerHTML='<div class="sheet kwBoardChestSheet" role="dialog" aria-modal="true" style="--kw-chest-color:'+KW_BOARD_CHEST_COLORS[index]+'"><div class="row"><b>'+title+' · '+step+'/15</b><button class="close" onclick="closeItem()">×</button></div><div class="kwBoardChestStage" aria-hidden="true"><i></i><img class="kwBoardChestClosed" src="./assets/ui/loot-safe-closed.svg" alt=""><img class="kwBoardChestOpen" src="./assets/ui/loot-safe-open.svg" alt=""></div><div class="kwBoardChestLoot">'+card(0,'<img src="'+itemArt(item)+'" alt="">',logEscape(name(item)),logEscape(rarity47Text(r))+' · Lv '+item.l+(destination==='store'?' · '+L('Eingelagert','Stored','На складе'):''),color)+card(1,'<span aria-hidden="true">$</span>','+'+fmt(loot.gold),'Cash','#ffce75')+(loot.crystals?card(2,'<span aria-hidden="true">◆</span>','+'+fmt(loot.crystals),L('Kurwa-Kristalle','Kurwa crystals','Курва-кристаллы'),'#c5a2ff'):'')+'</div><div class="row"><button onclick="kwBoardSkipChest()">'+L('Überspringen','Skip','Пропустить')+'</button><button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div></div>';
+ modal.hidden=false;if(typeof AudioGame!=='undefined')AudioGame.fx?.('safe');
+}
+
 /* Reputation is profile-local, manually claimed, never converted into cash/XP/crystals. */
 const KW_REPUTATION_DAILY=5;
 const KW_REPUTATION_RANKS=[0,7,30,90,180,365];
@@ -630,7 +752,7 @@ function kwReputationBadge(){const r=kwReputationState(),{rank,pct,next}=kwReput
 let kwBoardTab='daily';
 function kwBoardSetTab(mode){if(!['daily','weekly','login'].includes(mode)||!kwActivityAccess('SchwarzesBrett'))return false;kwBoardTab=mode;render();return true}
 function kwBoardRow(t,p,mode,combo=false){
- const L=hubLabel,key=combo?'combo:'+t.id:t.id,claimed=!!p.claimed[key],rows=combo?kwObjectiveRows(t,p):[{id:null,target:t.target,n:kwBoardProgress(t)}],ready=rows.every(x=>x.n>=x.target),r=combo?kwObjectiveReward(p,mode):kwBoardReward(p),action=combo?"kwObjectiveClaim('"+mode+"','"+t.id+"')":"kwBoardClaim('"+t.id+"')";
+ const L=hubLabel,key=combo?'combo:'+t.id:t.id,claimed=!!p.claimed[key],rows=combo?kwObjectiveRows(t,p):[{id:null,target:t.target,n:kwBoardProgress(t)}],ready=rows.every(x=>x.n>=x.target),r=combo?kwObjectiveReward(p,mode,t):kwBoardReward(p),action=combo?"kwObjectiveClaim('"+mode+"','"+t.id+"')":"kwBoardClaim('"+t.id+"')";
  const icons={wins:'⚔',missions:'⚑',arena:'⚔',arenaPlayed:'⚔',energySpent:'ϟ',training:'✦',shifts:'☾',purchases:'$',memory:'▦',searches:'⚙',sacrifices:'♻',expeditions:'✧',tower:'♜',excavations:'⛏',rooms:'⌂'},counter=combo?Object.keys(t.goals)[0]:t.counter,glyph=icons[counter]||'★',art={expeditions:'expedition',searches:'scrapyard',excavations:'pickaxe',purchases:'container'}[counter],icon=art?'<img src="'+kwActivityArt(art)+'" alt="">':glyph;
  return '<div class="panel stack kwTaskCard '+(claimed?'isClaimed':ready?'isReady':'')+'" style="flex-shrink:0"><div class="kwTaskIcon" aria-hidden="true">'+icon+'</div><div class="kwTaskBody"><b>'+L(...t.name)+'</b>'+rows.map(x=>'<div class="kwTaskProgress '+(x.n>=x.target?'isDone':'')+'"><small><span class="kwTaskCheck">'+(x.n>=x.target?'✓':'○')+'</span> '+(x.id?L(...KW_OBJECTIVE_LABELS[x.id])+' · ':'')+x.n+'/'+x.target+'</small><div class="bar"><i style="width:'+100*x.n/x.target+'%"></i></div></div>').join('')+'<div class="row kwTaskReward"><small><span class="kwPriceCash">$'+fmt(r.gold)+'</span> · <span class="gold">'+fmt(r.xp)+' XP</span></small><button onclick="'+action+'" '+(claimed||!ready?'disabled':'')+'>'+(claimed?L('Abgeholt','Claimed','Получено'):L('Abholen','Claim','Забрать'))+'</button></div></div></div>';
 }
@@ -638,8 +760,8 @@ function kwBoardView(){
  const L=hubLabel,mode=kwBoardTab,tabs=[['daily',L('Täglich','Daily','Ежедневно')],['weekly',L('Wöchentlich','Weekly','Еженедельно')],['login',L('Login','Login','Вход')]];
  let out='<div class="kwTaskTabs">'+tabs.map(([k,label])=>'<button class="'+(k===mode?'active':'')+'" onclick="kwBoardSetTab(\''+k+'\')">'+label+'</button>').join('')+'</div>';
  if(mode==='login')return out+kwReputationMarkup();
- const p=kwObjectivePeriod(mode),tasks=mode==='daily'?kwBoardDisplayTasks():[],combos=kwObjectiveTasks(mode),n=tasks.filter(t=>p.claimed[t.id]).length+combos.filter(t=>p.claimed['combo:'+t.id]).length,total=tasks.length+combos.length;
- out+='<div class="panel kwTaskSummary"><div class="row"><b>'+L(mode==='daily'?'Tagesaufträge':'Wochenaufträge',mode==='daily'?'Daily tasks':'Weekly tasks',mode==='daily'?'Ежедневные задания':'Еженедельные задания')+'</b><b>'+n+'/'+total+'</b></div><div class="bar"><i style="width:'+(total?100*n/total:0)+'%"></i></div><small>'+ (mode==='daily'?L('Reset 00:00 UTC','Reset 00:00 UTC','Сброс 00:00 UTC'):L('Reset Montag 00:00 UTC','Reset Monday 00:00 UTC','Сброс в понедельник 00:00 UTC'))+'</small></div><div class="grow stack kwTaskList" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y">';
+ const p=kwObjectivePeriod(mode),tasks=mode==='daily'?kwBoardDisplayTasks():[],combos=kwObjectiveTasks(mode),n=kwBoardClaimCount(mode,p),total=tasks.length+combos.length;
+ out+='<div class="panel kwTaskSummary"><div class="row"><b>'+L(mode==='daily'?'Tagesaufträge':'Wochenaufträge',mode==='daily'?'Daily tasks':'Weekly tasks',mode==='daily'?'Ежедневные задания':'Еженедельные задания')+'</b><b>'+n+'/'+total+'</b></div><div class="bar"><i style="width:'+(total?100*n/total:0)+'%"></i></div><small>'+ (mode==='daily'?L('Reset 00:00 UTC','Reset 00:00 UTC','Сброс 00:00 UTC'):L('Reset Montag 00:00 UTC','Reset Monday 00:00 UTC','Сброс в понедельник 00:00 UTC'))+'</small>'+kwBoardChestMarkup(mode,p,n,total)+'</div><div class="grow stack kwTaskList" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y">';
  const entries=[...tasks.map(t=>({t,combo:false})),...combos.map(t=>({t,combo:true}))];
  const order=x=>p.claimed[(x.combo?'combo:':'')+x.t.id]?2:(x.combo?kwObjectiveReady(x.t,p):kwBoardProgress(x.t)>=x.t.target)?0:1;
  return out+entries.sort((a,b)=>order(a)-order(b)).map(x=>kwBoardRow(x.t,p,mode,x.combo)).join('')+'</div>';
