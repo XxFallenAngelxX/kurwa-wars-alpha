@@ -65,7 +65,12 @@ assert(read('src/engine/core/05-materials-enemies.js').includes('kwBattleInspect
 assert(read('src/engine/features/04-interface-updates.js').includes('kwBattleInspectSync()'));
 const inspection={hubLabel:(...a)=>a[0],fmt:String,logEscape:String,kwEffectIcon:()=>'',kwBattleEffects:()=>[{id:'blacklist',turns:3},{id:'unknown'}],KW_BATTLE_EFFECTS:{},KW_VIP_SIGNATURES:{blacklist:{n:['Schwarze Liste'],d:['Direkte Treffer versiegeln Spezialeffekte.']}}};
 runInNewContext(core.slice(core.indexOf('function kwBattleInspectLive('),core.indexOf('function kwBattleInspectGear(')),inspection);
-assert.match(inspection.kwBattleInspectLive({foe:{hp:100},e:70,running:true,turn:3},false),/Schwarze Liste · 3/);
+const activeInspection=inspection.kwBattleInspectLive({foe:{hp:100},e:70,running:true,turn:3},false);
+assert.match(activeInspection,/Schwarze Liste · 3/);
+assert.doesNotMatch(activeInspection,/Zeitlupe|Slow motion|Замедление|×0[,.]2/);
+assert.doesNotMatch(core,/Zeitlupe · ×0,2|Slow motion · ×0\.2|Замедление · ×0,2|×0,2/);
+assert(core.includes("${fast?'×3':'×1'}</button>"));
+assert(core.includes('data-kw-fx-speed="${kwBattleInspectSlow(b)?.2:fast?3:1}"'));
 const modal={hidden:true,innerHTML:''};
 const brokenInspection={battle:{running:true},page:'Kampf',skippingBattle:false,kwBattleInspectSlow:()=>false,kwBattleInspectMarkup:()=>{throw Error('inspection failed')},$:()=>modal};
 runInNewContext(core.slice(core.indexOf('function kwBattleInspectShow('),core.indexOf('function kwBattleInspectSync(')),brokenInspection);
