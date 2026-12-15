@@ -571,15 +571,25 @@ const KW_BOARD_POOL=[
 ];
 function kwBoardSelect(day,level){let groups=[...new Set(KW_BOARD_POOL.filter(t=>level>=t.min).map(t=>t.counter))];if(groups.length<10)return [];return Array.from({length:Math.min(15,groups.length)},(_,i)=>{let k=((day+i)%groups.length+groups.length)%groups.length,variants=KW_BOARD_POOL.filter(t=>t.counter===groups[k]&&level>=t.min);return variants[((day+k+Math.floor(day/groups.length))%variants.length+variants.length)%variants.length]})}
 function kwBoardLegacyTasks(level){return ['wins','arena','training','shifts','memory','rooms','purchases','missions',level>=7?'searches':'wins_more',level>=30?'excavations':level>=10?'sacrifices':'arena_more'].map(id=>KW_BOARD_POOL.find(t=>t.id===id))}
-function kwBoardTasks(){let b=kwActivityState().board;return (b.taskIds||kwBoardLegacyTasks(b.level).map(t=>t.id)).map(id=>KW_BOARD_POOL.find(t=>t.id===id)).filter(Boolean)}
-function kwBoardProgress(t){let b=kwActivityState().board,id=t.counter||t.id;return Math.max(0,Math.min(t.target,(kwActivityCounters()[id]||0)-(b.base[id]||0)))}
+function kwTaskTemplateId(id){return String(id).replace(/^r\d+__/,'')}
+function kwTaskInstanceId(p,id){p.repeatSeq=(p.repeatSeq||0)+1;return 'r'+p.repeatSeq+'__'+id}
+function kwTaskNextId(p,mode){
+ const pool=mode==='board'?KW_BOARD_POOL:kwObjectivePool(mode),active=new Set((mode==='board'?p.taskIds:p.comboIds||[]).map(kwTaskTemplateId)),eligible=pool.filter(t=>t.min<=p.level);
+ if(!eligible.length)return null;
+ const start=p.repeatCursor||0;let next=null;
+ for(let n=0;n<eligible.length;n++){const t=eligible[(start+n)%eligible.length];if(!active.has(t.id)){next=t;p.repeatCursor=start+n+1;break}}
+ if(!next){next=eligible[start%eligible.length];p.repeatCursor=start+1}
+ return kwTaskInstanceId(p,next.id);
+}
+function kwBoardTasks(){let b=kwActivityState().board;return (b.taskIds||kwBoardLegacyTasks(b.level).map(t=>t.id)).map(id=>{const t=KW_BOARD_POOL.find(x=>x.id===kwTaskTemplateId(id));return t?{...t,id}:null}).filter(Boolean)}
+function kwBoardProgress(t){let b=kwActivityState().board,id=t.counter||t.id,base=b.taskBase?.[t.id]||b.base;return Math.max(0,Math.min(t.target,(kwActivityCounters()[id]||0)-(base[id]||0)))}
 function kwBoardDisplayTasks(){
  const board=kwActivityState().board,tasks=kwBoardTasks();
  const ready=t=>!board.claimed[t.id]&&kwBoardProgress(t)>=t.target;
  return [...tasks.filter(ready),...tasks.filter(t=>!ready(t))];
 }
 function kwBoardReward(b){return {gold:Math.round(2*(40+12*b.level)),xp:Math.round(2*(15+4*b.level))}}
-function kwBoardClaim(id){if(!kwActivityAccess('SchwarzesBrett'))return false;kwActivityTick();let b=kwActivityState().board,t=kwBoardTasks().find(x=>x.id===id);if(!t||b.claimed[id]||kwBoardProgress(t)<t.target)return false;b.claimed[id]=true;let r=kwBoardReward(b);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true}
+function kwBoardClaim(id){if(!kwActivityAccess('SchwarzesBrett'))return false;kwActivityTick();let b=kwActivityState().board,t=kwBoardTasks().find(x=>x.id===id);if(!t||b.claimed[id]||kwBoardProgress(t)<t.target)return false;b.claimed[id]=true;b.completed=(b.completed||0)+1;let r=kwBoardReward(b);reward(r.gold,r.xp);const next=kwTaskNextId(b,'board');if(next){b.taskIds[b.taskIds.indexOf(id)]=next;b.taskBase??={};b.taskBase[next]=kwActivityCounters()}kwActivityFinish(hubLabel('Auftrag abgeschlossen. Neuer Auftrag verfügbar.','Task completed. New task available.','Задание выполнено. Доступно новое задание.'));return true}
 
 /* Additional objectives reuse the existing counters, period snapshots and reward path. */
 const KW_DAILY_COMBOS=[
@@ -639,21 +649,21 @@ const KW_OBJECTIVE_LABELS={
 function kwObjectiveWeek(day=kwActivityDay()){return Math.floor((day+3)/7)}
 function kwObjectiveTick(a,day){
  const week=kwObjectiveWeek(day);
- if(!a.weekly||week>a.weekly.week)a.weekly={week,level:s.level,base:kwActivityCounters(),claimed:{},comboIds:kwObjectiveSelect('weekly',s.level,week).map(t=>t.id)};
- else {a.weekly.base??={};a.weekly.claimed??={};for(const [id,n] of Object.entries(kwActivityCounters()))if(a.weekly.base[id]===undefined)a.weekly.base[id]=n;}
+ if(!a.weekly||week>a.weekly.week)a.weekly={week,level:s.level,base:kwActivityCounters(),claimed:{},completed:0,taskBase:{},comboIds:kwObjectiveSelect('weekly',s.level,week).map(t=>t.id)};
+ else {a.weekly.base??={};a.weekly.claimed??={};a.weekly.completed??=Object.values(a.weekly.claimed||{}).filter(Boolean).length;a.weekly.taskBase??={};for(const [id,n] of Object.entries(kwActivityCounters()))if(a.weekly.base[id]===undefined)a.weekly.base[id]=n;}
 }
 function kwObjectivePeriod(mode){const a=kwActivityState();return mode==='weekly'?a.weekly:a.board}
 function kwObjectivePool(mode){return mode==='weekly'?KW_WEEKLY_COMBOS:KW_DAILY_COMBOS}
 function kwObjectiveSelect(mode,level,seed){const pool=kwObjectivePool(mode);return pool.filter(t=>!t.group&&t.min<=level).map((t,i)=>{const choices=[t,...pool.filter(v=>v.group===t.id&&v.min<=level)];return choices[((seed+i)%choices.length+choices.length)%choices.length]})}
-function kwObjectiveTasks(mode){const p=kwObjectivePeriod(mode),pool=kwObjectivePool(mode);if(!p)return [];return Array.isArray(p.comboIds)?p.comboIds.map(id=>pool.find(t=>t.id===id)).filter(t=>t&&t.min<=p.level):pool.filter(t=>!t.group&&t.min<=p.level)}
-function kwObjectiveRows(t,p){const counters=kwActivityCounters();return Object.entries(t.goals).map(([id,target])=>({id,target,n:Math.max(0,Math.min(target,(counters[id]||0)-(p.base[id]||0)))}))}
+function kwObjectiveTasks(mode){const p=kwObjectivePeriod(mode),pool=kwObjectivePool(mode);if(!p)return [];return Array.isArray(p.comboIds)?p.comboIds.map(id=>{const t=pool.find(x=>x.id===kwTaskTemplateId(id));return t&&t.min<=p.level?{...t,id}:null}).filter(Boolean):pool.filter(t=>!t.group&&t.min<=p.level)}
+function kwObjectiveRows(t,p){const counters=kwActivityCounters(),base=p.taskBase?.[t.id]||p.base;return Object.entries(t.goals).map(([id,target])=>({id,target,n:Math.max(0,Math.min(target,(counters[id]||0)-(base[id]||0)))}))}
 function kwObjectiveReady(t,p){return kwObjectiveRows(t,p).every(x=>x.n>=x.target)}
 function kwObjectiveReward(p,mode,t){const r=kwBoardReward(p),extra=Math.max(0,Object.keys(t?.goals||{}).length-2),m=mode==='weekly'?5+extra:1.5+.25*extra;return {gold:Math.round(r.gold*m),xp:Math.round(r.xp*m)}}
 function kwObjectiveClaim(mode,id){
  if(!['daily','weekly'].includes(mode)||!kwActivityAccess('SchwarzesBrett'))return false;
  kwActivityTick();const p=kwObjectivePeriod(mode),t=kwObjectiveTasks(mode).find(x=>x.id===id),key='combo:'+id;
  if(!p||!t||p.claimed[key]||!kwObjectiveReady(t,p))return false;
- p.claimed[key]=true;const r=kwObjectiveReward(p,mode,t);reward(r.gold,r.xp);kwActivityFinish(hubLabel('Auftrag abgeschlossen.','Task completed.','Задание выполнено.'));return true;
+ p.claimed[key]=true;p.completed=(p.completed||0)+1;const r=kwObjectiveReward(p,mode,t);reward(r.gold,r.xp);const next=kwTaskNextId(p,mode);if(next){p.comboIds[p.comboIds.indexOf(id)]=next;p.taskBase??={};p.taskBase[next]=kwActivityCounters()}kwActivityFinish(hubLabel('Auftrag abgeschlossen. Neuer Auftrag verfügbar.','Task completed. New task available.','Задание выполнено. Доступно новое задание.'));return true;
 }
 
 /* Milestones are independent per period. Basis-point loot odds; special rarity gates match normal drops. */
@@ -667,6 +677,7 @@ const KW_BOARD_CHEST_ODDS={
 function kwBoardChestPeriod(mode,p){return mode==='weekly'?p.week:p.day}
 function kwBoardClaimCount(mode,p=kwObjectivePeriod(mode)){
  if(!p)return 0;
+ if(Number.isInteger(p.completed))return p.completed;
  return (mode==='daily'?kwBoardTasks():[]).filter(t=>p.claimed[t.id]).length+kwObjectiveTasks(mode).filter(t=>p.claimed['combo:'+t.id]).length;
 }
 function kwBoardChestReward(mode,p,index){
@@ -791,7 +802,7 @@ function kwBoardView(){
  let out='<div class="kwTaskTabs">'+tabs.map(([k,label])=>'<button class="'+(k===mode?'active':'')+'" onclick="kwBoardSetTab(\''+k+'\')">'+label+'</button>').join('')+'</div>';
  if(mode==='login')return out+kwReputationMarkup();
  const p=kwObjectivePeriod(mode),tasks=mode==='daily'?kwBoardDisplayTasks():[],combos=kwObjectiveTasks(mode),n=kwBoardClaimCount(mode,p),total=tasks.length+combos.length;
- out+='<div class="panel kwTaskSummary"><div class="row"><b>'+L(mode==='daily'?'Tagesaufträge':'Wochenaufträge',mode==='daily'?'Daily tasks':'Weekly tasks',mode==='daily'?'Ежедневные задания':'Еженедельные задания')+'</b><b>'+n+'/15</b></div><div class="bar"><i style="width:'+Math.min(100,100*n/15)+'%"></i></div><small>'+total+' '+L('Aufgaben verfügbar · letzte Kiste bei 15 Abschlüssen','tasks available · final chest at 15 completions','заданий доступно · последний сундук за 15 выполнений')+' · '+(mode==='daily'?L('Reset 00:00 UTC','Reset 00:00 UTC','Сброс 00:00 UTC'):L('Reset Montag 00:00 UTC','Reset Monday 00:00 UTC','Сброс в понедельник 00:00 UTC'))+'</small>'+kwBoardChestMarkup(mode,p,n,total)+'</div><div class="grow stack kwTaskList" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y">';
+ out+='<div class="panel kwTaskSummary"><div class="row"><b>'+L(mode==='daily'?'Tagesaufträge':'Wochenaufträge',mode==='daily'?'Daily tasks':'Weekly tasks',mode==='daily'?'Ежедневные задания':'Еженедельные задания')+'</b><b>'+n+'/15</b></div><div class="bar"><i style="width:'+Math.min(100,100*n/15)+'%"></i></div><small>'+total+' '+L('Aufgaben verfügbar · letzte Kiste bei 15 Abschlüssen','tasks available · final chest at 15 completions','заданий доступно · последний сундук за 15 выполнений')+' · '+L('Neue Aufträge rücken nach. Kisten sind bis zum Reset einmalig.','New tasks keep coming. Chests are one-time until reset.','Новые задания появляются постоянно. Сундуки одноразовые до сброса.')+' · '+(mode==='daily'?L('Reset 00:00 UTC','Reset 00:00 UTC','Сброс 00:00 UTC'):L('Reset Montag 00:00 UTC','Reset Monday 00:00 UTC','Сброс в понедельник 00:00 UTC'))+'</small>'+kwBoardChestMarkup(mode,p,n,total)+'</div><div class="grow stack kwTaskList" style="overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y">';
  const entries=[...tasks.map(t=>({t,combo:false})),...combos.map(t=>({t,combo:true}))];
  const order=x=>p.claimed[(x.combo?'combo:':'')+x.t.id]?2:(x.combo?kwObjectiveReady(x.t,p):kwBoardProgress(x.t)>=x.t.target)?0:1;
  return out+entries.sort((a,b)=>order(a)-order(b)).map(x=>kwBoardRow(x.t,p,mode,x.combo)).join('')+'</div>';
