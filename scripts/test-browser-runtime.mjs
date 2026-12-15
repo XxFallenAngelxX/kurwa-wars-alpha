@@ -211,7 +211,7 @@ try{
  assert.deepEqual(cpSocketQa,{added:true,socketed:true,display:true,actual:true,unavailable:true});
  console.log('OK actual socket insertion and equip CP prediction, blocked item preview');
 
- // Merchant preserves stock, price actions and the disabled crystal pack preview.
+ // Merchant preserves stock and price actions; crystal packs use the 1-Gold testing price.
  const shopQa=await page.evaluate(()=>{
   const backup=JSON.parse(JSON.stringify(s)),previous=page;
   try{
@@ -235,12 +235,12 @@ try{
    closeItem();go('Kristallshop');const packs=[...screen.querySelectorAll('.kwCrystalPack')];
    const grid=screen.querySelector('.kwCrystalPacks'),columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
    const boxGrid=grid.getBoundingClientRect(),cardsFit=packs.every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.left>=boxGrid.left-1&&r.right<=boxGrid.right+1&&x.scrollWidth<=x.clientWidth+2});
-   const preview=columns===3&&cardsFit&&packs.length===6&&packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&x.querySelector('button').disabled&&x.querySelector('.kwCrystalTile'+k+' img'))&&!!screen.querySelector('.kwCrystalHeroArt img')&&screen.querySelectorAll('.kwCrystalBenefits>div').length===3&&screen.querySelectorAll('.kwCrystalSticker').length===3;
+   const preview=columns===3&&cardsFit&&packs.length===6&&packs.length===PREMIUM_PACKS.length&&packs.every((x,k)=>{const button=x.querySelector('button');return x.querySelector('b').textContent.includes(fmt(PREMIUM_PACKS[k]))&&button.getAttribute('onclick')==='premiumPurchase('+k+')'&&button.textContent.includes('1 Gold')&&button.disabled===(s.gold<1)&&x.querySelector('.kwCrystalTile'+k+' img')})&&screen.querySelector('.kwCrystalNotice')?.textContent.includes('Private Testing Phase')&&!!screen.querySelector('.kwCrystalHeroArt img')&&screen.querySelectorAll('.kwCrystalBenefits>div').length===3&&screen.querySelectorAll('.kwCrystalSticker').length===3;
    return {six,route,layout,detail,preview,merchantPortrait,merchantSpeech,unchanged:s.gold===gold&&s.premium===premium};
   }finally{closeItem();s=backup;go(previous);save();render()}
  });
  assert.deepEqual(shopQa,{six:true,route:true,layout:true,detail:true,preview:true,merchantPortrait:true,merchantSpeech:true,unchanged:true});
- console.log('OK merchant six slots, details, unchanged stock and non-purchasable crystal preview');
+ console.log('OK merchant six slots, details, unchanged stock and 1-Gold crystal test purchases');
 
  // Exercise the new task tabs and manual login on the real offline runtime.
  const objectivesQa=await page.evaluate(()=>{
@@ -286,12 +286,12 @@ try{
    const stale=!kwMarketTrade(0,m.day-1);
    go('SchwarzesBrett');kwBoardSetTab('daily');const boardHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&!!screen.querySelector('.kwTaskIcon');
    kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===8;
-   go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every(x=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').disabled);
+   go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every((x,k)=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').getAttribute('onclick')==='premiumPurchase('+k+')'&&x.querySelector('button').textContent.includes('1 Gold')&&x.querySelector('button').disabled===(s.gold<1));
    return {count:count===offers.length&&count>=30&&count<=38,hidden,filtered,stale,boardHidden,sprite,crystalHidden,unchanged:JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium};
   }finally{s=backup;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}
  });
  assert.deepEqual(marketQa,{count:true,hidden:true,filtered:true,stale:true,boardHidden:true,sprite:true,crystalHidden:true,unchanged:true});
- console.log('OK scoped market filters, hidden headings, RC sprite and crystal preview');
+ console.log('OK scoped market filters, hidden headings, RC sprite and crystal test-purchase entry points');
 
  // Run the real production markup and filters after the warm offline restart.
  const codexQa=await page.evaluate(async()=>{
