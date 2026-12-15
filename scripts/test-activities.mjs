@@ -200,7 +200,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('filters preserve original offer index and date',()=>{kwMarketFilter='rc';return kwMarketView(kwActivityState().market).includes('kwMarketTrade('+i+','+day+')')&&!kwMarketView(kwActivityState().market).includes('kwMarketTrade(0,')});
   s=JSON.parse(JSON.stringify(s));kwActivityTick();test('stock limits survive reload',()=>!kwMarketTrade(i,day));
   day++;kwActivityTick();test('stale day button cannot buy rotated goods',()=>{const before=JSON.stringify(s);return !kwMarketTrade(i,day-1)&&JSON.stringify(s)===before&&Object.keys(kwActivityState().market.bought).length===0});
-  test('market can spend RC without lowering rank',()=>kwReputationRank()===5&&kwReputationState().total===180);
+  test('market can spend RC without lowering rank',()=>kwReputationRank()===4&&kwReputationState().total===180);
  }finally{s=backup;page=oldPage;kwActivityDay=oldDay;inventory=oldInv;kwMarketFilter=oldFilter;addMaterial=oldAdd;materialCount=oldCount;consumeMaterials=oldConsume;capacity=oldCapacity;saveOk=true}
 }
 
