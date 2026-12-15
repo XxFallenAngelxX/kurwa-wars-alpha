@@ -38,7 +38,7 @@ test("pending claim once",()=>kwActivityClaim()&&!kwActivityState().pending&&inv
 page='SchwarzesBrett';kwActivityTick();delete kwActivityState().board.taskIds;kwActivityTick();test("incomplete task cannot claim",()=>!kwBoardClaim('wins'));s.wins+=5;
 test("daily reward once",()=>kwBoardClaim('wins')&&!kwBoardClaim('wins'));
 test('pool contains 67 unique templates',()=>KW_BOARD_POOL.length===67&&new Set(KW_BOARD_POOL.map(t=>t.id)).size===67);
-test('ten unique daily tasks at each unlock level',()=>[5,7,10,15,25,30,40,50].every(l=>Array.from({length:30},(_,i)=>kwBoardSelect(20000+i,l)).every(tasks=>tasks.length===10&&new Set(tasks.map(t=>t.counter)).size===10&&tasks.every(t=>t.min<=l&&Object.hasOwn(kwActivityCounters(),t.counter)))));
+test('daily task selection expands to 15 unique activities at higher levels',()=>[5,7,10,15,25,30,40,50].every(l=>Array.from({length:30},(_,i)=>kwBoardSelect(20000+i,l)).every(tasks=>tasks.length===Math.min(15,new Set(KW_BOARD_POOL.filter(t=>l>=t.min).map(t=>t.counter)).size)&&new Set(tasks.map(t=>t.counter)).size===tasks.length&&tasks.every(t=>t.min<=l&&Object.hasOwn(kwActivityCounters(),t.counter)))));
 test('daily rotation changes and covers expanded templates',()=>{let all=Array.from({length:365},(_,i)=>kwBoardSelect(20000+i,50).map(t=>t.id));return new Set(all.flat()).size===KW_BOARD_POOL.length&&all.slice(1).every((ids,i)=>ids.join()!==all[i].join())});
 test('existing day selection survives level changes and reload',()=>{let a=kwActivityState(),ids=kwBoardTasks().map(t=>t.id).join(),level=s.level;a.board=JSON.parse(JSON.stringify(a.board));s.level=50;kwActivityTick();s.level=level;return ids===kwBoardTasks().map(t=>t.id).join()});
 
@@ -139,7 +139,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   s={level:40,gold:100,energy:100,premium:12,wins:0,arena:{wins:0,losses:0},training:[0,0,0,0,0],rooms:Array(13).fill(0)};page='SchwarzesBrett';kwActivityDay=()=>day;kwActivityTick();
   const a=kwActivityState(),weekly=a.weekly,daily=a.board;
   test('weekly begins Monday and spans exactly seven UTC days',()=>kwObjectiveWeek(day-1)===kwObjectiveWeek(day)-1&&kwObjectiveWeek(day+6)===kwObjectiveWeek(day)&&kwObjectiveWeek(day+7)===kwObjectiveWeek(day)+1);
-  test('weekly offers 15 tasks at level 40 and eight at level 5',()=>kwObjectiveTasks('weekly').length===15&&kwObjectiveSelect('weekly',5,0).length===8&&KW_WEEKLY_COMBOS.every(t=>Object.keys(t.goals).length>=2));
+  test('weekly offers 20 tasks at level 40 and eight at level 5',()=>kwObjectiveTasks('weekly').length===20&&kwObjectiveSelect('weekly',5,0).length===8&&KW_WEEKLY_COMBOS.every(t=>Object.keys(t.goals).length>=2));
   test('all objective counters and labels exist',()=>[...KW_DAILY_COMBOS,...KW_WEEKLY_COMBOS].every(t=>Object.keys(t.goals).every(k=>Object.hasOwn(kwActivityCounters(),k)&&KW_OBJECTIVE_LABELS[k].length===3)));
   test('weekly cannot be claimed when only one goal is complete',()=>{s.wins=35;return !kwObjectiveClaim('weekly','combat')});
   a.missions=15;a.energySpent=300;
@@ -156,11 +156,15 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   kwBoardTab='login';
   test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+5 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
   const gold=s.gold,xp=s.xp,premium=s.premium;
-  test('manual login grants exactly five coins only',()=>kwReputationClaim()&&s.reputation.coins===5&&s.reputation.total===5&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
+  test('manual login grants first five RC only',()=>kwReputationClaim()&&s.reputation.coins===5&&s.reputation.total===5&&s.reputation.lastBonus===5&&s.reputation.streak===1&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
   s=JSON.parse(JSON.stringify(s));test('same-day reload cannot double claim',()=>!kwReputationClaim()&&s.reputation.coins===5);
   day-=1;test('backdated clock does not allow claim',()=>!kwReputationClaim());day+=3;
-  test('missed days do not reset or grant catch-up coins',()=>kwReputationClaim()&&s.reputation.coins===10&&s.reputation.total===10);
+  test('missed days reset streak without catch-up coins',()=>kwReputationClaim()&&s.reputation.coins===10&&s.reputation.total===10&&s.reputation.lastBonus===5&&s.reputation.streak===1);
   day++;saveOk=false;test('failed save rolls back coin and claimed day',()=>{const old=JSON.stringify(s.reputation);return !kwReputationClaim()&&JSON.stringify(s.reputation)===old});saveOk=true;
+
+  test('login streak follows 5, 10, 20, 25 then 1.25x up to 100',()=>{let expected=[5,10,20,25,31,39,49,61,76,95,100],ok=true;for(let i=0;i<expected.length;i++){day++;const preview=kwReputationLoginPreview(day);if(preview.amount!==expected[i]||preview.streak!==i+1)ok=false;if(!kwReputationClaim())ok=false;}return ok&&kwReputationDailyMultiplier(day)===10});
+  test('missed streak day gives no catch-up and resets to five',()=>{day+=2;return kwReputationLoginPreview(day).amount===5&&kwReputationLoginPreview(day).streak===1});
+  test('rank 20 grants eightfold gameplay factors',()=>kwReputationGameplayFactor('xp',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('gold',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('drop',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('build',{reputation:{coins:0,total:42500}})===8);
   const p=s;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===10);s=p;
   test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===3);
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
@@ -204,7 +208,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
  const original=s,oldPage=page,oldDay=kwActivityDay,oldCapacity=capacity,oldReveal=kwBoardChestReveal,oldBlocked=kwBoardChestBlocked,oldGear=kwBoardChestGear;
  let day=22000,revealed=0,blocked=0,rolled=0;
  try{
-  test('milestone gates preserve progression',()=>[5,15,30].every((l,i)=>kwObjectiveSelect('daily',l,0).length===3+i)&&kwObjectiveSelect('weekly',34,0).length===14&&kwObjectiveSelect('weekly',35,0).length===15);
+  test('milestone gates preserve progression',()=>[5,15,30].every((l,i)=>kwObjectiveSelect('daily',l,0).length===3+i)&&kwObjectiveSelect('weekly',34,0).length===19&&kwObjectiveSelect('weekly',35,0).length===20);
   test('all chest odds sum to exactly 10000',()=>Object.values(KW_BOARD_CHEST_ODDS).flat().every(w=>w.reduce((a,b)=>a+b,0)===10000));
   test('mythic exactly 0.1 percent only in final weekly chest',()=>{for(const mode of ['daily','weekly'])for(let i=0;i<5;i++){let n=0;for(let k=0;k<10000;k++)if(kwBoardChestKind(mode,i,50,(k+.5)/10000)==='myth')n++;if(n!==(mode==='weekly'&&i===4?10:0))return false}return true});
   test('special gear respects level gates',()=>kwBoardChestKind('weekly',4,24,0)==='legendary'&&kwBoardChestKind('weekly',4,25,0)==='relic'&&kwBoardChestKind('weekly',4,30,0)==='set'&&kwBoardChestKind('weekly',4,50,0)==='myth');
@@ -212,6 +216,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   s={level:50,gold:100,premium:0,energy:100,bag:[],training:[],rooms:[],arena:{wins:0,losses:0}};page='SchwarzesBrett';kwActivityDay=()=>day;capacity=true;kwActivityTick();
   kwBoardChestGear=(mode,i,level)=>{rolled++;return {id:'chest-'+rolled,l:level,r:4}};
   kwBoardChestReveal=()=>{revealed++};kwBoardChestBlocked=()=>{blocked++};
+  test('chest RC uses daily login multiplier and normal tasks do not pay RC',()=>{s.reputation={coins:0,total:0,lastDay:day,streak:11,lastBonus:100};const daily=kwBoardChestReward('daily',kwObjectivePeriod('daily'),0),weekly=kwBoardChestReward('weekly',kwObjectivePeriod('weekly'),0);return daily.rc===10&&daily.rcMultiplier===10&&weekly.rc===20&&weekly.rcMultiplier===10&&kwBoardReward(kwObjectivePeriod('daily')).rc===undefined&&kwObjectiveReward(kwObjectivePeriod('daily'),'daily',kwObjectiveTasks('daily')[0]).rc===undefined});
   test('chest rejects insufficient progress',()=>!kwBoardChestClaim('daily',5,day)&&rolled===0);
   for(const t of kwBoardTasks())kwActivityState().board.claimed[t.id]=true;
   for(const t of kwObjectiveTasks('daily'))kwActivityState().board.claimed['combo:'+t.id]=true;
