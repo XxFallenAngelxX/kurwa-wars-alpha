@@ -68,3 +68,7 @@ const feedback=id==='SchwarzesBrett'?'':id==='Schwarzmarkt'?a.marketLast:a.last;
 kwActivityRecoverEncounter();
 let kwActivityClockKey='';
 setInterval(()=>{kwActivityTick();if(!KW_ACTIVITY_NAMES[page]||battle?.running||onboard52||!$('modal').hidden)return;const k=page+'|'+s.energy+'|'+kwActivityDay();if(k!==kwActivityClockKey){kwActivityClockKey=k;render()}},1000);
+
+// Lifetime market activity counter; this file loads after the core statistics module.
+const kwStatsMarketTradeBase=kwMarketTrade;
+kwMarketTrade=function(...args){const ok=kwStatsMarketTradeBase(...args);if(ok&&typeof kwLifetimeStats==='function'){kwLifetimeStats().marketTrades++;save()}return ok};
