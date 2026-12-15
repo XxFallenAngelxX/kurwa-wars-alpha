@@ -574,10 +574,10 @@ function kwBoardLegacyTasks(level){return ['wins','arena','training','shifts','m
 function kwTaskTemplateId(id){return String(id).replace(/^r\d+__/,'')}
 function kwTaskInstanceId(p,id){p.repeatSeq=(p.repeatSeq||0)+1;return 'r'+p.repeatSeq+'__'+id}
 function kwTaskNextId(p,mode){
- const pool=mode==='board'?KW_BOARD_POOL:kwObjectivePool(mode),active=new Set((mode==='board'?p.taskIds:p.comboIds||[]).map(kwTaskTemplateId)),eligible=pool.filter(t=>t.min<=p.level);
+ const pool=mode==='board'?KW_BOARD_POOL:kwObjectivePool(mode),ids=mode==='board'?p.taskIds:p.comboIds||[],group=t=>mode==='board'?(t.counter||t.id):(t.group||t.id),active=new Set(ids.map(id=>pool.find(t=>t.id===kwTaskTemplateId(id))).filter(Boolean).map(group)),eligible=pool.filter(t=>t.min<=p.level);
  if(!eligible.length)return null;
  const start=p.repeatCursor||0;let next=null;
- for(let n=0;n<eligible.length;n++){const t=eligible[(start+n)%eligible.length];if(!active.has(t.id)){next=t;p.repeatCursor=start+n+1;break}}
+ for(let n=0;n<eligible.length;n++){const t=eligible[(start+n)%eligible.length];if(!active.has(group(t))){next=t;p.repeatCursor=start+n+1;break}}
  if(!next){next=eligible[start%eligible.length];p.repeatCursor=start+1}
  return kwTaskInstanceId(p,next.id);
 }
