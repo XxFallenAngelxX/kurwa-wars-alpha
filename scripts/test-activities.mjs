@@ -177,8 +177,9 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   addMaterial=(k,n)=>{s.testInventory[k]=(s.testInventory[k]||0)+n;return n};
   materialCount=k=>s.testInventory[k]||0;
   consumeMaterials=req=>{if(Object.entries(req).some(([k,n])=>materialCount(k)<n))return false;for(const [k,n] of Object.entries(req))s.testInventory[k]-=n;return true};
-  test('market rotation 20–30 distinct goods and all four methods across 365 days',()=>{let counts=new Set();for(let d=day;d<day+365;d++){const offers=kwMarketOffers(d);counts.add(offers.length);if(offers.length<20||offers.length>30||new Set(offers.map(o=>o.key)).size!==offers.length||new Set(offers.map(o=>o.method)).size!==4||offers.some(o=>o.source===o.key||!Number.isSafeInteger(o.amount)||o.amount<1))return false;}return counts.size===11});
+  test('market rotation 30–38 distinct goods and all four methods across 365 days',()=>{let counts=new Set();for(let d=day;d<day+365;d++){const offers=kwMarketOffers(d);counts.add(offers.length);if(offers.length<30||offers.length>38||new Set(offers.map(o=>o.key)).size!==offers.length||new Set(offers.map(o=>o.method)).size!==4||offers.some(o=>o.source===o.key||!Number.isSafeInteger(o.amount)||o.amount<1))return false;}return counts.size===9});
   const offers=kwMarketOffers(day);
+  test('market cards show sold-out state and unavailable placeholder styling',()=>{let html=kwMarketView(kwActivityState().market);return html.includes('kwMarketBrand')&&html.includes('kwMarketMethod')&&kwMarketView({...kwActivityState().market,bought:Object.fromEntries(kwMarketOffers(day).map((o,i)=>[i,o.limit]))}).includes('AUSVERKAUFT')});
   test('same day stock stable and next day changes',()=>JSON.stringify(offers)===JSON.stringify(kwMarketOffers(day))&&JSON.stringify(offers)!==JSON.stringify(kwMarketOffers(day+1)));
   for(const method of ['cash','material','rc','crystal']){
    const i=offers.findIndex(o=>o.method===method),o=offers[i];

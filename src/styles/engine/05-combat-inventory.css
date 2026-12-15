@@ -602,3 +602,26 @@ img[src*="#kw-foe-v"]:where(:not(.unknownImg):not(.codexEntry.unknown img)){filt
 @media(max-height:570px){#app .kwRepBadge>.kwRCCoin{width:19px;height:19px}#app .kwRepBadge{bottom:24px;min-height:19px}#app .kwTaskCard{grid-template-columns:30px minmax(0,1fr);padding:5px}#app .kwTaskIcon{font-size:20px}#app .kwMarketOffer{grid-template-columns:38px minmax(0,1fr) auto}#app .kwMarketArt{width:38px;height:38px}}
 #app #screen>.kwRedundantHeading{display:none!important}
 #app .kwTaskIcon img{width:100%;height:auto;max-height:54px;object-fit:contain;filter:drop-shadow(0 2px 3px #0008)}
+
+/* Black-market board: underground catalogue, clear stock state and unavailable slots. */
+#app .kwMarketBrand{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 2px 8px;border-bottom:1px solid #a87c4766}
+#app .kwMarketEmblem{display:grid;place-items:center;width:34px;height:34px;border:1px solid #bb765b;border-radius:7px;background:linear-gradient(145deg,#4a252b,#17131b);color:#f18a72;font-size:21px;text-shadow:0 0 8px #f34d3d88}
+#app .kwMarketBrand>div{display:grid;gap:2px;min-width:0}
+#app .kwMarketBrand b{font-size:11px;letter-spacing:.13em;color:#f0c58c}
+#app .kwMarketBrand small{font-size:10px;color:#c4a99b}
+#app .kwMarketSignal{padding:3px 5px;border:1px solid #9a514b;border-radius:4px;color:#ff9588;font-size:9px;font-weight:900;letter-spacing:.1em}
+#app .kwMarketOffer{grid-template-columns:58px minmax(0,1fr) minmax(50px,auto);background:linear-gradient(115deg,#3b2936,#201a22 76%);border-color:#9c704b;box-shadow:inset 0 1px #e0b36a20,0 2px 5px #0005}
+#app .kwMarketVisual{position:relative;width:58px;height:58px;display:grid;place-items:center;overflow:hidden;border:1px solid #795b4b;border-radius:7px;background:radial-gradient(circle at 50% 35%,#705064,#241b27 72%)}
+#app .kwMarketArt{width:100%;height:100%;padding:3px}
+#app .kwMarketMethod{display:inline-flex;align-items:center;min-height:17px;padding:2px 5px;border:1px solid #866747;border-radius:4px;background:#1a151e;color:#e5c18d;font-size:9px;font-weight:800;white-space:nowrap}
+#app .kwMarketAvailability{color:#d5bda2}
+#app .kwMarketStamp{position:absolute;left:-9px;right:-9px;top:20px;transform:rotate(-17deg);padding:2px 0;border:1px solid #ff5b56;background:#541c25ef;color:#ff9a91;text-align:center;font-size:8px;font-weight:1000;letter-spacing:.08em;text-shadow:0 1px #23080b;box-shadow:0 1px 3px #000a}
+#app .kwMarketOffer.isSoldOut{background:linear-gradient(115deg,#29262a,#1b1a1e);border-color:#625a59}
+#app .kwMarketOffer.isSoldOut .kwMarketVisual{background:linear-gradient(145deg,#29272a,#18171a);border-color:#625a59}
+#app .kwMarketOffer.isSoldOut .kwMarketArt{filter:grayscale(1) opacity(.5)}
+#app .kwMarketOffer.isSoldOut .kwMarketInfo>b{color:#a7a0a0}
+#app .kwMarketOffer.isSoldOut .kwMarketAvailability{color:#c47d77}
+#app .kwMarketOffer.isUnavailable{background:linear-gradient(115deg,#29262a,#1b1a1e);border-color:#625a59}
+#app .kwMarketOffer.isUnavailable .kwMarketVisual{background:linear-gradient(145deg,#29272a,#18171a);border-color:#625a59}
+#app .kwMarketEmptyArt{font-size:31px;color:#777078}
+@media(max-height:570px){#app .kwMarketOffer{grid-template-columns:42px minmax(0,1fr) auto}#app .kwMarketVisual{width:42px;height:42px}#app .kwMarketStamp{top:14px;font-size:7px}#app .kwMarketBrand{grid-template-columns:30px minmax(0,1fr) auto;gap:5px;padding-bottom:5px}#app .kwMarketEmblem{width:28px;height:28px;font-size:17px}}
