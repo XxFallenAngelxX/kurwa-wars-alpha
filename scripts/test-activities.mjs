@@ -146,7 +146,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   a.missions=15;a.energySpent=300;
   const beforeWeekly=kwObjectiveTasks('weekly').map(t=>t.id);test('weekly repeatable claim replaces completed task',()=>{const gold=s.gold,r=kwObjectiveReward(weekly,'weekly',kwObjectiveTasks('weekly').find(t=>t.id==='combat'));return kwObjectiveClaim('weekly','combat')&&s.gold===gold+r.gold&&kwObjectiveTasks('weekly').length===beforeWeekly.length&&!kwObjectiveTasks('weekly').some(t=>t.id==='combat')&&kwObjectiveTasks('weekly').some(t=>/^r[0-9]+__/.test(t.id))&&!kwObjectiveClaim('weekly','combat')});
   s.arena.wins=2;
-  test('daily composite uses existing counters and separate claim key',()=>{const gold=s.gold;return kwObjectiveClaim('daily','combat')&&s.gold===gold+kwObjectiveReward(daily,'daily',kwObjectiveTasks('daily').find(t=>t.id==='combat')).gold&&!kwObjectiveClaim('daily','combat')});
+  test('daily composite uses existing counters and separate claim key',()=>{const gold=s.gold,task=kwObjectiveTasks('daily').find(t=>t.id==='combat'),expected=kwObjectiveReward(daily,'daily',task).gold;return !!task&&kwObjectiveClaim('daily','combat')&&s.gold===gold+expected&&!kwObjectiveClaim('daily','combat')});
   const old=JSON.stringify(weekly);s.activities62=JSON.parse(JSON.stringify(a));kwActivityTick();
   test('weekly claims survive reload and level changes',()=>JSON.stringify(kwActivityState().weekly)===old&&!kwObjectiveClaim('weekly','combat'));
   day++;kwActivityTick();
