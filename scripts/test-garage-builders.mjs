@@ -15,6 +15,7 @@ const AudioGame={fx(){}};
 function kwReputationState(state=s){return state.reputation||{total:0,coins:0}}
 const thresholds=[0,25,75,150,300,550,900,1400,2100,3000,4200,5800,7800,10300,13400,17200,21800,27400,34200,42500];
 function kwReputationRank(r=kwReputationState()){return thresholds.filter(n=>r.total>=n).length||1}
+function gmTimeFactor(){return 1}
 function regenStep(){return 100}
 function regenAt(now){s.last=Math.max(s.last,now)}
 function kwActivityTick(){completedTicks++}
