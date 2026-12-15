@@ -672,7 +672,7 @@ function kwBoardClaimCount(mode,p=kwObjectivePeriod(mode)){
 function kwBoardChestReward(mode,p,index){
  const r=kwBoardReward(p),weekly=mode==='weekly',multiplier=kwReputationDailyMultiplier();
  const baseRC=(weekly?[2,3,4,5,7]:[1,1,2,2,3])[index];
- return {gold:Math.round(r.gold*(weekly?[3,4,5,7,10]:[1,1.5,2,3,4])[index]),crystals:(weekly?[1,2,3,4,5]:[0,0,1,1,2])[index],rc:baseRC*multiplier,rcMultiplier:multiplier};
+ return {gold:Math.round(r.gold*(weekly?[3,4,5,7,10]:[1,1.5,2,3,4])[index]),crystals:(weekly?[1,1,2,3,4]:[0,0,1,1,2])[index],rc:baseRC*multiplier,rcMultiplier:multiplier};
 }
 function kwBoardChestKind(mode,index,level,roll=Math.random()){
  const weights=KW_BOARD_CHEST_ODDS[mode][index],n=Math.min(9999,Math.max(0,Math.floor(roll*10000)));
@@ -748,7 +748,7 @@ function kwReputationLoginPreview(day=kwActivityDay()){
 }
 function kwReputationReady(day=kwActivityDay()){
  const r=kwReputationState(),preview=kwReputationLoginPreview(day);
- return !onboard52&&!battle?.running&&kwReputationValid(r)&&!preview.claimed&&r.total<=Number.MAX_SAFE_INTEGER-preview.amount&&r.coins<=Number.MAX_SAFE_INTEGER-preview.amount;
+ return !onboard52&&!battle?.running&&kwReputationValid(r)&&!preview.claimed&&(r.lastDay===null||day>r.lastDay)&&r.total<=Number.MAX_SAFE_INTEGER-preview.amount&&r.coins<=Number.MAX_SAFE_INTEGER-preview.amount;
 }
 function kwReputationAdd(amount){
  if(!Number.isSafeInteger(amount)||amount<=0)return false;
