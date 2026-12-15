@@ -71,4 +71,4 @@ setInterval(()=>{kwActivityTick();if(!KW_ACTIVITY_NAMES[page]||battle?.running||
 
 // Lifetime market activity counter; this file loads after the core statistics module.
 const kwStatsMarketTradeBase=kwMarketTrade;
-kwMarketTrade=function(...args){const ok=kwStatsMarketTradeBase(...args);if(ok&&typeof kwLifetimeStats==='function'){kwLifetimeStats().marketTrades++;save()}return ok};
+kwMarketTrade=function(...args){const ok=kwStatsMarketTradeBase(...args);if(ok&&typeof kwStatsAdd==='function'){kwStatsAdd('marketTrades',1);save()}return ok};
