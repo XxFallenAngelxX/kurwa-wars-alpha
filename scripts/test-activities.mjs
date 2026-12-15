@@ -165,7 +165,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('login streak follows 5, 10, 20, 25 then 1.25x up to 100',()=>{let expected=[5,10,20,25,31,39,49,61,76,95,100],ok=true;for(let i=0;i<expected.length;i++){day++;const preview=kwReputationLoginPreview(day);if(preview.amount!==expected[i]||preview.streak!==i+1)ok=false;if(!kwReputationClaim())ok=false;}return ok&&kwReputationDailyMultiplier(day)===10});
   test('missed streak day gives no catch-up and resets to five',()=>{day+=2;return kwReputationLoginPreview(day).amount===5&&kwReputationLoginPreview(day).streak===1});
   test('rank 20 grants eightfold gameplay factors',()=>kwReputationGameplayFactor('xp',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('gold',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('drop',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('build',{reputation:{coins:0,total:42500}})===8);
-  const p=s;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===10);s=p;
+  const p=s,priorProfileCoins=p.reputation.coins;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===priorProfileCoins);s=p;
   test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===3);
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
 }
