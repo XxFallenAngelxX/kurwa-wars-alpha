@@ -582,7 +582,7 @@ function kwTaskNextId(p,mode){
  return kwTaskInstanceId(p,next.id);
 }
 function kwBoardTasks(){let b=kwActivityState().board;return (b.taskIds||kwBoardLegacyTasks(b.level).map(t=>t.id)).map(id=>{const t=KW_BOARD_POOL.find(x=>x.id===kwTaskTemplateId(id));return t?{...t,id}:null}).filter(Boolean)}
-function kwBoardProgress(t){let b=kwActivityState().board,id=t.counter||t.id,base=b.taskBase?.[t.id]||b.base;return Math.max(0,Math.min(t.target,(kwActivityCounters()[id]||0)-(base[id]||0)))}
+function kwBoardProgress(t){let b=kwActivityState().board,id=kwTaskTemplateId(t.counter||t.id),base=b.taskBase?.[t.id]||b.base;return Math.max(0,Math.min(t.target,(kwActivityCounters()[id]||0)-(base[id]||0)))}
 function kwBoardDisplayTasks(){
  const board=kwActivityState().board,tasks=kwBoardTasks();
  const ready=t=>!board.claimed[t.id]&&kwBoardProgress(t)>=t.target;
