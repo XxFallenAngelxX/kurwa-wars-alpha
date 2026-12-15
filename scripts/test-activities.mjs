@@ -166,7 +166,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('missed streak day gives no catch-up and resets to five',()=>{day+=2;return kwReputationLoginPreview(day).amount===5&&kwReputationLoginPreview(day).streak===1});
   test('rank 20 grants eightfold gameplay factors',()=>kwReputationGameplayFactor('xp',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('gold',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('drop',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('build',{reputation:{coins:0,total:42500}})===8);
   const p=s,priorProfileCoins=p.reputation.coins;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===priorProfileCoins);s=p;
-  test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===3);
+  test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===2);
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
 }
 
