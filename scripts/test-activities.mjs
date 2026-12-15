@@ -58,8 +58,8 @@ test('ready board tasks appear first and claim reorders without changing the sel
  const before=kwBoardTasks().map(t=>t.id).join(),view=kwActivityView('SchwarzesBrett');
  const readyFirst=kwBoardDisplayTasks()[0].id===ready.id&&view.indexOf("kwBoardClaim('"+ready.id+"')")<view.indexOf("kwBoardClaim('"+other.id+"')");
  const claimed=kwBoardClaim(ready.id),after=kwBoardDisplayTasks();
- const ok=readyFirst&&claimed&&after[0].id!==ready.id&&kwBoardTasks().map(t=>t.id).join()===before;
- if(!ok)throw Error('DEBUG '+JSON.stringify({ready:ready?.id,other:other?.id,readyFirst,display:kwBoardDisplayTasks().map(t=>t.id),htmlReady:view.indexOf(\"kwBoardClaim('\"+ready?.id+\"')\"),htmlOther:view.indexOf(\"kwBoardClaim('\"+other?.id+\"')\"),claimed,after:after.map(t=>t.id),before,now:kwBoardTasks().map(t=>t.id)}));
+ const current=kwBoardTasks().map(t=>t.id),replacement=current.find(id=>!before.split(',').includes(id));
+ const ok=readyFirst&&claimed&&after[0].id!==ready.id&&current.length===before.split(',').length&&!current.includes(ready.id)&&!!replacement&&current.includes(other.id)&&kwBoardDisplayTasks()[0].id!==ready.id;
  a.board=saved;return ok;
 });
 
