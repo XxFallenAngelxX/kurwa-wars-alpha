@@ -19,7 +19,64 @@ function kwNameplateLabel(k){return {Classic:hubLabel('Klassisch','Classic','К�
 function kwNameplateMarkup(k,name){return '<span class="kwNameplate kwNameplate'+k+'"><span class="kwNameplateName">'+name+'</span></span>'}
 function kwChooseNameplate(k){if(!KW_NAMEPLATE_STYLES.includes(k))return false;kwNameplatePick=k;document.querySelectorAll('[data-nameplate]').forEach(b=>{b.classList.toggle('active',b.dataset.nameplate===k);b.setAttribute('aria-pressed',String(b.dataset.nameplate===k))});return true}
 
-function openStatsModal(){if(!s)return;const metrics=[{label:hubLabel('Siege','Wins','Победы'),value:num(s.wins||0)},{label:hubLabel('Dungeonbosse','Dungeon bosses','Боссы подземелий'),value:num(s.d.reduce((a,b)=>a+b,0))+' / '+num(zones.reduce((n,z)=>n+z[2].length,0))},{label:hubLabel('Abgrund','Abyss','Бездна'),value:num(s.tower||0)},{label:hubLabel('Spielerstufe','Player level','Уровень игрока'),value:num(s.level||1)},{label:hubLabel('Geldbestand','Money held','Деньги'),value:num(s.gold||0)+' $'},{label:hubLabel('Gegenstände im Rucksack','Items in backpack','Предметы в рюкзаке'),value:num(s.bag.length)}];$('modal').hidden=false;$('modal').innerHTML='<div class="sheet"><div class="row"><b>'+hubLabel('Statistiken','Statistics','Статистика')+'</b><button onclick="closeItem()" aria-label="Schließen">×</button></div><div class="settings51StatsList">'+metrics.map(m=>'<div class="row"><span>'+m.label+'</span><b>'+m.value+'</b></div>').join('')+'</div><button class="primary" onclick="closeItem()">'+hubLabel('Schließen','Close','Закрыть')+'</button></div>'}
+function kwStatsUnits(items){return (Array.isArray(items)?items:[]).reduce((n,i)=>n+(i?(isMaterial(i)?Math.max(0,Number(i.qty)||0):1):0),0)}
+function openStatsModal(){
+ if(!s)return;
+ const L=hubLabel,fmtStat=v=>fmt(Math.max(0,Number(v)||0));
+ const bag=Array.isArray(s.bag)?s.bag:[],warehouse=Array.isArray(s.hq?.warehouse)?s.hq.warehouse:[],equipped=Array.isArray(s.eq)?s.eq.filter(Boolean).length:0;
+ const bagMaterials=bag.filter(isMaterial).reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0),warehouseUnits=kwStatsUnits(warehouse);
+ const stash=Array.isArray(s.gemLab?.stash)?s.gemLab.stash:[],stashUnits=stash.reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0);
+ const bosses=(Array.isArray(s.d)?s.d:[]).reduce((n,v)=>n+Math.max(0,Number(v)||0),0),bossTotal=zones.reduce((n,z)=>n+z[2].length,0);
+ const completedZones=zones.reduce((n,z,i)=>n+((s.d?.[i]||0)>=z[2].length?1:0),0),unlockedZones=(Array.isArray(s.keys)?s.keys:[]).filter(Boolean).length;
+ const arena=s.arena||{},arenaWins=arena.wins||0,arenaLosses=arena.losses||0,arenaGames=arenaWins+arenaLosses;
+ const codexItems=Object.values(s.codex?.items||{}).filter(Boolean).length,codexFoes=Object.values(s.codex?.foes||{}).filter(Boolean).length;
+ const activeJobs=[s.travel,s.shift,s.roomJob,s.hq?.job,s.fleet?.job,...(Array.isArray(s.gemLab?.jobs)?s.gemLab.jobs:[])].filter(Boolean).length;
+ const hqLevels=Array.isArray(s.hq?.lv)?s.hq.lv.reduce((n,v)=>n+Math.max(0,Number(v)||0),0):0;
+ const group=(title,rows)=>'<section class="kwStatsGroup"><h3>'+title+'</h3><div class="kwStatsGrid">'+rows.map(([label,value])=>'<div class="kwStatsMetric"><span>'+label+'</span><b>'+value+'</b></div>').join('')+'</div></section>';
+ const progress=[
+  [L('Spielerstufe','Player level','Уровень игрока'),fmtStat(s.level||1)],
+  [L('Erfahrung','Experience','Опыт'),fmtStat(s.xp||0)+' XP'],
+  [L('Kampfkraft','Combat power','Боевая мощь'),fmtStat(combatPower())+' CP'],
+  [L('Kampfsiege insgesamt','Total battle wins','Всего побед'),fmtStat(s.wins||0)],
+  [L('Bossfortschritt','Boss progress','Прогресс боссов'),fmtStat(bosses)+' / '+fmtStat(bossTotal)],
+  [L('Abgeschlossene Dungeons','Completed dungeons','Пройденные подземелья'),fmtStat(completedZones)+' / '+fmtStat(zones.length)],
+  [L('Freigeschaltete Dungeons','Unlocked dungeons','Открытые подземелья'),fmtStat(unlockedZones)+' / '+fmtStat(zones.length)],
+  [L('Höchste Turmetage','Highest tower floor','Максимальный этаж башни'),fmtStat(s.tower||0)]
+ ];
+ const economy=[
+  [L('Bargeldbestand','Cash balance','Баланс наличных'),fmtStat(s.gold||0)+' $'],
+  [L('Kristallbestand','Crystal balance','Баланс кристаллов'),fmtStat(s.premium||0)+' ◆'],
+  [L('Reputationsmünzen','Reputation coins','Монеты репутации'),fmtStat(s.reputation?.coins||0)+' RC']
+ ];
+ const inventory=[
+  [L('Belegte Rucksackplätze','Backpack slots used','Занято слотов рюкзака'),bag.length+' / '+BAG_CAP],
+  [L('Freie Rucksackplätze','Free backpack slots','Свободные слоты рюкзака'),fmtStat(Math.max(0,BAG_CAP-bag.length))],
+  [L('Angelegte Ausrüstung','Equipped gear','Надетое снаряжение'),equipped+' / '+GEAR_SLOTS],
+  [L('Materialeinheiten im Rucksack','Material units in backpack','Материалы в рюкзаке'),fmtStat(bagMaterials)],
+  [L('Lagerplätze belegt','Warehouse slots used','Занято слотов склада'),warehouse.length+' / '+warehouseCap()],
+  [L('Einheiten im Hauptlager','Units in main warehouse','Единиц на основном складе'),fmtStat(warehouseUnits)],
+  [L('Edelsteine im Edelsteinlager','Gems in gem stash','Самоцветы в хранилище'),fmtStat(stashUnits)]
+ ];
+ const arenaRows=[
+  [L('Arena-Siege','Arena wins','Победы на арене'),fmtStat(arenaWins)],
+  [L('Arena-Niederlagen','Arena losses','Поражения на арене'),fmtStat(arenaLosses)],
+  [L('Arena-Siegquote','Arena win rate','Процент побед на арене'),arenaGames?(100*arenaWins/arenaGames).toFixed(1)+' %':'—'],
+  [L('Aktuelle Siegesserie','Current win streak','Текущая серия побед'),fmtStat(arena.streak||0)],
+  [L('Beste Siegesserie','Best win streak','Лучшая серия побед'),fmtStat(arena.best||arena.streak||0)],
+  [L('Arena-Wertung','Arena rating','Рейтинг арены'),fmtStat(arena.rating||0)]
+ ];
+ const collection=[
+  [L('Gefundene Ausrüstungsarten','Equipment types discovered','Найденные виды снаряжения'),fmtStat(codexItems)+' / '+fmtStat(catalog.length)],
+  [L('Entdeckte Gegnertypen','Enemy types discovered','Открытые типы врагов'),fmtStat(codexFoes)+' / '+fmtStat(foeCatalog.length)],
+  [L('Freigeschaltete Erfolge','Achievements unlocked','Открытые достижения'),fmtStat(typeof badgeCount==='function'?badgeCount():0)+' / '+fmtStat(typeof badgeDefs!=='undefined'?badgeDefs.length:0)],
+  [L('Abgeschlossene Nachtschichten','Completed night shifts','Завершённые ночные смены'),fmtStat(s.shifts||0)],
+  [L('Verdienter Schichtlohn','Earned shift pay','Заработок за смены'),fmtStat(s.earnedShift||0)+' $'],
+  [L('HQ-Ausbaustufen gesamt','Total HQ upgrade levels','Уровни улучшений штаба'),fmtStat(hqLevels)],
+  [L('Laufende Aufträge','Active jobs','Активные задания'),fmtStat(activeJobs)]
+ ];
+ $('modal').hidden=false;
+ $('modal').innerHTML='<div class="sheet kwStatsSheet"><div class="row"><b>'+L('Spielstatistiken','Game statistics','Статистика игры')+'</b><button onclick="closeItem()" aria-label="'+L('Schließen','Close','Закрыть')+'">×</button></div><div class="kwStatsIntro">'+L('Dein Fortschritt, deine Bestände und deine tatsächlichen Spielleistungen.','Your progress, stock and actual gameplay records.','Ваш прогресс, запасы и реальные игровые результаты.')+'</div>'+group(L('Charakter & Fortschritt','Character & progress','Персонаж и прогресс'),progress)+group(L('Wirtschaft','Economy','Экономика'),economy)+group(L('Inventar & Lager','Inventory & storage','Инвентарь и склад'),inventory)+group('Arena',arenaRows)+group(L('Sammlung & Aktivitäten','Collection & activities','Коллекция и активность'),collection)+'<button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div>';
+}
 function profileView(){if(serverBoot)return `<button onclick="go('Mehr')">‹ ${hubLabel('Einstellungen','Settings','Настройки')}</button><div class="panel"><h3>${profileNameHtml()}</h3><small>Server-Sandbox · ${gmAllowed()?'GM':'Spieler'} · nicht ranglistenfähig</small><p id="serverSync">${serverSyncMessage}</p></div><button onclick="serverPortal()">Server-Portal / Konto wechseln</button><button onclick="serverFlush()">Jetzt speichern</button>`;let list=profiles.filter(p=>(p.role==='player'||KW_DEV_BUILD)&&(!onboard52||p.id!=='guest'||hasGuestSave));return `${onboard52?`<div class="panel"><b>${hubLabel('Spielerprofil auswählen oder erstellen','Choose or create a player profile','Выберите или создайте профиль')}</b><small>${hubLabel('Dein Fortschritt bleibt deinem Profil zugeordnet.','Progress belongs to your profile.','Прогресс привязан к профилю.')}</small></div>`:`<button onclick="go('Mehr')">‹ ${hubLabel('Einstellungen','Settings','Настройки')}</button>`}<div class="panel profilePanel" ${onboard52?'hidden':''}><div class="row"><img class="profileIcon" src="${profileArt()}"><div><b>${profileNameHtml()}</b><small>${gmAllowed()?'GM · DEV':hubLabel('Lokales Spielerprofil','Local player profile','Локальный профиль')}</small></div></div><button onclick="profileEdit52()">${hubLabel('Name & Profilbild bearbeiten','Edit name & avatar','Изменить имя и аватар')}</button><small>${hubLabel('Profile gelten nur für diesen Browser. Kein Online-Login.','Profiles are local to this browser. No online login.','Профили только в этом браузере. Нет онлайн-входа.')}</small></div><div class="profileList grow">${list.map(p=>`<button class="profileEntry ${p.id===activeProfile.id&&!onboard52?'active':''}" onclick="profileSelect('${p.id}')" ${p.id===activeProfile.id&&!onboard52?'disabled':''}><img src="${profileArt(p)}"><span>${profileEscape(p.name)}${p.role==='gm'?' · GM':''}<small>Lv ${profileRead(profileKey(p))?.level||1}</small></span><b>${p.id===activeProfile.id&&!onboard52?'✓':'›'}</b></button>`).join('')}</div><button class="primary" onclick="profileCreateDialog()">${hubLabel('Neues Profil erstellen','Create profile','Создать профиль')}</button>${KW_DEV_BUILD?`<button onclick="openLocalGM()">GM · ${hubLabel('Lokales Testprofil','Local test profile','Локальный тестовый профиль')}</button>`:''}`}
 function openLocalGM(){let p=localGMProfile();if(p)profileSelect(p.id)}
 function profileCreateDialog(){avatarPick=0;$('modal').hidden=false;$('modal').innerHTML=`<div class="sheet"><div class="row"><b>${hubLabel('Charakter erstellen','Create character','Создать персонажа')}</b><button onclick="closeItem()">×</button></div><input id="profileInput" maxlength="20" placeholder="${hubLabel('Spielername','Player name','Имя игрока')}" autocomplete="off"><div class="avatarPicker">${PROFILE_AVATARS.map((art,i)=>`<button class="${i===0?'active':''}" aria-label="Avatar ${i+1}" onclick="chooseProfileAvatar(${i})"><img src="${art}"></button>`).join('')}</div><small id="profileError">${hubLabel('3–20 Zeichen. GM-Namen sind reserviert.','3–20 characters. GM names are reserved.','3–20 символов. Имена GM зарезервированы.')}</small><button class="primary" onclick="submitProfile()">${hubLabel('Erstellen & spielen','Create & play','Создать и играть')}</button></div>`}
