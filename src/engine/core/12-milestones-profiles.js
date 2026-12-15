@@ -19,64 +19,87 @@ function kwNameplateLabel(k){return {Classic:hubLabel('Klassisch','Classic','К�
 function kwNameplateMarkup(k,name){return '<span class="kwNameplate kwNameplate'+k+'"><span class="kwNameplateName">'+name+'</span></span>'}
 function kwChooseNameplate(k){if(!KW_NAMEPLATE_STYLES.includes(k))return false;kwNameplatePick=k;document.querySelectorAll('[data-nameplate]').forEach(b=>{b.classList.toggle('active',b.dataset.nameplate===k);b.setAttribute('aria-pressed',String(b.dataset.nameplate===k))});return true}
 
-function kwStatsUnits(items){return (Array.isArray(items)?items:[]).reduce((n,i)=>n+(i?(isMaterial(i)?Math.max(0,Number(i.qty)||0):1):0),0)}
+// Lifetime RPG statistics: event counters are persisted with the character save.
+const KW_LIFETIME_DEFAULTS={playSeconds:0,battles:0,battleWins:0,battleLosses:0,enemiesDefeated:0,bossesDefeated:0,arenaWins:0,arenaLosses:0,damageDealt:0,damageTaken:0,bestHit:0,attacks:0,criticalHits:0,turns:0,healingDone:0,xpEarned:0,levelUps:0,goldEarned:0,goldSpent:0,crystalsEarned:0,crystalsSpent:0,materialsFound:0,materialsSpent:0,gearFound:0,gearSold:0,gearAutoSold:0,marketTrades:0,dungeonsCompleted:0,towerFloors:0,bestEnemyLevel:0,bestWinStreak:0,currentWinStreak:0,firstPlayedAt:Date.now()};
+function kwLifetimeStats(state=s){if(!state)return {...KW_LIFETIME_DEFAULTS};state.lifetimeStats??={};for(const [k,v] of Object.entries(KW_LIFETIME_DEFAULTS))if(!Number.isFinite(state.lifetimeStats[k]))state.lifetimeStats[k]=v;return state.lifetimeStats}
+let kwStatsLastState=null,kwStatsLastGold=0,kwStatsLastCrystals=0,kwStatsLastTick=Date.now();
+function kwStatsTimeTick(){if(!s)return;const now=Date.now(),elapsed=Math.max(0,Math.min(60000,now-kwStatsLastTick));kwStatsLastTick=now;if(typeof document==='undefined'||document.visibilityState!=='hidden')kwLifetimeStats().playSeconds+=Math.floor(elapsed/1000)}
+function kwStatsGroup(title,rows){return '<section class="kwStatsGroup"><h3>'+title+'</h3><div class="kwStatsGrid">'+rows.map(([label,value])=>'<div class="kwStatsMetric"><span>'+label+'</span><b>'+value+'</b></div>').join('')+'</div></section>'}
+function kwStatsNumber(v){return fmt(Math.max(0,Math.floor(Number(v)||0)))}
+function kwStatsDuration(seconds){let n=Math.max(0,Math.floor(Number(seconds)||0)),d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60);return (d?d+' d ':'')+(h||d?h+' h ':'')+m+' min'}
 function openStatsModal(){
  if(!s)return;
- const L=hubLabel,fmtStat=v=>fmt(Math.max(0,Number(v)||0));
- const bag=Array.isArray(s.bag)?s.bag:[],warehouse=Array.isArray(s.hq?.warehouse)?s.hq.warehouse:[],equipped=Array.isArray(s.eq)?s.eq.filter(Boolean).length:0;
- const bagMaterials=bag.filter(isMaterial).reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0),warehouseUnits=kwStatsUnits(warehouse);
- const stash=Array.isArray(s.gemLab?.stash)?s.gemLab.stash:[],stashUnits=stash.reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0);
- const bosses=(Array.isArray(s.d)?s.d:[]).reduce((n,v)=>n+Math.max(0,Number(v)||0),0),bossTotal=zones.reduce((n,z)=>n+z[2].length,0);
- const completedZones=zones.reduce((n,z,i)=>n+((s.d?.[i]||0)>=z[2].length?1:0),0),unlockedZones=(Array.isArray(s.keys)?s.keys:[]).filter(Boolean).length;
- const arena=s.arena||{},arenaWins=arena.wins||0,arenaLosses=arena.losses||0,arenaGames=arenaWins+arenaLosses;
- const codexItems=Object.values(s.codex?.items||{}).filter(Boolean).length,codexFoes=Object.values(s.codex?.foes||{}).filter(Boolean).length;
- const activeJobs=[s.travel,s.shift,s.roomJob,s.hq?.job,s.fleet?.job,...(Array.isArray(s.gemLab?.jobs)?s.gemLab.jobs:[])].filter(Boolean).length;
- const hqLevels=Array.isArray(s.hq?.lv)?s.hq.lv.reduce((n,v)=>n+Math.max(0,Number(v)||0),0):0;
- const group=(title,rows)=>'<section class="kwStatsGroup"><h3>'+title+'</h3><div class="kwStatsGrid">'+rows.map(([label,value])=>'<div class="kwStatsMetric"><span>'+label+'</span><b>'+value+'</b></div>').join('')+'</div></section>';
- const progress=[
-  [L('Spielerstufe','Player level','Уровень игрока'),fmtStat(s.level||1)],
-  [L('Erfahrung','Experience','Опыт'),fmtStat(s.xp||0)+' XP'],
-  [L('Kampfkraft','Combat power','Боевая мощь'),fmtStat(combatPower())+' CP'],
-  [L('Kampfsiege insgesamt','Total battle wins','Всего побед'),fmtStat(s.wins||0)],
-  [L('Bossfortschritt','Boss progress','Прогресс боссов'),fmtStat(bosses)+' / '+fmtStat(bossTotal)],
-  [L('Abgeschlossene Dungeons','Completed dungeons','Пройденные подземелья'),fmtStat(completedZones)+' / '+fmtStat(zones.length)],
-  [L('Freigeschaltete Dungeons','Unlocked dungeons','Открытые подземелья'),fmtStat(unlockedZones)+' / '+fmtStat(zones.length)],
-  [L('Höchste Turmetage','Highest tower floor','Максимальный этаж башни'),fmtStat(s.tower||0)]
+ kwStatsTimeTick();const L=hubLabel,st=kwLifetimeStats(),total=st.battleWins+st.battleLosses,winRate=total?100*st.battleWins/total:0,arenaTotal=st.arenaWins+st.arenaLosses;
+ const combat=[
+  [L('Kämpfe insgesamt','Total battles','Всего боёв'),kwStatsNumber(st.battles)],
+  [L('Siege','Victories','Победы'),kwStatsNumber(st.battleWins)],
+  [L('Niederlagen','Defeats','Поражения'),kwStatsNumber(st.battleLosses)],
+  [L('Siegquote','Win rate','Процент побед'),total?winRate.toFixed(1)+' %':'—'],
+  [L('Gegner besiegt','Enemies defeated','Побеждённые враги'),kwStatsNumber(st.enemiesDefeated)],
+  [L('Bosse besiegt','Bosses defeated','Побеждённые боссы'),kwStatsNumber(st.bossesDefeated)],
+  [L('Schaden verursacht','Damage dealt','Нанесённый урон'),kwStatsNumber(st.damageDealt)],
+  [L('Schaden erlitten','Damage taken','Полученный урон'),kwStatsNumber(st.damageTaken)],
+  [L('Höchster Einzel-Treffer','Highest single hit','Самый сильный удар'),kwStatsNumber(st.bestHit)],
+  [L('Angriffe ausgeführt','Attacks performed','Совершённые атаки'),kwStatsNumber(st.attacks)],
+  [L('Kritische Treffer','Critical hits','Критические удары'),kwStatsNumber(st.criticalHits)],
+  [L('Kritquote','Critical hit rate','Шанс критических ударов'),st.attacks?(100*st.criticalHits/st.attacks).toFixed(1)+' %':'—'],
+  [L('Kampfrunden','Combat turns','Боевые раунды'),kwStatsNumber(st.turns)],
+  [L('Lebenspunkte geheilt','Health restored','Восстановлено здоровья'),kwStatsNumber(st.healingDone)]
+ ];
+ const progression=[
+  [L('Spielzeit gesamt','Total play time','Общее время игры'),kwStatsDuration(st.playSeconds)],
+  [L('Erfahrung insgesamt verdient','Lifetime XP earned','Всего получено опыта'),kwStatsNumber(st.xpEarned)+' XP'],
+  [L('Levelaufstiege','Level-ups','Повышения уровня'),kwStatsNumber(st.levelUps)],
+  [L('Dungeons vollständig abgeschlossen','Dungeons completed','Пройдено подземелий'),kwStatsNumber(st.dungeonsCompleted)],
+  [L('Turmetagen abgeschlossen','Tower floors cleared','Пройдено этажей башни'),kwStatsNumber(st.towerFloors)],
+  [L('Höchstes Gegnerlevel besiegt','Highest enemy level defeated','Максимальный уровень побеждённого врага'),kwStatsNumber(st.bestEnemyLevel)]
  ];
  const economy=[
-  [L('Bargeldbestand','Cash balance','Баланс наличных'),fmtStat(s.gold||0)+' $'],
-  [L('Kristallbestand','Crystal balance','Баланс кристаллов'),fmtStat(s.premium||0)+' ◆'],
-  [L('Reputationsmünzen','Reputation coins','Монеты репутации'),fmtStat(s.reputation?.coins||0)+' RC']
+  [L('Bargeld verdient','Cash earned','Заработано наличных'),kwStatsNumber(st.goldEarned)+' $'],
+  [L('Bargeld ausgegeben','Cash spent','Потрачено наличных'),kwStatsNumber(st.goldSpent)+' $'],
+  [L('Bargeld-Netto','Net cash flow','Чистый денежный поток'),(st.goldEarned-st.goldSpent>=0?'+':'−')+kwStatsNumber(Math.abs(st.goldEarned-st.goldSpent))+' $'],
+  [L('Kristalle erhalten','Crystals earned','Получено кристаллов'),kwStatsNumber(st.crystalsEarned)+' ◆'],
+  [L('Kristalle ausgegeben','Crystals spent','Потрачено кристаллов'),kwStatsNumber(st.crystalsSpent)+' ◆']
  ];
- const inventory=[
-  [L('Belegte Rucksackplätze','Backpack slots used','Занято слотов рюкзака'),bag.length+' / '+BAG_CAP],
-  [L('Freie Rucksackplätze','Free backpack slots','Свободные слоты рюкзака'),fmtStat(Math.max(0,BAG_CAP-bag.length))],
-  [L('Angelegte Ausrüstung','Equipped gear','Надетое снаряжение'),equipped+' / '+GEAR_SLOTS],
-  [L('Materialeinheiten im Rucksack','Material units in backpack','Материалы в рюкзаке'),fmtStat(bagMaterials)],
-  [L('Lagerplätze belegt','Warehouse slots used','Занято слотов склада'),warehouse.length+' / '+warehouseCap()],
-  [L('Einheiten im Hauptlager','Units in main warehouse','Единиц на основном складе'),fmtStat(warehouseUnits)],
-  [L('Edelsteine im Edelsteinlager','Gems in gem stash','Самоцветы в хранилище'),fmtStat(stashUnits)]
+ const loot=[
+  [L('Ausrüstung gefunden','Gear found','Найдено снаряжения'),kwStatsNumber(st.gearFound)],
+  [L('Ausrüstung verkauft','Gear sold','Продано снаряжения'),kwStatsNumber(st.gearSold)],
+  [L('Ausrüstung automatisch verkauft','Gear auto-sold','Автоматически продано снаряжения'),kwStatsNumber(st.gearAutoSold)],
+  [L('Materialeinheiten erhalten','Material units acquired','Получено материалов'),kwStatsNumber(st.materialsFound)],
+  [L('Materialeinheiten verbraucht','Material units consumed','Израсходовано материалов'),kwStatsNumber(st.materialsSpent)],
+  [L('Schwarzmarkt-Transaktionen','Black market trades','Сделки чёрного рынка'),kwStatsNumber(st.marketTrades)]
  ];
- const arenaRows=[
-  [L('Arena-Siege','Arena wins','Победы на арене'),fmtStat(arenaWins)],
-  [L('Arena-Niederlagen','Arena losses','Поражения на арене'),fmtStat(arenaLosses)],
-  [L('Arena-Siegquote','Arena win rate','Процент побед на арене'),arenaGames?(100*arenaWins/arenaGames).toFixed(1)+' %':'—'],
-  [L('Aktuelle Siegesserie','Current win streak','Текущая серия побед'),fmtStat(arena.streak||0)],
-  [L('Beste Siegesserie','Best win streak','Лучшая серия побед'),fmtStat(arena.best||arena.streak||0)],
-  [L('Arena-Wertung','Arena rating','Рейтинг арены'),fmtStat(arena.rating||0)]
+ const arena=[
+  [L('Arena-Siege','Arena victories','Победы на арене'),kwStatsNumber(st.arenaWins)],
+  [L('Arena-Niederlagen','Arena defeats','Поражения на арене'),kwStatsNumber(st.arenaLosses)],
+  [L('Arena-Siegquote','Arena win rate','Процент побед на арене'),arenaTotal?(100*st.arenaWins/arenaTotal).toFixed(1)+' %':'—'],
+  [L('Aktuelle Siegesserie','Current win streak','Текущая серия побед'),kwStatsNumber(st.currentWinStreak)],
+  [L('Beste Siegesserie','Best win streak','Лучшая серия побед'),kwStatsNumber(st.bestWinStreak)]
  ];
- const collection=[
-  [L('Gefundene Ausrüstungsarten','Equipment types discovered','Найденные виды снаряжения'),fmtStat(codexItems)+' / '+fmtStat(catalog.length)],
-  [L('Entdeckte Gegnertypen','Enemy types discovered','Открытые типы врагов'),fmtStat(codexFoes)+' / '+fmtStat(foeCatalog.length)],
-  [L('Freigeschaltete Erfolge','Achievements unlocked','Открытые достижения'),fmtStat(typeof badgeCount==='function'?badgeCount():0)+' / '+fmtStat(typeof badgeDefs!=='undefined'?badgeDefs.length:0)],
-  [L('Abgeschlossene Nachtschichten','Completed night shifts','Завершённые ночные смены'),fmtStat(s.shifts||0)],
-  [L('Verdienter Schichtlohn','Earned shift pay','Заработок за смены'),fmtStat(s.earnedShift||0)+' $'],
-  [L('HQ-Ausbaustufen gesamt','Total HQ upgrade levels','Уровни улучшений штаба'),fmtStat(hqLevels)],
-  [L('Laufende Aufträge','Active jobs','Активные задания'),fmtStat(activeJobs)]
- ];
+ const group=(title,rows)=>kwStatsGroup(title,rows);
  $('modal').hidden=false;
- $('modal').innerHTML='<div class="sheet kwStatsSheet"><div class="row"><b>'+L('Spielstatistiken','Game statistics','Статистика игры')+'</b><button onclick="closeItem()" aria-label="'+L('Schließen','Close','Закрыть')+'">×</button></div><div class="kwStatsIntro">'+L('Dein Fortschritt, deine Bestände und deine tatsächlichen Spielleistungen.','Your progress, stock and actual gameplay records.','Ваш прогресс, запасы и реальные игровые результаты.')+'</div>'+group(L('Charakter & Fortschritt','Character & progress','Персонаж и прогресс'),progress)+group(L('Wirtschaft','Economy','Экономика'),economy)+group(L('Inventar & Lager','Inventory & storage','Инвентарь и склад'),inventory)+group('Arena',arenaRows)+group(L('Sammlung & Aktivitäten','Collection & activities','Коллекция и активность'),collection)+'<button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div>';
+ $('modal').innerHTML='<div class="sheet kwStatsSheet"><div class="row"><b>'+L('Lifetime-Statistiken','Lifetime statistics','Статистика за всё время')+'</b><button onclick="closeItem()" aria-label="'+L('Schließen','Close','Закрыть')+'">×</button></div><div class="kwStatsIntro">'+L('Dauerhaft gespeicherte Gesamtwerte deines Charakters – keine Momentaufnahme deines Inventars.','Persistently saved career totals for this character — not a snapshot of current inventory.','Постоянно сохраняемая статистика персонажа — не снимок текущего инвентаря.')+'</div>'+group(L('Kampf & Leistung','Combat & performance','Бой и эффективность'),combat)+group(L('Spielzeit & Fortschritt','Playtime & progression','Время игры и прогресс'),progression)+group(L('Wirtschaft · Lifetime','Economy · lifetime','Экономика · за всё время'),economy)+group(L('Beute & Ressourcen','Loot & resources','Добыча и ресурсы'),loot)+group('Arena',arena)+'<button class="primary" onclick="closeItem()">'+L('Schließen','Close','Закрыть')+'</button></div>';
 }
+// Track currency deltas at the save boundary so direct purchases and rewards are both covered.
+const kwStatsSaveBase=save;
+save=function(){if(s){const st=kwLifetimeStats();if(kwStatsLastState!==s){kwStatsLastState=s;kwStatsLastGold=Number(s.gold)||0;kwStatsLastCrystals=Number(s.premium)||0;}else{const dg=(Number(s.gold)||0)-kwStatsLastGold,dc=(Number(s.premium)||0)-kwStatsLastCrystals;if(dg>0)st.goldEarned+=dg;else if(dg<0)st.goldSpent-=dg;if(dc>0)st.crystalsEarned+=dc;else if(dc<0)st.crystalsSpent-=dc;kwStatsLastGold=Number(s.gold)||0;kwStatsLastCrystals=Number(s.premium)||0;}}return kwStatsSaveBase()};
+const kwStatsRewardBase=reward;
+reward=function(g,x){const before=s.level,paid=kwStatsRewardBase(g,x),st=kwLifetimeStats();st.xpEarned+=Math.max(0,Number(paid)||0);st.levelUps+=Math.max(0,s.level-before);return paid};
+const kwStatsAttackBase=battleAttackFeedback;
+battleAttackFeedback=function(b,player,damage,crit=false,dodge=false){const hit=kwStatsAttackBase(b,player,damage,crit,dodge);if(hit&&damage>0){const st=kwLifetimeStats();st.attacks++;if(crit)st.criticalHits++;if(player){st.damageDealt+=Math.floor(damage);st.bestHit=Math.max(st.bestHit,Math.floor(damage))}else st.damageTaken+=Math.floor(damage)}return hit};
+const kwStatsTickBase=tick;
+tick=function(){const b=battle,was=!!b?.running,result=kwStatsTickBase();if(was&&b&&!b.running&&!b.lifetimeStatsRecorded&&!b.o?.gmTest){const st=kwLifetimeStats();b.lifetimeStatsRecorded=true;st.battles++;st.turns+=Math.ceil((b.turn||0)/2);st.healingDone+=Math.max(0,Math.floor(b.healed||0));st.bestEnemyLevel=Math.max(st.bestEnemyLevel,Math.floor(b.o?.l||0));if(b.win){st.battleWins++;st.enemiesDefeated++;st.currentWinStreak++;st.bestWinStreak=Math.max(st.bestWinStreak,st.currentWinStreak);if(b.o?.d!==undefined||b.o?.tower||b.o?.event||b.o?.vip||b.o?.fairy)st.bossesDefeated++;if(b.o?.arena)st.arenaWins++;if(b.o?.d!==undefined&&s.d?.[b.o.d]>=zones[b.o.d]?.[2]?.length)st.dungeonsCompleted++;if(b.o?.tower||b.o?.event)st.towerFloors++;}else{st.battleLosses++;st.currentWinStreak=0;if(b.o?.arena)st.arenaLosses++;}save()}return result};
+const kwStatsLootBase=loot;
+loot=function(...args){const result=kwStatsLootBase(...args);if(result)kwLifetimeStats().gearFound++;return result};
+const kwStatsAddMaterialBase=addMaterial;
+addMaterial=function(k,n){const added=kwStatsAddMaterialBase(k,n);if(added>0)kwLifetimeStats().materialsFound+=added;return added};
+const kwStatsConsumeMaterialsBase=consumeMaterials;
+consumeMaterials=function(req){const ok=kwStatsConsumeMaterialsBase(req);if(ok)kwLifetimeStats().materialsSpent+=Object.values(req||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0);return ok};
+const kwStatsInventorySellBase=inventoryConfirmQuantity;
+inventoryConfirmQuantity=function(){const q=invQuantity,wasSell=q?.kind==='sell',item=q&&s.bag?.find(x=>x.id===q.id),wasGear=!!item&&!isMaterial(item),units=q?.n||0,result=kwStatsInventorySellBase();if(result&&wasSell&&wasGear)kwLifetimeStats().gearSold+=units;return result};
+const kwStatsMarketTradeBase=kwMarketTrade;
+kwMarketTrade=function(...args){const ok=kwStatsMarketTradeBase(...args);if(ok){kwLifetimeStats().marketTrades++;save()}return ok};
+setInterval(()=>{kwStatsTimeTick();if(s)save()},30000);
 function profileView(){if(serverBoot)return `<button onclick="go('Mehr')">‹ ${hubLabel('Einstellungen','Settings','Настройки')}</button><div class="panel"><h3>${profileNameHtml()}</h3><small>Server-Sandbox · ${gmAllowed()?'GM':'Spieler'} · nicht ranglistenfähig</small><p id="serverSync">${serverSyncMessage}</p></div><button onclick="serverPortal()">Server-Portal / Konto wechseln</button><button onclick="serverFlush()">Jetzt speichern</button>`;let list=profiles.filter(p=>(p.role==='player'||KW_DEV_BUILD)&&(!onboard52||p.id!=='guest'||hasGuestSave));return `${onboard52?`<div class="panel"><b>${hubLabel('Spielerprofil auswählen oder erstellen','Choose or create a player profile','Выберите или создайте профиль')}</b><small>${hubLabel('Dein Fortschritt bleibt deinem Profil zugeordnet.','Progress belongs to your profile.','Прогресс привязан к профилю.')}</small></div>`:`<button onclick="go('Mehr')">‹ ${hubLabel('Einstellungen','Settings','Настройки')}</button>`}<div class="panel profilePanel" ${onboard52?'hidden':''}><div class="row"><img class="profileIcon" src="${profileArt()}"><div><b>${profileNameHtml()}</b><small>${gmAllowed()?'GM · DEV':hubLabel('Lokales Spielerprofil','Local player profile','Локальный профиль')}</small></div></div><button onclick="profileEdit52()">${hubLabel('Name & Profilbild bearbeiten','Edit name & avatar','Изменить имя и аватар')}</button><small>${hubLabel('Profile gelten nur für diesen Browser. Kein Online-Login.','Profiles are local to this browser. No online login.','Профили только в этом браузере. Нет онлайн-входа.')}</small></div><div class="profileList grow">${list.map(p=>`<button class="profileEntry ${p.id===activeProfile.id&&!onboard52?'active':''}" onclick="profileSelect('${p.id}')" ${p.id===activeProfile.id&&!onboard52?'disabled':''}><img src="${profileArt(p)}"><span>${profileEscape(p.name)}${p.role==='gm'?' · GM':''}<small>Lv ${profileRead(profileKey(p))?.level||1}</small></span><b>${p.id===activeProfile.id&&!onboard52?'✓':'›'}</b></button>`).join('')}</div><button class="primary" onclick="profileCreateDialog()">${hubLabel('Neues Profil erstellen','Create profile','Создать профиль')}</button>${KW_DEV_BUILD?`<button onclick="openLocalGM()">GM · ${hubLabel('Lokales Testprofil','Local test profile','Локальный тестовый профиль')}</button>`:''}`}
 function openLocalGM(){let p=localGMProfile();if(p)profileSelect(p.id)}
 function profileCreateDialog(){avatarPick=0;$('modal').hidden=false;$('modal').innerHTML=`<div class="sheet"><div class="row"><b>${hubLabel('Charakter erstellen','Create character','Создать персонажа')}</b><button onclick="closeItem()">×</button></div><input id="profileInput" maxlength="20" placeholder="${hubLabel('Spielername','Player name','Имя игрока')}" autocomplete="off"><div class="avatarPicker">${PROFILE_AVATARS.map((art,i)=>`<button class="${i===0?'active':''}" aria-label="Avatar ${i+1}" onclick="chooseProfileAvatar(${i})"><img src="${art}"></button>`).join('')}</div><small id="profileError">${hubLabel('3–20 Zeichen. GM-Namen sind reserviert.','3–20 characters. GM names are reserved.','3–20 символов. Имена GM зарезервированы.')}</small><button class="primary" onclick="submitProfile()">${hubLabel('Erstellen & spielen','Create & play','Создать и играть')}</button></div>`}
