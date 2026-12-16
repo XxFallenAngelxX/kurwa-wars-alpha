@@ -398,3 +398,13 @@ console.log('PASS expedition root recovery, legacy run migration, interrupted ba
  runInNewContext(stateCode+migration+';if(s.expedition.run.step!==6||s.expedition.run.status!=="finished")throw Error("Completed expedition terminal step was rewound");',completed);
 }
 console.log('PASS completed expedition terminal-step preservation');
+
+{
+ const source=read('src/engine/features/08-activities.js');
+ const helper=source.slice(source.indexOf('function kwActivityState(){'),source.indexOf('function kwActivityCounters('));
+ const malformed={s:{activities62:{searches:-2,excavations:'bad',tool:99,pending:{key:'scrap',qty:'many'},board:[],market:'bad',encounter:{area:'unknown'},last:17}}};
+ runInNewContext(helper+';const a=kwActivityState();if(a.searches!==0||a.excavations!==0||a.tool!==0||a.pending!==null||a.board!==null||a.market!==null||a.encounter!==null||a.last!=="")throw Error("Malformed activity state was not normalized");',malformed);
+ const valid={s:{activities62:{searches:12,excavations:4,tool:3,pending:{key:'scrap',qty:5},board:{day:10,level:20,base:{}},market:{day:10,bought:{}},encounter:{area:'Schrottplatz',status:'ready',enemy:{type:0,l:20},find:{key:'scrap',qty:2}},last:'Saved result'}}};
+ runInNewContext(helper+';const a=kwActivityState();if(a.searches!==12||a.excavations!==4||a.tool!==3||a.pending.qty!==5||a.board.day!==10||a.market.day!==10||a.encounter.enemy.type!==0||a.last!=="Saved result")throw Error("Valid activity progress was not preserved");',valid);
+}
+console.log('PASS activity save root and nested-state recovery without losing valid progress');
