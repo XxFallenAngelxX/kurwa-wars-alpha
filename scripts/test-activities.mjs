@@ -372,3 +372,19 @@ console.log('OK: five separate attribute tooltips in DE/EN/RU, correct breakdown
  assert.equal(hqProduction.stock.scrap,hqProduction.npc.scrap);
  assert.equal(hqProduction.zero,0);assert(hqProduction.low<hqProduction.rate.scrap&&hqProduction.high>hqProduction.rate.scrap);
  console.log('OK scrapyard Lv20: '+hqProduction.rate.scrap.toFixed(2)+' scrap/h, same NPC rate, unchanged bolts and 12-hour storage cap');
+
+{
+ const source=read('src/engine/core/11-expeditions.js');
+ const stateCode=source.slice(source.indexOf('function expeditionState(){'),source.indexOf('function expeditionFightCount('));
+ const migration=source.slice(source.indexOf('{let x=expeditionState(),r=x.run;'),source.indexOf('function expeditionFightCount('));
+ const routes=[{length:6,pool:[0,1,2,3,4,5,6,7,8,9,10,11],risk:0},{length:7,pool:[0,2,3,4,8,12,13,14,15],risk:1},{length:8,pool:[3,4,6,8,11,16,17,18,19,20],risk:1}];
+ const ctx={s:{expedition:'corrupt'},KW_EXP_ROUTES:routes};
+ runInNewContext(stateCode+';const x=expeditionState();if(!x||x.run!==null||x.completed!==0||x.pending!==false)throw Error("Malformed expedition root was not recovered");',ctx);
+ const malformed={s:{expedition:{run:'broken',completed:-1,pending:'yes',routes:[]}},KW_EXP_ROUTES:routes};
+ runInNewContext(stateCode+';const x=expeditionState();if(x.run!==null||x.completed!==0||x.pending!==false||!x.routes)throw Error("Malformed expedition fields were not repaired");',malformed);
+ const legacy={s:{expedition:{run:{route:0,level:20,step:1,ids:[0,1,2,3,4,5],status:'choice',cash:20,xp:30,mats:{scrap:2}},completed:2,pending:true}},KW_EXP_ROUTES:routes};
+ runInNewContext(stateCode+migration+';const r=s.expedition.run;if(!r||r.fights.join(",")!=="3,5"||r.length!==6||r.status!=="finished"||!r.lost||s.expedition.pending)throw Error("Valid legacy expedition was not safely migrated");',legacy);
+ const invalidIds={s:{expedition:{run:{route:1,ids:[99],fights:[]},completed:4,pending:false}},KW_EXP_ROUTES:routes};
+ runInNewContext(stateCode+migration+';if(s.expedition.run!==null||s.expedition.completed!==4)throw Error("Invalid expedition route data was not isolated");',invalidIds);
+}
+console.log('PASS expedition root recovery, legacy run migration, interrupted battle and invalid route isolation');
