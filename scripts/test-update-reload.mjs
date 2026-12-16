@@ -136,3 +136,22 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  assert.equal(normalized[3].jobs[3].out,'gem:emerald:2');
  console.log('OK malformed gem stash and fusion state recovery; valid legacy job preserved');
 }
+
+
+// Material accounting ignores malformed inventory rows and consumes only verified quantities.
+{
+ const source=readFileSync(new URL('../src/engine/core/05-materials-enemies.js',import.meta.url),'utf8');
+ const lines=source.split('\\n');
+ const pick=prefix=>{const line=lines.find(x=>x.startsWith(prefix));if(!line)throw Error('Missing material helper: '+prefix);return line};
+ const code=[pick('function craftingEntries('),pick('function materialCount('),pick('function consumeMaterials(')].join('\\n');
+ const state={bag:[null,{material:'scrap',qty:'10'},{material:'scrap',qty:3},{material:'scrap',qty:8,locked:true},{material:'unknown',qty:100},{material:'scrap',qty:-2},{material:'scrap',qty:2.5}],hq:{warehouse:[{material:'scrap',qty:4}]}};
+ const context={s:state,materialDef:k=>k==='scrap'?{id:'scrap'}:undefined,isMaterial:i=>!!i&&i.material==='scrap'};
+ runInNewContext(code+';this.result={count:materialCount("scrap"),invalid:materialCount("unknown"),consumed:consumeMaterials({scrap:6}),remaining:materialCount("scrap"),rejected:consumeMaterials({scrap:99}),unknown:consumeMaterials({unknown:1})};',context);
+ assert.equal(context.result.count,7);
+ assert.equal(context.result.invalid,0);
+ assert.equal(context.result.consumed,true);
+ assert.equal(context.result.remaining,1);
+ assert.equal(context.result.rejected,false);
+ assert.equal(context.result.unknown,false);
+ console.log('OK malformed material rows cannot inflate balances or break crafting; valid quantities preserved');
+}
