@@ -408,3 +408,12 @@ console.log('PASS completed expedition terminal-step preservation');
  runInNewContext(helper+';const a=kwActivityState();if(a.searches!==12||a.excavations!==4||a.tool!==3||a.pending.qty!==5||a.board.day!==10||a.market.day!==10||a.encounter.enemy.type!==0||a.last!=="Saved result")throw Error("Valid activity progress was not preserved");',valid);
 }
 console.log('PASS activity save root and nested-state recovery without losing valid progress');
+
+{
+ const source=read('src/engine/core/12-milestones-profiles.js');
+ const write=source.split('\\n').find(line=>line.startsWith('function kwStatsBucketWrite('));
+ const period=source.split('\\n').find(line=>line.startsWith('function kwStatsPeriodStats('));
+ const ctx={s:{lifetimeStatsBuckets:[null,[],{t:'bad'},{t:Date.now(),goldEarned:2}]},KW_STATS_BUCKET_MS:900000,KW_STATS_MAX_AGE:365*86400000,KW_STATS_PEAK_KEYS:new Set(['bestHit','bestEnemyLevel','bestWinStreak']),kwStatsRange:'lifetime',KW_LIFETIME_DEFAULTS:{goldEarned:0,currentWinStreak:0,firstPlayedAt:1},kwLifetimeStats:()=>({goldEarned:2,currentWinStreak:0,firstPlayedAt:1})};
+ runInNewContext(write+period+`;kwStatsBucketWrite('goldEarned',3);const p=kwStatsPeriodStats('24h');if(s.lifetimeStatsBuckets.some(x=>!x||!Number.isSafeInteger(x.t))||p.goldEarned!==5)throw Error('Malformed lifetime statistics buckets were not recovered');`,ctx);
+}
+console.log('PASS malformed lifetime statistics bucket recovery');
