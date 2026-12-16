@@ -122,7 +122,7 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  assert.equal(ctx.result.sapphire,7);
  assert.equal(ctx.result.ruby,0);
  assert.equal(ctx.result.emerald,0);
- assert.deepEqual(ctx.result.stash,[{material:'gem:sapphire:100',qty:7}]);
+ assert.equal(JSON.stringify(ctx.result.stash),JSON.stringify([{material:'gem:sapphire:100',qty:7}]));
  const legacy={gemLab:{job:{out:'gem:topaz:2',start:10,end:20}}};
  const malformed={gemLab:{jobs:[{out:'invalid',start:10,end:20},{out:'gem:ruby:2',start:30,end:20},null,{out:'gem:emerald:2',start:10,end:20},{out:'gem:topaz:2',start:10,end:20},{out:'gem:topaz:3',start:10,end:20}]}};
  const roots=[{gemLab:'invalid'}, {gemLab:null}, legacy, malformed];
