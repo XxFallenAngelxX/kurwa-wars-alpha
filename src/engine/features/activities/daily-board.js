@@ -743,7 +743,7 @@ function kwBoardChestReveal(mode,step,index,loot,item,destination){
  modal.hidden=false;if(typeof AudioGame!=='undefined')AudioGame.fx?.('safe');
 }
 
-/* RC is a VIP currency: daily login and mission chests only. Spending never lowers lifetime rank. */
+/* RC is a VIP currency: daily login, mission chests and crystal pack bonuses. Spending never lowers lifetime rank. */
 const KW_REPUTATION_DAILY=5;
 const KW_REPUTATION_MAX_DAILY=100;
 const KW_REPUTATION_RANKS=[0,25,75,150,300,550,900,1400,2100,3000,4200,5800,7800,10300,13400,17200,21800,27400,34200,42500];
