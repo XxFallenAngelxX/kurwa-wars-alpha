@@ -32,17 +32,7 @@ function gemDropTier(l,rng=Math.random){let max=Math.min(100,1+Math.floor(Math.m
 function grantBattleGem(b){if(s.level<20||!b.win||b.o.arena)return;let chance=b.o.d!==undefined?.25:b.o.tower?.10:b.o.cost===15?.16:b.o.cost===10?.10:.06;if(!battleDropRoll(chance,b))return;let tier=gemDropTier(Math.min(b.o.l||1,b.playerLevel??s.level)),k=gemId(pick(GEM_FAMILIES).id,Math.min(100,tier));if(addMaterial(k,1)){b.gemDrop=k;battleLog(b,hubLabel('Edelstein gefunden: ','Gem found: ','Найден камень: ')+materialName(k),'outgoing',true)}}
 const GEM_FUSION_SLOTS=5;
 // Preserve a running legacy job with its original output and deadlines.
-function gemLab(state=s){
- let lab=state.gemLab;
- if(!lab||typeof lab!=='object'||Array.isArray(lab))lab=state.gemLab={};
- const validJob=j=>!!j&&typeof j==='object'&&!Array.isArray(j)&&gemData(j.out)&&Number.isSafeInteger(j.start)&&j.start>=0&&Number.isSafeInteger(j.end)&&j.end>=j.start;
- if(!Array.isArray(lab.jobs)){lab.jobs=Array(GEM_FUSION_SLOTS).fill(null);if(validJob(lab.job))lab.jobs[0]=lab.job;}
- delete lab.job;
- if(lab.jobs.length>GEM_FUSION_SLOTS)lab.jobs.length=GEM_FUSION_SLOTS;
- for(let i=0;i<lab.jobs.length;i++)if(!validJob(lab.jobs[i]))lab.jobs[i]=null;
- while(lab.jobs.length<GEM_FUSION_SLOTS)lab.jobs.push(null);
- return lab;
-}
+function gemLab(state=s){let lab=state.gemLab;if(!lab||typeof lab!=='object'||Array.isArray(lab))lab=state.gemLab={};const validJob=j=>!!j&&typeof j==='object'&&!Array.isArray(j)&&gemData(j.out)&&Number.isSafeInteger(j.start)&&j.start>=0&&Number.isSafeInteger(j.end)&&j.end>=j.start;if(!Array.isArray(lab.jobs)){lab.jobs=Array(GEM_FUSION_SLOTS).fill(null);if(validJob(lab.job))lab.jobs[0]=lab.job;}delete lab.job;if(lab.jobs.length>GEM_FUSION_SLOTS)lab.jobs.length=GEM_FUSION_SLOTS;for(let i=0;i<lab.jobs.length;i++)if(!validJob(lab.jobs[i]))lab.jobs[i]=null;while(lab.jobs.length<GEM_FUSION_SLOTS)lab.jobs.push(null);return lab}
 
  // Dedicated gem storage. No physical inventory slots and no 999-unit stack split.
 function gemStash(){
