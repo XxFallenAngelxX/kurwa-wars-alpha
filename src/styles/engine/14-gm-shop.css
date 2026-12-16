@@ -41,3 +41,13 @@
 #app .kwMerchantHeader>.npcSpeech::after{top:50%;bottom:auto;left:-5px;right:auto;transform:translateY(-50%) rotate(45deg);width:8px;height:8px}
 @media(min-width:440px){#app .kwMerchantHeader.dialogueAnchor:has(>.npcSpeech){grid-template-columns:clamp(48px,16vw,76px) minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto}#app .kwMerchantHeader>.npcSpeech{grid-column:3;grid-row:1}}
 @media(max-height:570px){#app .kwMerchantHeader,#app .kwMerchantHeader.dialogueAnchor{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;gap:3px 5px}#app .kwMerchantHeader.dialogueAnchor:has(>.npcSpeech){grid-template-rows:auto}#app .kwMerchantHeader>.npcSpeech{grid-column:3;grid-row:1;font-size:10px;padding:3px 5px}}
+
+/* Crystal pack RC reward and lifetime VIP rank preview; artwork atlas layers remain untouched. */
+#app .kwCrystalRCReward{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:76px;padding:3px 7px;border:1px solid #d5a85c;border-radius:6px;background:linear-gradient(145deg,#493522,#241c22);color:#ffe0a2;box-shadow:inset 0 0 0 1px #805a32,0 1px 5px #0008;font-size:12px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+#app .kwCrystalRCReward .kwRCCoin{width:17px;height:17px;flex:none;filter:drop-shadow(0 0 3px #f4c56a66)}
+#app .kwCrystalVIPPreview{font-size:10px;line-height:1.2;color:#d9c6a9;min-height:22px;display:flex;align-items:center;justify-content:center;gap:3px}
+#app .kwCrystalVIPPreview b{color:#ffe0a2;font-variant-numeric:tabular-nums}
+#app .kwCrystalFooter{display:flex;justify-content:center;align-items:center;min-height:0;flex:none;overflow:hidden}
+#app .kwCrystalFooter .kwCrystalCity{min-height:28px;max-height:52px;width:100%;opacity:.9}
+#app .kwCrystalFooter .kwCrystalCity img{max-height:52px;object-fit:contain}
+@media(max-height:600px){#app .kwCrystalRCReward{padding:2px 5px;font-size:10px}#app .kwCrystalVIPPreview{min-height:18px;font-size:9px}#app .kwCrystalFooter .kwCrystalCity{min-height:20px;max-height:32px}#app .kwCrystalFooter .kwCrystalCity img{max-height:32px}}
