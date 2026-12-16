@@ -47,7 +47,5 @@
 #app .kwCrystalRCReward .kwRCCoin{width:17px;height:17px;flex:none;filter:drop-shadow(0 0 3px #f4c56a66)}
 #app .kwCrystalVIPPreview{font-size:10px;line-height:1.2;color:#d9c6a9;min-height:22px;display:flex;align-items:center;justify-content:center;gap:3px}
 #app .kwCrystalVIPPreview b{color:#ffe0a2;font-variant-numeric:tabular-nums}
-#app .kwCrystalFooter{display:flex;justify-content:center;align-items:center;min-height:0;flex:none;overflow:hidden}
-#app .kwCrystalFooter .kwCrystalCity{min-height:28px;max-height:52px;width:100%;opacity:.9}
-#app .kwCrystalFooter .kwCrystalCity img{max-height:52px;object-fit:contain}
-@media(max-height:600px){#app .kwCrystalRCReward{padding:2px 5px;font-size:10px}#app .kwCrystalVIPPreview{min-height:18px;font-size:9px}#app .kwCrystalFooter .kwCrystalCity{min-height:20px;max-height:32px}#app .kwCrystalFooter .kwCrystalCity img{max-height:32px}}
+#app .kwCrystalReference .kwCrystalPack{grid-template-rows:auto auto auto auto auto auto auto}
+@media(max-height:600px){#app .kwCrystalRCReward{padding:2px 5px;font-size:10px}#app .kwCrystalVIPPreview{min-height:18px;font-size:9px}}
