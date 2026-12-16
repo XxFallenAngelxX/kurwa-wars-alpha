@@ -116,7 +116,7 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  const ctx={
   GEM_FUSION_SLOTS:5,
   s:{level:20,gemLab:{stash:[null,{material:'gem:sapphire:100',qty:4},{material:'invalid',qty:9},{material:'gem:sapphire:100',qty:3},{material:'gem:ruby:1',qty:0},{material:'gem:emerald:1',qty:2.5}]},bag:[],hq:{warehouse:[]}},
-  gemData:k=>typeof k==='string'&&/^gem:(sapphire|ruby|emerald):[0-9]+$/.test(k),
+  gemData:k=>typeof k==='string'&&/^gem:(sapphire|ruby|emerald|topaz):[0-9]+$/.test(k),
  };
  runInNewContext(code+';this.result={stash:gemStash(),sapphire:gemStashCount(\'gem:sapphire:100\'),ruby:gemStashCount(\'gem:ruby:1\'),emerald:gemStashCount(\'gem:emerald:1\')};',ctx);
  assert.equal(ctx.result.sapphire,7);
