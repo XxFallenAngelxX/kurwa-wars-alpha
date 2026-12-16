@@ -47,7 +47,7 @@ console.log('PASS garage VIP capacity, HQ independence, parallel queue, duplicat
  const hqSource=read('src/engine/core/10-headquarters.js');
  const hqStateCode=hqSource.slice(hqSource.indexOf('function hqState()'),hqSource.indexOf('function hqJobs('));
  const context={s:{hq:{lv:[3,-1,7.5,2,4,5,99],last:'invalid',stock:{scrap:12,bolts:-2,wire:'bad'},warehouse:null,jobs:{},job:{i:2,start:10,end:20}}},Date};
- runInNewContext(hqStateCode+';const q=hqState();if(q.lv.length!==6||q.lv.join(",")!=="3,0,0,2,4,5")throw Error("HQ levels were not normalized safely");if(!Number.isFinite(q.last)||q.last<0)throw Error("HQ timestamp was not repaired");if(q.stock.scrap!==12||'bolts' in q.stock||'wire' in q.stock)throw Error("HQ stock validation failed");if(!Array.isArray(q.warehouse)||!Array.isArray(q.jobs)||q.jobs.length!==1||q.jobs[0].i!==2||q.job!==null)throw Error("HQ collections or legacy job migration failed");',context);
+ runInNewContext(hqStateCode+';const q=hqState();if(q.lv.length!==6||q.lv.join(",")!=="3,0,0,2,4,5")throw Error("HQ levels were not normalized safely");if(!Number.isFinite(q.last)||q.last<0)throw Error("HQ timestamp was not repaired");if(q.stock.scrap!==12||Object.hasOwn(q.stock,"bolts")||Object.hasOwn(q.stock,"wire"))throw Error("HQ stock validation failed");if(!Array.isArray(q.warehouse)||!Array.isArray(q.jobs)||q.jobs.length!==1||q.jobs[0].i!==2||q.job!==null)throw Error("HQ collections or legacy job migration failed");',context);
  const empty={s:{hq:'invalid'},Date};
  runInNewContext(hqStateCode+';const q=hqState();if(!Array.isArray(q.lv)||q.lv.length!==6||!Array.isArray(q.warehouse)||!Array.isArray(q.jobs))throw Error("Invalid HQ root was not recovered");',empty);
 }
