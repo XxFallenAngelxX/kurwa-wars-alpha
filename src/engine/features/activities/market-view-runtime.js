@@ -41,8 +41,8 @@ function kwMarketTrade(index,expectedDay){
  m.bought[index]=(m.bought[index]||0)+1;
  a.marketLast=materialName(o.key)+' ×'+delivered+(a.pending?' · '+hubLabel('Rest abholen','Collect remainder','Забрать остаток'):'');
  if(!save()){s=snapshot;return false}
- const list=$('screen')?.querySelector('.kwMarketList'),scrollTop=list?.scrollTop||0;
- render();const nextList=$('screen')?.querySelector('.kwMarketList');if(nextList)nextList.scrollTop=scrollTop;
+ const screen=typeof $==='function'?$('screen'):null,list=screen?.querySelector?.('.kwMarketList'),scrollTop=list?.scrollTop||0;
+ render();const nextScreen=typeof $==='function'?$('screen'):null,nextList=nextScreen?.querySelector?.('.kwMarketList');if(nextList)nextList.scrollTop=scrollTop;
  return true;
 }
 function kwMarketSetFilter(method){if(!KW_MARKET_METHODS.includes(method)||!kwActivityAccess('Schwarzmarkt'))return false;kwMarketFilter=method;render();return true}
