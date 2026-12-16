@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const ui=read('src/engine/features/06-placement-tutorial-runtime.js'),rows=read('src/engine/features/05-onboarding.js');
+assert.ok(ui.includes("id==='Reputation'?'kwReputationOpen()'"));
 const groups=new Function(ui.slice(ui.indexOf('const kwGuideGroups55='),ui.indexOf('function kwGuideItems55('))+'return kwGuideGroups55')();
 const topics=new Function(rows.slice(rows.indexOf('function kwGuideRows54()'))+'return kwGuideRows54()')();
 const {tiles,assets,categories,icon}=new Function('profileArt',ui.slice(ui.indexOf('const KW_GUIDE_ATLAS55='),ui.indexOf('function kwGuideEffectRow55('))+'return {tiles:KW_GUIDE_TILES55,assets:KW_GUIDE_ASSETS55,categories:KW_GUIDE_CATEGORY_ART55,icon:kwGuideIcon55}')(()=> './assets/raw/images/npc45_mopo.webp');
