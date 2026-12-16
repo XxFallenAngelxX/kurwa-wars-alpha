@@ -166,7 +166,7 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  const bag=[null,{id:'source',material:'scrap',qty:5},{id:'bad',material:'scrap',qty:'999'}];
  const warehouse=[null,{id:'target',material:'scrap',qty:998}];
  const state={bag,hq:{warehouse}};
- const context={s:state,STACK_CAP:999,BAG_CAP:12,uid:()=>'generated',isMaterial:i=>!!i&&i.material==='scrap',battle:null,hqState:()=>state.hq,warehouseCap:()=>10,inventoryTransferRoom:()=>1000,gemData:()=>false,gemStashStore:()=>false};
+ const context={s:state,bag,warehouse,STACK_CAP:999,BAG_CAP:12,uid:()=>'generated',isMaterial:i=>!!i&&i.material==='scrap',battle:null,hqState:()=>state.hq,warehouseCap:()=>10,inventoryTransferRoom:()=>1000,gemData:()=>false,gemStashStore:()=>false};
  runInNewContext(code+';this.result={inserted:inventoryInsertStack(warehouse,10,"scrap",3),room:inventoryStoreRoom({material:"scrap"},warehouse,10)};',context);
  assert.equal(context.result.inserted,3);
  assert.equal(context.result.room,7990);
