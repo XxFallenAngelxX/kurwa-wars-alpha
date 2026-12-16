@@ -388,3 +388,13 @@ console.log('OK: five separate attribute tooltips in DE/EN/RU, correct breakdown
  runInNewContext(stateCode+migration+';if(s.expedition.run!==null||s.expedition.completed!==4)throw Error("Invalid expedition route data was not isolated");',invalidIds);
 }
 console.log('PASS expedition root recovery, legacy run migration, interrupted battle and invalid route isolation');
+
+{
+ const source=read('src/engine/core/11-expeditions.js');
+ const stateCode=source.slice(source.indexOf('function expeditionState(){'),source.indexOf('function expeditionFightCount('));
+ const migration=source.slice(source.indexOf('{let x=expeditionState(),r=x.run;'),source.indexOf('function expeditionFightCount('));
+ const routes=[{length:6,pool:[0,1,2,3,4,5,6,7,8,9,10,11],risk:0},{length:7,pool:[0,2,3,4,8,12,13,14,15],risk:1},{length:8,pool:[3,4,6,8,11,16,17,18,19,20],risk:1}];
+ const completed={s:{expedition:{run:{route:0,level:20,step:6,ids:[0,1,2,3,4,5],fights:[3,5],status:'finished',cash:20,xp:30,mats:{}},completed:2,pending:false}},KW_EXP_ROUTES:routes};
+ runInNewContext(stateCode+migration+';if(s.expedition.run.step!==6||s.expedition.run.status!=="finished")throw Error("Completed expedition terminal step was rewound");',completed);
+}
+console.log('PASS completed expedition terminal-step preservation');
