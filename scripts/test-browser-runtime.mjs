@@ -267,14 +267,14 @@ try{
    kwBoardSetTab('weekly');
    const weekly=$('screen').querySelectorAll('.kwTaskCard').length===kwObjectiveTasks('weekly').length&&[...$('screen').querySelectorAll('.kwTaskCard')].every(x=>x.querySelectorAll('.kwTaskProgress').length>=2);
    kwBoardSetTab('login');const login=$('screen').querySelector('button[onclick="kwReputationClaim()"]').disabled;
-   return {badgeVisible,overlay,stablePortrait,noAuto:!!noAuto,claimed,persisted,daily,weekly,login};
+   return {badgeVisible,overlay,stablePortrait,noAuto:!!noAuto,previewNext,previewCurrent,claimed,persisted,daily,weekly,login};
   }finally{
    closeItem();if(backup.reputation===undefined)delete s.reputation;else s.reputation=backup.reputation;
    if(backup.activities===null)delete s.activities62;else s.activities62=backup.activities;
    kwBoardTab=backup.tab;go(backup.page);save();render();
   }
  });
- assert.deepEqual(objectivesQa,{badgeVisible:true,overlay:true,stablePortrait:true,noAuto:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
+ assert.deepEqual(objectivesQa,{badgeVisible:true,overlay:true,stablePortrait:true,noAuto:true,previewNext:true,previewCurrent:true,claimed:true,persisted:true,daily:true,weekly:true,login:true});
  console.log('OK task tabs, portrait reputation, manual login and offline persistence');
 
 
