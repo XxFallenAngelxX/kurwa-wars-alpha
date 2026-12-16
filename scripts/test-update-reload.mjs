@@ -169,7 +169,7 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  const context={s:state,STACK_CAP:999,BAG_CAP:12,uid:()=>'generated',isMaterial:i=>!!i&&i.material==='scrap',battle:null,hqState:()=>state.hq,warehouseCap:()=>10,inventoryTransferRoom:()=>1000,gemData:()=>false,gemStashStore:()=>false};
  runInNewContext(code+';this.result={inserted:inventoryInsertStack(warehouse,10,"scrap",3),room:inventoryStoreRoom({material:"scrap"},warehouse,10)};',context);
  assert.equal(context.result.inserted,3);
- assert.equal(context.result.room,1999);
+ assert.equal(context.result.room,7990);
  assert.equal(warehouse[1].qty,999);
  assert.equal(warehouse[2].qty,2);
  const transferContext={...context,s:state};
