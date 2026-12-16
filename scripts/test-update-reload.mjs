@@ -141,9 +141,9 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
 // Material accounting ignores malformed inventory rows and consumes only verified quantities.
 {
  const source=readFileSync(new URL('../src/engine/core/05-materials-enemies.js',import.meta.url),'utf8');
- const lines=source.split('\\n');
+ const lines=source.split('\n');
  const pick=prefix=>{const line=lines.find(x=>x.startsWith(prefix));if(!line)throw Error('Missing material helper: '+prefix);return line};
- const code=[pick('function craftingEntries('),pick('function materialCount('),pick('function consumeMaterials(')].join('\\n');
+ const code=[pick('function craftingEntries('),pick('function materialCount('),pick('function consumeMaterials(')].join('\n');
  const state={bag:[null,{material:'scrap',qty:'10'},{material:'scrap',qty:3},{material:'scrap',qty:8,locked:true},{material:'unknown',qty:100},{material:'scrap',qty:-2},{material:'scrap',qty:2.5}],hq:{warehouse:[{material:'scrap',qty:4}]}};
  const context={s:state,materialDef:k=>k==='scrap'?{id:'scrap'}:undefined,isMaterial:i=>!!i&&i.material==='scrap'};
  runInNewContext(code+';this.result={count:materialCount("scrap"),invalid:materialCount("unknown"),consumed:consumeMaterials({scrap:6}),remaining:materialCount("scrap"),rejected:consumeMaterials({scrap:99}),unknown:consumeMaterials({unknown:1})};',context);
@@ -160,9 +160,9 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
 // Inventory stack operations skip malformed rows without corrupting valid balances.
 {
  const source=readFileSync(new URL('../src/engine/core/08-inventory-loot.js',import.meta.url),'utf8');
- const lines=source.split('\\n');
+ const lines=source.split('\n');
  const pick=prefix=>{const line=lines.find(x=>x.startsWith(prefix));if(!line)throw Error('Missing inventory helper: '+prefix);return line};
- const code=[pick('function inventoryInsertStack('),pick('function inventoryStoreRoom('),pick('function inventoryTransfer(')].join('\\n');
+ const code=[pick('function inventoryInsertStack('),pick('function inventoryStoreRoom('),pick('function inventoryTransfer(')].join('\n');
  const bag=[null,{id:'source',material:'scrap',qty:5},{id:'bad',material:'scrap',qty:'999'}];
  const warehouse=[null,{id:'target',material:'scrap',qty:998}];
  const state={bag,hq:{warehouse}};
