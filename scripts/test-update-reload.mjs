@@ -126,7 +126,7 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  const legacy={gemLab:{job:{out:'gem:topaz:2',start:10,end:20}}};
  const malformed={gemLab:{jobs:[{out:'invalid',start:10,end:20},{out:'gem:ruby:2',start:30,end:20},null,{out:'gem:emerald:2',start:10,end:20},{out:'gem:topaz:2',start:10,end:20},{out:'gem:topaz:3',start:10,end:20}]}};
  const roots=[{gemLab:'invalid'}, {gemLab:null}, legacy, malformed];
- const normalized=roots.map(state=>runInNewContext(code+';this.result=gemLab(state);', {...ctx,s:state}));
+ const normalized=roots.map(state=>runInNewContext(code+';this.result=gemLab(s);', {...ctx,s:state}));
  assert.equal(normalized[0].result.jobs.length,5);
  assert.equal(normalized[1].result.jobs.length,5);
  assert.equal(normalized[2].result.jobs[0].out,'gem:topaz:2');
