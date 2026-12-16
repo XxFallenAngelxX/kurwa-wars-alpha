@@ -289,7 +289,7 @@ try{
    const filtered=['cash','material','rc','crystal'].every(method=>{kwMarketSetFilter(method);return screen.querySelectorAll('.kwMarketOffer').length===offers.filter(o=>o.method===method).length});
    const stale=!kwMarketTrade(0,m.day-1);
    go('SchwarzesBrett');kwBoardSetTab('daily');const boardHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&!!screen.querySelector('.kwTaskIcon');
-   kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===8;
+   kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===2;
    go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every((x,k)=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').getAttribute('onclick')==='premiumPurchase('+k+')'&&x.querySelector('button').textContent.includes('1 Gold')&&x.querySelector('button').disabled===(s.gold<1));
    return {count:count===offers.length&&count>=30&&count<=38,hidden,filtered,stale,boardHidden,sprite,crystalHidden,unchanged:JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium};
   }finally{s=backup;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}

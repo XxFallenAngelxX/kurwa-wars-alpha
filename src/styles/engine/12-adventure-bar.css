@@ -444,6 +444,8 @@
 #app .kwRepBenefit>span{color:#cbb6a5;font-size:10px;line-height:1.25}
 #app .kwRepPreviewNote{color:#d7b981;text-align:center}
 #app .kwRepLogin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #795638}
-#app .kwRepLogin>div{display:grid;gap:3px}
+#app .kwRepLogin>div{display:flex;align-items:center;gap:8px}
+#app .kwRepLogin>div>span{display:grid;gap:3px}
+#app .kwRepLogin .kwRCCoin{width:24px;height:24px;flex:none}
 #app .kwRepLogin small{color:#e6c58e}
 @media(max-width:360px){#app .kwRepBenefits{gap:5px}#app .kwRepBenefit{padding:6px}#app .kwRepRankNav{grid-template-columns:36px minmax(0,1fr) 36px}}
