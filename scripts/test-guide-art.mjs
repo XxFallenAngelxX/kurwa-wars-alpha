@@ -5,7 +5,7 @@ const ui=read('src/engine/features/06-placement-tutorial-runtime.js'),rows=read(
 const groups=new Function(ui.slice(ui.indexOf('const kwGuideGroups55='),ui.indexOf('function kwGuideItems55('))+'return kwGuideGroups55')();
 const topics=new Function(rows.slice(rows.indexOf('function kwGuideRows54()'))+'return kwGuideRows54()')();
 const {tiles,assets,categories,icon}=new Function('profileArt',ui.slice(ui.indexOf('const KW_GUIDE_ATLAS55='),ui.indexOf('function kwGuideEffectRow55('))+'return {tiles:KW_GUIDE_TILES55,assets:KW_GUIDE_ASSETS55,categories:KW_GUIDE_CATEGORY_ART55,icon:kwGuideIcon55}')(()=> './assets/raw/images/npc45_mopo.webp');
-const ids=topics.map(r=>r[0]);assert.equal(ids.length,27);assert.equal(new Set(groups.flatMap(g=>g[1])).size,ids.length);
+const ids=topics.map(r=>r[0]);assert.equal(ids.length,28);assert.ok(ids.includes('Reputation'));assert.equal(new Set(groups.flatMap(g=>g[1])).size,ids.length);
 assert.deepEqual([...groups.flatMap(g=>g[1])].sort(),[...ids].sort());
 for(const id of ids){assert.ok(Object.hasOwn(tiles,id)||Object.hasOwn(assets,id)||id==='Profile',id);assert.ok(icon(id).includes('kwGuideIcon'));assert.ok(!icon(id).includes('itemArt'))}
 for(const src of Object.values(assets))assert.ok(existsSync(new URL('../'+src.replace(/^\.\//,''),import.meta.url)),src);
