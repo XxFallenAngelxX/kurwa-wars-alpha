@@ -229,7 +229,17 @@ try{
  softwarePage.on('request',req=>{if(new URL(req.url()).pathname.includes('/assets/raw/images/items/'))legacyRequests.push(req.url())});
  softwarePage.on('pageerror',error=>softwareErrors.push(error.message));
  await softwarePage.goto('http://127.0.0.1:8080/?gpu=1');
- const readyForSoftware=()=>softwarePage.waitForFunction(()=>window.kwBoot?.finished===true&&window.kwGpuInventory?.state==='software',{},{timeout:90000});
+ const readyForSoftware=async()=>{
+  try{return await softwarePage.waitForFunction(()=>window.kwBoot?.finished===true&&window.kwGpuInventory?.state==='software',{},{timeout:90000})}
+  catch(error){
+   const diagnostic=await softwarePage.evaluate(async()=>{
+    const registration=await navigator.serviceWorker.getRegistration().catch(e=>({error:e.message}));
+    const offline=await Promise.race([window.kwOfflineReady?.then(()=> 'resolved',e=>'rejected: '+e.message)??Promise.resolve('missing'),new Promise(resolve=>setTimeout(()=>resolve('pending'),100))]);
+    return {url:location.href,readyState:document.readyState,boot:window.kwBoot?{finished:window.kwBoot.finished,failed:window.kwBoot.failed,keys:Object.keys(window.kwBoot)}:null,gpu:window.kwGpuInventory??null,offline,controller:!!navigator.serviceWorker.controller,registration:registration&&{active:!!registration.active,installing:registration.installing?.state,waiting:registration.waiting?.state},mount:!!document.getElementById('mount'),screen:!!document.querySelector('#mount #screen')};
+   });
+   throw Error('Software renderer startup diagnostic: '+JSON.stringify({diagnostic,errors:softwareErrors,legacyRequests:legacyRequests.length}),{cause:error});
+  }
+ };
  await readyForSoftware();
  await softwarePage.locator('button[onclick="profileCreateDialog()"]').click();
  await softwarePage.locator('#profileInput').fill('Canvas Browser Test');
