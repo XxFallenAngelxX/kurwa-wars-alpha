@@ -228,7 +228,7 @@ try{
  const softwarePage=await software.newPage(),legacyRequests=[],softwareErrors=[];
  softwarePage.on('request',req=>{if(new URL(req.url()).pathname.includes('/assets/raw/images/items/'))legacyRequests.push(req.url())});
  softwarePage.on('pageerror',error=>softwareErrors.push(error.message));
- await softwarePage.goto('http://127.0.0.1:8080/');
+ await softwarePage.goto('http://127.0.0.1:8080/?gpu=1');
  const readyForSoftware=()=>softwarePage.waitForFunction(()=>window.kwBoot?.finished===true&&window.kwGpuInventory?.state==='software',{},{timeout:90000});
  await readyForSoftware();
  await softwarePage.locator('button[onclick="profileCreateDialog()"]').click();
