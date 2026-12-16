@@ -52,3 +52,20 @@ console.log('PASS garage VIP capacity, HQ independence, parallel queue, duplicat
  runInNewContext(hqStateCode+';const q=hqState();if(!Array.isArray(q.lv)||q.lv.length!==6||!Array.isArray(q.warehouse)||!Array.isArray(q.jobs))throw Error("Invalid HQ root was not recovered");',empty);
 }
 console.log('PASS HQ malformed nested state recovery and legacy job preservation');
+
+{
+ const hqSource=read('src/engine/core/10-headquarters.js');
+ const jobsCode=hqSource.slice(hqSource.indexOf('function hqJobs('),hqSource.indexOf('function hqCapacity('));
+ const state={jobs:[
+  {i:0,start:10,end:20},
+  {i:-1,start:10,end:20},
+  {i:6,start:10,end:20},
+  {i:2,start:20,end:10},
+  {i:3,end:30},
+  {i:4,start:-1,end:30},
+  null,[],{i:1,start:0,end:0}
+ ]};
+ const context={q:state};
+ runInNewContext(jobsCode+';const valid=hqJobs(q);if(valid.length!==2||valid[0].i!==0||valid[1].i!==1)throw Error("HQ accepted malformed or out-of-range jobs");',context);
+}
+console.log('PASS HQ job bounds, timestamps and malformed-entry filtering');
