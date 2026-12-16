@@ -155,3 +155,28 @@ console.log('OK direct browser renderer; retired snapshot and API transport abse
  assert.equal(context.result.unknown,false);
  console.log('OK malformed material rows cannot inflate balances or break crafting; valid quantities preserved');
 }
+
+
+// Inventory stack operations skip malformed rows without corrupting valid balances.
+{
+ const source=readFileSync(new URL('../src/engine/core/08-inventory-loot.js',import.meta.url),'utf8');
+ const lines=source.split('\\n');
+ const pick=prefix=>{const line=lines.find(x=>x.startsWith(prefix));if(!line)throw Error('Missing inventory helper: '+prefix);return line};
+ const code=[pick('function inventoryInsertStack('),pick('function inventoryStoreRoom('),pick('function inventoryTransfer(')].join('\\n');
+ const bag=[null,{id:'source',material:'scrap',qty:5},{id:'bad',material:'scrap',qty:'999'}];
+ const warehouse=[null,{id:'target',material:'scrap',qty:998}];
+ const state={bag,hq:{warehouse}};
+ const context={s:state,STACK_CAP:999,BAG_CAP:12,uid:()=>'generated',isMaterial:i=>!!i&&i.material==='scrap',battle:null,hqState:()=>state.hq,warehouseCap:()=>10,inventoryTransferRoom:()=>1000,gemData:()=>false,gemStashStore:()=>false};
+ runInNewContext(code+';this.result={inserted:inventoryInsertStack(warehouse,10,"scrap",3),room:inventoryStoreRoom({material:"scrap"},warehouse,10)};',context);
+ assert.equal(context.result.inserted,3);
+ assert.equal(context.result.room,1999);
+ assert.equal(warehouse[1].qty,999);
+ assert.equal(warehouse[2].qty,2);
+ const transferContext={...context,s:state};
+ runInNewContext(code+';this.result=inventoryTransfer("source",3,false);',transferContext);
+ assert.equal(transferContext.result,true);
+ assert.equal(bag[1].qty,2);
+ assert.equal(warehouse[1].qty,999);
+ assert.equal(warehouse[2].qty,5);
+ console.log('OK inventory stack insertion, capacity and transfer tolerate null and malformed rows');
+}
