@@ -288,13 +288,15 @@ try{
    const before=JSON.stringify(s.reputation),gold=s.gold,premium=s.premium;
    const filtered=['cash','material','rc','crystal'].every(method=>{kwMarketSetFilter(method);return screen.querySelectorAll('.kwMarketOffer').length===offers.filter(o=>o.method===method).length});
    const stale=!kwMarketTrade(0,m.day-1);
+   kwMarketSetFilter('all');const listBefore=screen.querySelector('.kwMarketList');listBefore.scrollTop=listBefore.scrollHeight;const savedScroll=listBefore.scrollTop;const cashIndex=offers.findIndex((o,i)=>o.method==='cash'&&kwMarketCanBuy(o,m,i));const scrollTrade=cashIndex>=0&&kwMarketTrade(cashIndex,m.day);const scrollAfter=screen.querySelector('.kwMarketList')?.scrollTop??-1;const scrollPreserved=scrollTrade&&scrollAfter===savedScroll;
    go('SchwarzesBrett');kwBoardSetTab('daily');const boardHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&!!screen.querySelector('.kwTaskIcon');
    kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===2;
    go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every((x,k)=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').getAttribute('onclick')==='premiumPurchase('+k+')'&&x.querySelector('button').textContent.includes('1 Gold')&&x.querySelector('button').disabled===(s.gold<1));
-   return {count:count===offers.length&&count>=30&&count<=38,hidden,filtered,stale,boardHidden,sprite,crystalHidden,unchanged:JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium};
+   go('Mehr');const settingsFooterRemoved=!screen.textContent.includes('Offline · v0.55 Local')&&!screen.textContent.includes('Spielstand gespeichert')&&!screen.textContent.includes('Speichern im Browser nicht möglich')&&!!screen.querySelector('.settings51Danger button');
+   return {count:count===offers.length&&count>=30&&count<=38,hidden,filtered,stale,scrollPreserved,boardHidden,sprite,crystalHidden,settingsFooterRemoved,unchanged:JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium};
   }finally{s=backup;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}
  });
- assert.deepEqual(marketQa,{count:true,hidden:true,filtered:true,stale:true,boardHidden:true,sprite:true,crystalHidden:true,unchanged:true});
+ assert.deepEqual(marketQa,{count:true,hidden:true,filtered:true,stale:true,scrollPreserved:true,boardHidden:true,sprite:true,crystalHidden:true,settingsFooterRemoved:true,unchanged:true});
  console.log('OK scoped market filters, hidden headings, RC sprite and crystal test-purchase entry points');
 
  // Run the real production markup and filters after the warm offline restart.
