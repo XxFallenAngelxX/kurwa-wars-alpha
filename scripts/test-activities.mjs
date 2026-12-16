@@ -411,8 +411,8 @@ console.log('PASS activity save root and nested-state recovery without losing va
 
 {
  const source=read('src/engine/core/12-milestones-profiles.js');
- const write=source.split('\\n').find(line=>line.startsWith('function kwStatsBucketWrite('));
- const period=source.split('\\n').find(line=>line.startsWith('function kwStatsPeriodStats('));
+ const write=source.split(/\r?\n/).find(line=>line.startsWith('function kwStatsBucketWrite('));
+ const period=source.split(/\r?\n/).find(line=>line.startsWith('function kwStatsPeriodStats('));
  const ctx={s:{lifetimeStatsBuckets:[null,[],{t:'bad'},{t:Date.now(),goldEarned:2}]},KW_STATS_BUCKET_MS:900000,KW_STATS_MAX_AGE:365*86400000,KW_STATS_PEAK_KEYS:new Set(['bestHit','bestEnemyLevel','bestWinStreak']),kwStatsRange:'lifetime',KW_LIFETIME_DEFAULTS:{goldEarned:0,currentWinStreak:0,firstPlayedAt:1},kwLifetimeStats:()=>({goldEarned:2,currentWinStreak:0,firstPlayedAt:1})};
  runInNewContext(write+period+`;kwStatsBucketWrite('goldEarned',3);const p=kwStatsPeriodStats('24h');if(s.lifetimeStatsBuckets.some(x=>!x||!Number.isSafeInteger(x.t))||p.goldEarned!==5)throw Error('Malformed lifetime statistics buckets were not recovered');`,ctx);
 }
