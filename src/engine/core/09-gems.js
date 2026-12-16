@@ -37,7 +37,17 @@ function gemLab(state=s){const lab=state.gemLab??={};if(!Array.isArray(lab.jobs)
  // Dedicated gem storage. No physical inventory slots and no 999-unit stack split.
 function gemStash(){
  const lab=gemLab();
- if(Array.isArray(lab.stash))return lab.stash;
+ if(Array.isArray(lab.stash)){
+  const normalized=[],byMaterial=new Map();let changed=false;
+  for(const item of lab.stash){
+   if(!item||!gemData(item.material)||!Number.isSafeInteger(item.qty)||item.qty<1){changed=true;continue}
+   const existing=byMaterial.get(item.material);
+   if(existing){const total=existing.qty+item.qty;if(Number.isSafeInteger(total))existing.qty=total;changed=true;continue}
+   byMaterial.set(item.material,item);normalized.push(item);
+  }
+  if(changed)lab.stash=normalized;
+  return lab.stash;
+ }
  const entries=lab.stash=[];
  // One-time migration: deliberately withdrawn and locked gems are never auto-moved again.
  for(const arr of [s.bag,s.hq?.warehouse]){
