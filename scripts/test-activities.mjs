@@ -121,7 +121,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   inventory={scrap:10,precision:10};s.gold=10000;a.tool=0;a.pending={key:'scrap',qty:1};
   const pending=a.pending;
   if(kwMineUpgrade()||a.pending!==pending||s.gold!==10000||inventory.scrap!==10||inventory.precision!==10||a.tool!==0)return false;
-  a.pending=null;a.encounter={area:'Kristallmine',status:'ready'};
+  a.pending=null;a.encounter={area:'Kristallmine',status:'ready',enemy:{type:5,l:30},find:{key:'crystal',qty:2}};
   const encounter=a.encounter;
   if(kwMineUpgrade()||a.encounter!==encounter||s.gold!==10000||inventory.scrap!==10||inventory.precision!==10||a.tool!==0)return false;
   delete a.encounter;
