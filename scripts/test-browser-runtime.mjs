@@ -255,6 +255,10 @@ try{
    badge.style.display='none';const stablePortrait=JSON.stringify(artBefore)===JSON.stringify(rect(art));badge.style.display='';
    badge.click();
    const noAuto=s.reputation===undefined&&$('modal').querySelector('.kwRepPanel');
+   $('modal').querySelector('button[onclick="kwReputationPreview(1)"]').click();
+   const previewNext=$('modal').textContent.includes('VIP-Rang 2/20');
+   $('modal').querySelector('button[onclick="kwReputationPreview(-1)"]').click();
+   const previewCurrent=$('modal').textContent.includes('VIP-Rang 1/20');
    $('modal').querySelector('button[onclick="kwReputationClaim()"]').click();
    const claimed=s.reputation?.coins===5&&s.reputation.total===5&&$('modal').querySelector('button[onclick="kwReputationClaim()"]').disabled;
    const persisted=JSON.parse(localStorage.getItem(key)).reputation?.coins===5;
