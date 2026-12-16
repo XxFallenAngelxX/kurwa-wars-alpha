@@ -155,6 +155,9 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('weekly reset takes current baseline and clears claims',()=>kwActivityState().weekly.week===kwObjectiveWeek(day)&&!kwActivityState().weekly.claimed['combo:combat']&&!kwObjectiveClaim('weekly','combat'));
   kwBoardTab='weekly';test('weekly tab uses existing board and per-goal bars',()=>{const html=kwActivityView('SchwarzesBrett');return html.includes('Wochenaufträge')&&html.includes('kwObjectiveClaim')&&(html.match(/kwTaskProgress/g)||[]).length>13});
   kwBoardTab='login';
+  kwRepPreviewRank=12;kwRepPreviewBaseRank=12;s.reputation={coins:7800,total:7800,lastDay:null,streak:0,lastBonus:0};
+  test('VIP rank preview follows a newly earned rank when it was tracking the current rank',()=>{const html=kwReputationMarkup();return html.includes('VIP-Rang 13/20')&&!html.includes('Vorschau – dein aktueller Rang bleibt')});
+  kwRepPreviewRank=null;kwRepPreviewBaseRank=null;s.reputation=undefined;
   test('VIP panel previews rank 20 and exposes verified benefits',()=>{kwRepPreviewRank=20;const html=kwReputationMarkup();kwRepPreviewRank=null;return html.includes('kwRepRankNav')&&html.includes('kwReputationPreview(-1)')&&html.includes('kwReputationPreview(1)')&&html.includes('VIP-Rang 20/20')&&html.includes('×8.00')&&html.includes('42500 RC')&&html.includes('kwRepLogin')&&html.includes('4')});
   test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+5 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
   const gold=s.gold,xp=s.xp,premium=s.premium;
