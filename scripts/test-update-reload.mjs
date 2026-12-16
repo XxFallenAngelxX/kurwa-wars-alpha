@@ -105,3 +105,23 @@ const direct=readFileSync(new URL('../src/engine/features/04-interface-updates.j
 for(const text of [direct,browserUiSource,bridgeSource])for(const retired of ['__snapshot','__act(','kwFrame.contentWindow','localApi(','kwComparableMarkup','/api/game/poll'])assert(!text.includes(retired),'Retired rendering transport: '+retired);
 assert(direct.includes('function kwPresent()'));assert(bridgeSource.includes("script.src='./generated/engine-template.js'"));
 console.log('OK direct browser renderer; retired snapshot and API transport absent');
+
+
+// Malformed gem stash entries must not crash inventory or hide valid balances.
+{
+ const gems=readFileSync(new URL('../src/engine/core/09-gems.js',import.meta.url),'utf8');
+ const start=gems.indexOf('function gemLab('),end=gems.indexOf('const gemBaseCraftingEntries=');
+ if(start<0||end<0)throw Error('Gem storage recovery helpers missing');
+ const code=gems.slice(start,end);
+ const ctx={
+  GEM_FUSION_SLOTS:5,
+  s:{level:20,gemLab:{stash:[null,{material:'gem:sapphire:100',qty:4},{material:'invalid',qty:9},{material:'gem:sapphire:100',qty:3},{material:'gem:ruby:1',qty:0},{material:'gem:emerald:1',qty:2.5}]},bag:[],hq:{warehouse:[]}},
+  gemData:k=>typeof k==='string'&&/^gem:(sapphire|ruby|emerald):[0-9]+$/.test(k),
+ };
+ runInNewContext(code+';this.result={stash:gemStash(),sapphire:gemStashCount(\'gem:sapphire:100\'),ruby:gemStashCount(\'gem:ruby:1\'),emerald:gemStashCount(\'gem:emerald:1\')};',ctx);
+ assert.equal(ctx.result.sapphire,7);
+ assert.equal(ctx.result.ruby,0);
+ assert.equal(ctx.result.emerald,0);
+ assert.deepEqual(ctx.result.stash,[{material:'gem:sapphire:100',qty:7}]);
+ console.log('OK malformed gem stash entries are filtered, duplicate balances merged and valid quantities preserved');
+}
