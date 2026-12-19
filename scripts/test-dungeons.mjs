@@ -123,7 +123,7 @@ assert(core.indexOf('src/engine/core/05-materials-enemies.js')<core.indexOf('src
 const bootLoad=persistenceSource.slice(persistenceSource.indexOf("let s,loaded=''"));
 const bootHelpers=persistenceSource.slice(persistenceSource.indexOf('function kwRestoreDungeonProgress('),persistenceSource.indexOf('function fresh()'));
 const bootCodex=combat.slice(combat.indexOf('function initCodex(){'),combat.indexOf("initCodex();let codexTab"));
-const boot=new Function('zones','fullRoster','saved',bootHelpers+`
+const boot=new Function('zones','fullRoster','saved',read('src/engine/core/02-progression-curves.js')+bootHelpers+`
  const localStorage={getItem:k=>k==='kwars5'?JSON.stringify(saved):null};
  const key='kwars5',serverBoot=null,towerNames=[],GEAR_SLOTS=8,catalog=[],foeTypes=[];let msg='';
  function fresh(){throw Error('Unexpected fresh save')}

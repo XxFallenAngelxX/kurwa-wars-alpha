@@ -80,6 +80,7 @@ jobs:
       - run: node scripts/test-gm-shop.mjs
       - run: node scripts/test-cosmetics.mjs
       - run: node scripts/test-player-portraits.mjs
+      - run: node scripts/test-progression-curves.mjs
       - run: node scripts/test-server.mjs
       - run: node scripts/test-virtual-players.mjs
       - run: node scripts/test-combat-stats.mjs
@@ -107,6 +108,7 @@ jobs:
           node scripts/test-browser-runtime.mjs
           node scripts/test-cosmetics-browser.mjs
           node scripts/test-player-portraits-browser.mjs
+          node scripts/test-progression-curves-browser.mjs
       - name: Native GPU KTX2 regression
         run: node scripts/test-gpu-pilot.mjs
       - name: WASM inventory offline and context recovery regression

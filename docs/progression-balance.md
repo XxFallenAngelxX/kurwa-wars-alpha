@@ -1,6 +1,51 @@
 # Progression, Wirtschaft und Balancing
 
-Stand 02.12.2026. Dokumentiert den geprüften Ist-Zustand, nicht neu vorgeschlagene Werte. Keine Gameplay-Änderung.
+Historischer Grundstand 02.12.2026. Die folgende Ergänzung vom 19.12.2026 beschreibt die ausdrücklich freigegebene Erhöhung der Spieler-XP- und VIP-Anforderungen; die anschließenden älteren Abschnitte dokumentieren weitere bestehende Systeme.
+
+## 19.12.2026: anspruchsvollere XP- und VIP-Kurven
+
+Freigabe: mehr benötigte XP/RC und dadurch langsamerer, zunehmend anspruchsvoller Aufstieg. Die Belohnungsquellen werden dafür nicht erhöht. Keine Änderung der sichtbaren Spielversion oder der bestehenden Schemafelder 9/13/14.
+
+Die gemeinsame Quelle `src/engine/core/02-progression-curves.js` wird vor Inhalt, Saves und Simulation geladen. Die bisherige XP-Anforderung wird mit `1.25 + 0.5 × log2(1 + (Level−1)/24)` multipliziert und gerundet. Die sanft logarithmisch steigende Zusatzanforderung bleibt auch nach Level 1000 definiert. Spieler und NPCs verwenden weiterhin denselben Level-up-Pfad.
+
+| Aktuelles Level | Bisher XP bis zum nächsten Level | Neu | Faktor |
+| --- | ---: | ---: | ---: |
+| 1 | 280 | 350 | 1,25 |
+| 10 | 2.579 | 3.816 | 1,48 |
+| 25 | 8.525 | 14.919 | 1,75 |
+| 50 | 20.727 | 42.541 | 2,05 |
+| 100 | 50.772 | 123.314 | 2,43 |
+| 250 | 166.676 | 500.678 | 3,00 |
+| 500 | 410.142 | 1.424.363 | 3,47 |
+| 1000 | 1.009.624 | 3.994.894 | 3,96 |
+
+Die 20 VIP-Ränge erhalten ebenfalls höhere, zunehmend größere Abstände:
+
+| VIP-Rang | Bisher kumulativ RC | Neu kumulativer VIP-Fortschritt |
+| --- | ---: | ---: |
+| 1 | 0 | 0 |
+| 2 | 25 | 50 |
+| 5 | 300 | 650 |
+| 6 | 550 | 1.200 |
+| 10 | 3.000 | 8.200 |
+| 14 | 10.300 | 32.000 |
+| 20 | 42.500 | 150.000 |
+
+Die bisherigen Boni pro VIP-Rang, Bauarbeiter-Gates, Login-/Kisten-/Paketbeträge und ausgebbaren RC bleiben erhalten. Eine künftige reguläre Wirtschaft muss die aktuellen 1-Gold-Testpakete gesondert ablösen; eine verlässliche Aussage „VIP 20 dauert X Tage“ ist mit diesem Testzugang nicht möglich.
+
+### Bestehender Fortschritt
+
+Alte Saves werden einmalig auf `progressionRevision: 1` umgestellt. Das Spielerlevel bleibt bestehen; die bisherigen XP innerhalb dieses Levels werden auf denselben Prozentstand der neuen Anforderung umgerechnet, mit Abrundung um weniger als einen neuen XP-Punkt. Attribute, Ausrüstung, Währungen, Energie, Baujobs und Aufgabenstände werden dadurch nicht neu berechnet.
+
+Für vorhandene VIP-Daten bleibt der bisherige Rang samt anteiligem Stufenfortschritt erhalten. Das zusätzliche optionale Feld `reputation.curveCredit` enthält ausschließlich den nicht ausgebbaren Übertrag auf die neue Kurve. `reputation.coins` und `reputation.total` bleiben unverändert: Es werden keine RC geprägt und kein bereits ausgegebenes Guthaben wiederhergestellt. Neue RC bewegen den übertragenen Fortschritt genau um ihren tatsächlichen Betrag weiter. Die VIP-Ansicht bezeichnet die Summe als VIP-Fortschritt und erklärt bei Altprofilen den Übertrag; Shop-Vorschauen berücksichtigen ihn ebenfalls.
+
+Neue Charaktere starten direkt mit der neuen Kurve ohne Übertrag. Alte NPC-Saves und Inspektions-Snapshots werden kompatibel umgerechnet. Gespeicherte aktuelle Snapshots tragen den Marker, damit sie beim erneuten Anzeigen nicht ein zweites Mal skaliert werden. Höhere unbekannte Revisionen werden nicht still überschrieben.
+
+### Prüfung und Gathering-Folgearbeit
+
+`test-progression-curves.mjs` prüft 2.000 Level, steigende Anforderungen, alle 20 alten VIP-Ränge, anteiligen Fortschritt, Einmaligkeit, Währungsneutralität, neue Gewinne, Shop-Vorschauen und sichere Zahlenbereiche. `test-progression-curves-browser.mjs` prüft den echten Save-Neustart, NPCs, Inspektions-Snapshots, VIP-Anzeige und Offline-Wiederaufnahme. Bestehende Aktivitäten-/Bauarbeiter-/Shop-/Save-/Simulationsprüfungen lesen die gemeinsamen Kurven.
+
+Mine und Schrottsuche werden in diesem Paket noch nicht umgebaut. Der konkrete Gameplay-Plan steht in [Gathering-Rework](gathering-rework-plan.md).
 
 ## Abenteuer und Training
 

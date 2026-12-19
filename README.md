@@ -101,6 +101,7 @@ Die PWA benötigt HTTPS (oder localhost) und einen Service Worker. Beim Start wa
 
 - Sieben exklusive Spielerporträts: vier Menschen, zwei Elfen, ein Zwerg; kostenlose Auswahl im vorhandenen kompakten Raster, eigene Gegnerbilder für NPC-Rivalen.
 - SHOP mit Kristallpaketen sowie eigenen Bereichen für neun Namensbanner und sieben Porträtrahmen; nur Klassisch als freies Standardbanner, weitere Banner ab 100 Kristallen freischaltbar. Vorschau und dauerhaftes Ausrüsten pro Charakter.
+- Höhere progressive Spieler-XP- und VIP-Anforderungen; bestehende Level, VIP-Ränge und anteiliger Fortschritt bleiben kompatibel erhalten. Details: [Progression](docs/progression-balance.md).
 - Charakter, fünf Attribute, acht Ausrüstungsslots, Training, Händler, Loot, Affixe, Sets, Talente, Elementar-/Waffeneffekte, Wiederbelebung und Edelsteine.
 - Drei Abenteuerangebote mit Energie und Reisezeit, Dungeons, Turm/Event/Märchen, VIP-Lounge mit 15 skalierenden Bossen und eigenen Signaturmechaniken. Die VIP-Reihenfolge und IDs sind stabil. [VIP-Mechaniken](docs/vip-annihilation.md).
 - HQ, Ausbau, Lager, Fuhrpark (fünf Fahrzeuge, Verträge und permanente Ausbaustufen), Tagesaufträge, Schrottplatz, Kristallmine, Expeditionen, Schwarzmarkt, Nachtdienst und Opferraum.
@@ -128,6 +129,7 @@ Die PWA ist kein signiertes Android-, iOS- oder Steam-Paket. Native Plattformerk
 ## Dokumentation
 
 - [Aktive Architektur- und Content-Roadmap](docs/architecture-roadmap.md)
+- [Geplanter neuer Gameplay-Loop für Mine und Schrottsuche](docs/gathering-rework-plan.md)
 - [Projektstatus, Alpha-/Beta-/Release-Gates](docs/project-audit.md)
 - [Build, Tests, PWA und Veröffentlichung](docs/build-pipeline.md)
 - [Grafik/WebP/Atlas](docs/portrait-assets.md) · [Branding](assets/branding/README.md) · [Forge](docs/forge-assets.md)

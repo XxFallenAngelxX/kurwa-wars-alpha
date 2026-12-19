@@ -7,6 +7,7 @@
   ],
   "@@KW_BLOCK_02@@": [
     "src/engine/core/01-audio.js",
+    "src/engine/core/02-progression-curves.js",
     "src/engine/core/02-content-items.js",
     "src/engine/core/03-player-portraits.js",
     "src/engine/core/03-profiles-saves-gm.js",

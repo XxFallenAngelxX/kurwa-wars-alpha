@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const curves=read('src/engine/core/02-progression-curves.js');
 const activity=JSON.parse(read('src/engine/manifest.json'))['@@KW_BLOCK_08@@'].filter(p=>p==='src/engine/features/08-activities.js'||p.startsWith('src/engine/features/activities/')).map(read).join('\n');
 const expedition=read('src/engine/core/11-expeditions.js');
 const core=read('src/engine/core/04-progression.js');
@@ -155,10 +156,10 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('weekly reset takes current baseline and clears claims',()=>kwActivityState().weekly.week===kwObjectiveWeek(day)&&!kwActivityState().weekly.claimed['combo:combat']&&!kwObjectiveClaim('weekly','combat'));
   kwBoardTab='weekly';test('weekly tab uses existing board and per-goal bars',()=>{const html=kwActivityView('SchwarzesBrett');return html.includes('Wochenaufträge')&&html.includes('kwObjectiveClaim')&&(html.match(/kwTaskProgress/g)||[]).length>13});
   kwBoardTab='login';
-  kwRepPreviewRank=12;kwRepPreviewBaseRank=12;s.reputation={coins:7800,total:7800,lastDay:null,streak:0,lastBonus:0};
+  kwRepPreviewRank=12;kwRepPreviewBaseRank=12;s.reputation={coins:23500,total:23500,lastDay:null,streak:0,lastBonus:0};
   test('VIP rank preview follows a newly earned rank when it was tracking the current rank',()=>{const html=kwReputationMarkup();return html.includes('VIP-Rang 13/20')&&!html.includes('Vorschau – dein aktueller Rang bleibt')});
   kwRepPreviewRank=null;kwRepPreviewBaseRank=null;s.reputation=undefined;
-  test('VIP panel previews rank 20 and exposes verified benefits',()=>{kwRepPreviewRank=20;const html=kwReputationMarkup();kwRepPreviewRank=null;return html.includes('kwRepRankNav')&&html.includes('kwReputationPreview(-1)')&&html.includes('kwReputationPreview(1)')&&html.includes('VIP-Rang 20/20')&&html.includes('×8.00')&&html.includes('42500 RC')&&html.includes('kwRepLogin')&&html.includes('4')});
+  test('VIP panel previews rank 20 and exposes verified benefits',()=>{kwRepPreviewRank=20;const html=kwReputationMarkup();kwRepPreviewRank=null;return html.includes('kwRepRankNav')&&html.includes('kwReputationPreview(-1)')&&html.includes('kwReputationPreview(1)')&&html.includes('VIP-Rang 20/20')&&html.includes('×8.00')&&html.includes('150000 RC')&&html.includes('kwRepLogin')&&html.includes('4')});
   test('opening login or portrait does not grant coins',()=>kwReputationState().coins===0&&kwBoardView().includes('+5 RC')&&kwReputationBadge().includes('0 RC')&&s.reputation===undefined);
   const gold=s.gold,xp=s.xp,premium=s.premium;
   test('manual login grants first five RC only',()=>kwReputationClaim()&&s.reputation.coins===5&&s.reputation.total===5&&s.reputation.lastBonus===5&&s.reputation.streak===1&&s.gold===gold&&s.xp===xp&&s.premium===premium&&!kwReputationClaim());
@@ -169,9 +170,9 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
 
   test('login streak follows 5, 10, 20, 25 then 1.25x up to 100',()=>{let expected=[5,10,20,25,31,39,49,61,76,95,100],ok=true;for(let i=0;i<expected.length;i++){day++;const preview=kwReputationLoginPreview(day);if(preview.amount!==expected[i]||preview.streak!==i+1)ok=false;if(!kwReputationClaim())ok=false;}return ok&&kwReputationDailyMultiplier(day)===10});
   test('missed streak day gives no catch-up and resets to five',()=>{day+=2;return kwReputationLoginPreview(day).amount===5&&kwReputationLoginPreview(day).streak===1});
-  test('rank 20 grants eightfold gameplay factors',()=>kwReputationGameplayFactor('xp',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('gold',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('drop',{reputation:{coins:0,total:42500}})===8&&kwReputationGameplayFactor('build',{reputation:{coins:0,total:42500}})===8);
+  test('rank 20 grants eightfold gameplay factors',()=>kwReputationGameplayFactor('xp',{reputation:{coins:0,total:150000}})===8&&kwReputationGameplayFactor('gold',{reputation:{coins:0,total:150000}})===8&&kwReputationGameplayFactor('drop',{reputation:{coins:0,total:150000}})===8&&kwReputationGameplayFactor('build',{reputation:{coins:0,total:150000}})===8);
   const p=s,priorProfileCoins=p.reputation.coins;s={level:40,gold:0,premium:0};test('separate profile has independent balance',()=>kwReputationClaim()&&s.reputation.coins===5&&p.reputation.coins===priorProfileCoins);s=p;
-  test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:30,lastDay:day})===2);
+  test('lifetime rank independent of spendable balance',()=>kwReputationRank({coins:0,total:60,lastDay:day})===2);
  }finally{s=original;page=oldPage;kwActivityDay=oldDay;kwBoardTab=oldTab;saveOk=true}
 }
 
@@ -181,7 +182,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
  const oldAdd=addMaterial,oldCount=materialCount,oldConsume=consumeMaterials,oldCapacity=capacity;
  let day=21000;
  try{
-  s={level:40,gold:10000000,premium:10000,reputation:{coins:100,total:180,lastDay:day},testInventory:{scrap:10000,bolts:10000,rubber:10000,tape:10000}};
+  s={level:40,gold:10000000,premium:10000,reputation:{coins:100,total:360,lastDay:day},testInventory:{scrap:10000,bolts:10000,rubber:10000,tape:10000}};
   page='Schwarzmarkt';kwActivityDay=()=>day;capacity=true;kwActivityTick();
   addMaterial=(k,n)=>{s.testInventory[k]=(s.testInventory[k]||0)+n;return n};
   materialCount=k=>s.testInventory[k]||0;
@@ -205,7 +206,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('filters preserve original offer index and date',()=>{kwMarketFilter='rc';return kwMarketView(kwActivityState().market).includes('kwMarketTrade('+i+','+day+')')&&!kwMarketView(kwActivityState().market).includes('kwMarketTrade(0,')});
   s=JSON.parse(JSON.stringify(s));kwActivityTick();test('stock limits survive reload',()=>!kwMarketTrade(i,day));
   day++;kwActivityTick();test('stale day button cannot buy rotated goods',()=>{const before=JSON.stringify(s);return !kwMarketTrade(i,day-1)&&JSON.stringify(s)===before&&Object.keys(kwActivityState().market.bought).length===0});
-  test('market can spend RC without lowering rank',()=>kwReputationRank()===4&&kwReputationState().total===180);
+  test('market can spend RC without lowering rank',()=>kwReputationRank()===4&&kwReputationState().total===360);
  }finally{s=backup;page=oldPage;kwActivityDay=oldDay;inventory=oldInv;kwMarketFilter=oldFilter;addMaterial=oldAdd;materialCount=oldCount;consumeMaterials=oldConsume;capacity=oldCapacity;saveOk=true}
 }
 
@@ -243,7 +244,19 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
 
 results;
 `;
-const result=runInNewContext(setup+gate+expedition+activity+cases,{URL});
+
+const toolPreservationCases=`
+{const original=s,oldPage=page,oldInventory=inventory;
+ try{s={level:40,gold:1000000,energy:100,premium:0,activities62:{tool:7}};page='Kristallmine';inventory={scrap:100,precision:100};
+  test('all valid mine tool levels zero through ten survive reads',()=>{for(let tool=0;tool<=10;tool++){s.activities62.tool=tool;if(kwActivityState().tool!==tool)return false;}return true});
+  s.activities62.tool=7;
+  test('paid upgrades seven through ten retain their level and charge exactly once',()=>{for(let next=8;next<=10;next++){const price=kwMinePrice(next-1),gold=s.gold,scrap=inventory.scrap,precision=inventory.precision;if(!kwMineUpgrade()||kwActivityState().tool!==next||s.gold!==gold-price.gold||inventory.scrap!==scrap-price.req.scrap||inventory.precision!==precision-price.req.precision)return false;}const before=JSON.stringify(s);return !kwMineUpgrade()&&JSON.stringify(s)===before});
+  s=JSON.parse(JSON.stringify(s));test('maximum mine tool survives save roundtrip and invalid eleven still recovers',()=>{if(kwActivityState().tool!==10)return false;s.activities62.tool=11;return kwActivityState().tool===0});
+ }finally{s=original;page=oldPage;inventory=oldInventory}
+}
+`;
+
+const result=runInNewContext(curves+setup+gate+expedition+activity+cases+toolPreservationCases+'\nresults',{URL});
 for(const name of result)console.log('PASS '+name);
 console.log(result.length+' activity regression checks passed.');
 

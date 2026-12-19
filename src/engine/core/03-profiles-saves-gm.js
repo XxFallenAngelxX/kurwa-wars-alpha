@@ -79,7 +79,7 @@ function kwRecordDungeonVictory(state,o,roster=zones){
  if(k===current)state.d[o.d]=k+1;
  kwRestoreDungeonProgress(state,roster);
 }
-function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],gearRevision:2,eq:[a,null,b,null,null,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
+function fresh(){let a=make(0,1,0),b=make(3,1,0);return {version:9,balanceVersion:13,contentVersion:14,progressionRevision:KW_PROGRESSION_REVISION,tutorial55:0,level:1,xp:0,gold:500,energy:100,stats:[10,10,10,10,10],bag:[],gearRevision:2,eq:[a,null,b,null,null,null,null,null],wins:0,gang:0,d:Array(zones.length).fill(0),keys:Array(zones.length).fill(false),keyPity:0,tower:0,premium:12,shop:[],shopAt:0,last:Date.now(),restAt:0,rooms:Array(13).fill(0)}}
 // The strict loader detects corrupt/unsupported saves; local startup archives them before recovery.
 let s,loaded='',kwSavedRaw=null,kwSaveWritable=false;
 function kwReclassifyStoredItems(root){
@@ -107,7 +107,7 @@ function kwValidateCurrentState(state){
   !Array.isArray(state.eq)||![6,GEAR_SLOTS].includes(state.eq.length)||!Array.isArray(state.bag)||
   !Array.isArray(state.d)||!Array.isArray(state.keys)||!Array.isArray(state.rooms)||state.rooms.length!==13)
   throw Error('Spielstand beschädigt oder nicht unterstützte Version. Gespeicherte Daten bleiben unverändert.');
- return kwMigrateEquipment(state);
+ return kwMigrateProgressCurves(kwMigrateEquipment(state));
 }
 function kwLoadCurrentState(raw){
  if(raw===null)return fresh();

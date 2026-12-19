@@ -6,12 +6,14 @@ function kwRankValidState(q){
 function kwRankInspectionState(q){
  if(!kwRankValidState(q))return null;
  if(q.eq.length!==GEAR_SLOTS||q.gearRevision!==2)q=kwMigrateEquipment(JSON.parse(JSON.stringify(q)));
- return {level:q.level,xp:Math.max(0,Number(q.xp)||0),stats:q.stats.slice(),eq:JSON.parse(JSON.stringify(q.eq)),rooms:Array.from({length:13},(_,i)=>Math.max(0,Number(q.rooms?.[i])||0)),wins:Number(q.wins)||0,tower:Number(q.tower)||0,fairyTower:Number(q.fairyTower)||0,d:Array.isArray(q.d)?q.d.slice():[],arena:{wins:Number(q.arena?.wins)||0,losses:Number(q.arena?.losses)||0,rating:Number(q.arena?.rating)||0}};
+ if(q.progressionRevision!==KW_PROGRESSION_REVISION){try{q=kwMigrateProgressCurves(JSON.parse(JSON.stringify(q)))}catch{return null}}
+ return {progressionRevision:KW_PROGRESSION_REVISION,level:q.level,xp:Math.max(0,Number(q.xp)||0),stats:q.stats.slice(),eq:JSON.parse(JSON.stringify(q.eq)),rooms:Array.from({length:13},(_,i)=>Math.max(0,Number(q.rooms?.[i])||0)),wins:Number(q.wins)||0,tower:Number(q.tower)||0,fairyTower:Number(q.fairyTower)||0,d:Array.isArray(q.d)?q.d.slice():[],arena:{wins:Number(q.arena?.wins)||0,losses:Number(q.arena?.losses)||0,rating:Number(q.arena?.rating)||0}};
 }
 function kwRankRecord(q){
  if(!kwRankValidState(q))return null;
  if(q.eq.length!==GEAR_SLOTS||q.gearRevision!==2)q=kwMigrateEquipment(JSON.parse(JSON.stringify(q)));
  try{
+  if(q.progressionRevision!==KW_PROGRESSION_REVISION)q=kwMigrateProgressCurves(JSON.parse(JSON.stringify(q)));
   const state=Array.isArray(q.rooms)&&q.rooms.length>=13?q:{...q,rooms:Array.from({length:13},(_,i)=>Number(q.rooms?.[i])||0)};
   const cp=combatPower(totals(state.eq,state),state.level);
   if(!Number.isFinite(cp))return null;

@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const curves=read('src/engine/core/02-progression-curves.js');
 const core=read('src/engine/core/04-progression.js'), sim=read('src/engine/core/13-virtual-players.js'), inspect=read('src/engine/core/14-rank-inspection.js');
 assert.match(core,/Arena:1/);
 assert.match(read('src/engine/features/03-special-loot.js'),/totals=function\(eq=s\.eq,state=s\)\{let p=old47Totals\(eq,state\)/);
@@ -23,7 +24,7 @@ const GEAR_SLOTS=8,BAG_CAP=12;const NPC_AVATARS=['a','b'],ARENA_COOLDOWN=600000,
 const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)];
 const memory=new Map();function profileRead(k){return JSON.parse(memory.get(k)||'null')}function profileWrite(k,v){memory.set(k,JSON.stringify(v));return true}
 function weaponClass(){return 'melee'}function itemReq(){return 1}function kwCanEquip(i,l){return itemReq(i)<=l+5}function price(){return 50}function roomBonus(){return 0}function make(a,l,r){return {a,l,r,slot:catalog[a][1],v:[0,0,0,0,0]}}function gmAllowed(){return gm}function setInterval(){}function xpNeed(){return 100}
-function fresh(){return {level:1,gold:500,xp:0,energy:100,stats:[10,10,10,10,10],rooms:Array(13).fill(0),gearRevision:2,eq:[{a:0,slot:0,v:[0,0,0,0,0]},null,null,null,null,null,null,null],wins:0}}
+function fresh(){return {progressionRevision:KW_PROGRESSION_REVISION,level:1,gold:500,xp:0,energy:100,stats:[10,10,10,10,10],rooms:Array(13).fill(0),gearRevision:2,eq:[{a:0,slot:0,v:[0,0,0,0,0]},null,null,null,null,null,null,null],wins:0}}
 function totals(eq,state){return {hp:100+state.level*10,atk:20+state.stats[0],def:10,crit:.1,dodge:.05,a:state.stats}}
 function combatPower(p,l){return p.hp+p.atk+l}function reduction(a,l){return a/(a+45+11*l)}
 function codexCount(){return {ratio:0}}function trainCost(){return 100}function kwTrainAttribute(i,q){if(q.gold<100)return 0;q.gold-=100;q.stats[i]++;q.training[i]++;return 1}function kwBattleMaterialChance(o){return o.d!==undefined?.85:o.event?.25:o.tower?.40:o.cost===15?.65:o.cost===10?.40:.25}
@@ -54,7 +55,7 @@ const extras=[
  part(specialCode,'function enchantCost47(','function enchantAffordable47('),
  part(activityCode,'function kwMarketOffers(','function kwMarketCanBuy('),line(combatCode,'function pfMultiplier('),'const pfMaxMoves=15;'
 ].join('\n');
-const out=runInNewContext(setup+extras+'\n'+apply+'\n'+damage+'\n'+weaponData+'\n'+weaponRuntime+'\n'+sim+'\n'+inspect+`
+const out=runInNewContext(curves+setup+extras+'\n'+apply+'\n'+damage+'\n'+weaponData+'\n'+weaponRuntime+'\n'+sim+'\n'+inspect+`
 const results=[];
 function test(n,f){if(!f())throw Error(n);results.push(n)}
 const original=JSON.stringify(s),w=kwSimCreate(100,0);
