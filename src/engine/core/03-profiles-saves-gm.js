@@ -1,7 +1,7 @@
 // Local dev profiles. NOT authentication; public build cannot select GM profiles.
 const KW_DEV_BUILD=parent.KW_DEV_BUILD55===true;
 const PROFILE_STORE='kwars_profiles_v1', PROFILE_ACTIVE=parent.KW_GM_REMOTE55?'kwars_profile_active_gm_v1':'kwars_profile_active_v1';
-const PROFILE_AVATARS=["@@LOCAL:54051924223efdcca483.webp@@", "@@LOCAL:c50a791d0fb6c11ad2b5.webp@@", "@@LOCAL:fdd1a0fc63fe476dbd42.webp@@", "@@LOCAL:c095f5afa56b44080e80.webp@@", "@@LOCAL:f4c9565976401fd3ce16.webp@@", "@@LOCAL:3dc76cf77ae112e8099b.webp@@", "@@LOCAL:7a8a40e6c2822f2fef47.webp@@", "@@LOCAL:a180983489731204fa6a.webp@@", "@@LOCAL:87f799069357c7f5e0b5.webp@@", "@@LOCAL:7bc681944d9880486bd0.webp@@"];
+const NPC_AVATARS=["@@LOCAL:54051924223efdcca483.webp@@", "@@LOCAL:c50a791d0fb6c11ad2b5.webp@@", "@@LOCAL:fdd1a0fc63fe476dbd42.webp@@", "@@LOCAL:c095f5afa56b44080e80.webp@@", "@@LOCAL:f4c9565976401fd3ce16.webp@@", "@@LOCAL:3dc76cf77ae112e8099b.webp@@", "@@LOCAL:7a8a40e6c2822f2fef47.webp@@", "@@LOCAL:a180983489731204fa6a.webp@@", "@@LOCAL:87f799069357c7f5e0b5.webp@@", "@@LOCAL:7bc681944d9880486bd0.webp@@"];
 function profileRead(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 function profileWrite(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const guestProfile={id:'guest',name:'Gast',avatar:0,role:'player'};
@@ -21,10 +21,10 @@ key=profileKey(activeProfile);
 function profileName(){return activeProfile.name}
 function profileEscape(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function profileNameHtml(){return profileEscape(profileName())}
-function profileArt(p=activeProfile){return p.role==='gm'&&KW_DEV_BUILD&&p.avatar===-1?portrait:PROFILE_AVATARS[p.avatar]||PROFILE_AVATARS[0]}
+function profileArt(p=activeProfile){if(p.simulated===true||/^npc_\d+$/.test(p.id||''))return NPC_AVATARS[p.avatar]||NPC_AVATARS[0];return p.role==='gm'&&KW_DEV_BUILD&&p.avatar===-1?portrait:kwPlayerPortrait(p).art}
 function profileNormalize(x){return String(x).normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('de-DE')}
 function profileReserved(x){return ['el gato blanko','el gato blanco','el blanko','el blanco','admin','gm','gamemaster','gast'].includes(profileNormalize(x))}
-function profileCreate(name,avatar){if(serverBoot)return null;name=String(name).normalize('NFKC').trim().replace(/\s+/g,' ');if(!/^[\p{L}\p{N} _-]{3,20}$/u.test(name)||profileReserved(name)||profiles.some(p=>profileNormalize(p.name)===profileNormalize(name))||!Number.isInteger(avatar)||avatar<0||avatar>=PROFILE_AVATARS.length)return null;let p={id:uid(),name,avatar,role:'player'};let next=[...profiles,p];if(!profileWrite(PROFILE_STORE,next))return null;profiles=next;return p}
+function profileCreate(name,avatar){if(serverBoot)return null;name=String(name).normalize('NFKC').trim().replace(/\s+/g,' ');if(!/^[\p{L}\p{N} _-]{3,20}$/u.test(name)||profileReserved(name)||profiles.some(p=>profileNormalize(p.name)===profileNormalize(name))||!Number.isInteger(avatar)||avatar<0||avatar>=PROFILE_AVATARS.length)return null;let p={id:uid(),name,avatar,portraitId:KW_PLAYER_PORTRAITS[avatar].id,role:'player'};let next=[...profiles,p];if(!profileWrite(PROFILE_STORE,next))return null;profiles=next;return p}
 function localGMProfile(){if(serverBoot)return null;if(!KW_DEV_BUILD)return null;let p=profiles.find(p=>p.id==='gm_dev');if(p)return p;p={id:'gm_dev',name:'El Gato Blanko',avatar:-1,role:'gm'};let next=[...profiles,p];if(!profileWrite(PROFILE_STORE,next))return null;profiles=next;return p}
 function profileSelect(id){if(serverBoot)return false;if(battle?.running)return false;let p=profiles.find(p=>p.id===id);if(!p||(p.role==='gm'&&!KW_DEV_BUILD))return false;if(!save()||!profileWrite(PROFILE_STORE,profiles)||!profileWrite(PROFILE_ACTIVE,p.id))return false;reloadProfile();return true}
 function reloadProfile(){parent.kwSwitchProfile()}

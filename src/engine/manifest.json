@@ -8,6 +8,7 @@
   "@@KW_BLOCK_02@@": [
     "src/engine/core/01-audio.js",
     "src/engine/core/02-content-items.js",
+    "src/engine/core/03-player-portraits.js",
     "src/engine/core/03-profiles-saves-gm.js",
     "src/engine/core/04-progression.js",
     "src/engine/core/05-materials-enemies.js",
@@ -17,6 +18,7 @@
     "src/engine/core/09-gems.js",
     "src/engine/core/10-headquarters.js",
     "src/engine/core/11-expeditions.js",
+    "src/engine/core/12-profile-cosmetics.js",
     "src/engine/core/12-milestones-profiles.js",
     "src/engine/core/13-virtual-players.js",
     "src/engine/core/14-rank-inspection.js"
@@ -69,6 +71,8 @@
     "src/styles/engine/11-responsive-header.css",
     "src/styles/engine/12-adventure-bar.css",
     "src/styles/engine/13-rank-simulation.css",
-    "src/styles/engine/14-gm-shop.css"
+    "src/styles/engine/14-gm-shop.css",
+    "src/styles/engine/15-cosmetics.css",
+    "src/styles/engine/16-player-portraits.css"
   ]
 }

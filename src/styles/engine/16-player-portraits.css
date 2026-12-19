@@ -1,0 +1,15 @@
+#app .kwPlayerPortraitPicker{display:grid;gap:10px;min-width:0}
+#app .kwPortraitSelected{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #876447;border-radius:10px;background:radial-gradient(ellipse at left,#4a304b,#201923);min-width:0}
+#app .kwPortraitSelected>img{width:72px;height:72px;flex:0 0 auto;object-fit:contain;border-radius:8px;border:1px solid #b38d5f}
+#app .kwPortraitSelected>div{display:grid;gap:6px;min-width:0}
+#app .kwPortraitSelected b{font-size:13px;overflow-wrap:anywhere;line-height:1.4}
+#app .kwPortraitSelected small,#app .kwPortraitHint{font-size:11px;line-height:1.5;color:#cebbb3}
+#app .kwPortraitRaceTabs{display:flex;flex-wrap:wrap;gap:5px}
+#app .kwPortraitRaceTabs>button{min-height:36px;padding:6px 9px;font-size:11px;flex:1 0 auto}
+#app .avatarPicker.kwPlayerPortraitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:7px;min-width:0;max-height:300px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+#app .kwPlayerPortraitGrid>button{display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:4px;min-width:0;aspect-ratio:auto;border:1px solid #746071;border-radius:8px;background:#211b28;overflow:hidden}
+#app .kwPlayerPortraitGrid>button.active{border:2px solid #f1c77f;padding:3px;background:#503726;box-shadow:0 0 0 1px #e3b57133}
+#app .kwPlayerPortraitGrid>button>img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:5px}
+#app .kwPlayerPortraitGrid>button>small{flex:0 0 auto;font-size:10px;line-height:1.3;text-align:center;min-height:26px;overflow-wrap:anywhere}
+#app .sheet:has(.kwPlayerPortraitPicker){max-width:460px}
+@media(max-width:350px){#app .kwPortraitSelected>img{width:58px;height:58px}#app .kwPortraitRaceTabs>button{padding:5px 7px}#app .kwPlayerPortraitGrid>button>small{font-size:9px}}

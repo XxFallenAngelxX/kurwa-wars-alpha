@@ -18,7 +18,7 @@ function kwSimCreate(count=KW_SIM_COUNT,now=Date.now()){
   let state=fresh();if(state.fleet){state.fleet.until=state.fleet.until.map((t,i)=>i===0?now+3*KW_SIM_DAY:0);state.vehicle=0;state.vehiclesOwned=state.fleet.until.map(t=>t>now)}state.last=now;state.training=[0,0,0,0,0];state.codex={schema:2,items:{},foes:{}};
   for(const it of state.eq.filter(Boolean))state.codex.items['item:'+it.a]=true;
   state.arena={wins:0,losses:0,rating:0,streak:0,until:0};
-  return {id:'npc_'+i,name:kwSimName(i),avatar:i%PROFILE_AVATARS.length,simulated:true,style:t,state,missions:0,failed:0,actions:0};
+  return {id:'npc_'+i,name:kwSimName(i),avatar:i%NPC_AVATARS.length,simulated:true,style:t,state,missions:0,failed:0,actions:0};
  })};
 }
 
@@ -563,7 +563,7 @@ function kwSimAdvance(w,now=Date.now(),limit=4){
 function kwSimOffer(state,rating,avoid=null){
  if(kwSimBusy&&!kwSimCancelCatchUp())return null;let w=kwSimRead();if(!w)return null;
  const p=kwSimOpponent(w,null,totals(state.eq,state),state.level,rating,new Set(),avoid);if(!p)return null;
- const r=kwSimArenaTerms(state.level),rival={id:p.id,name:p.name,avatar:p.avatar,role:'player',stats:kwSimStats(p),cp:kwSimCP(p),inspection:kwRankInspectionState(p.state)};
+ const r=kwSimArenaTerms(state.level),rival={id:p.id,name:p.name,avatar:p.avatar,role:'player',simulated:true,stats:kwSimStats(p),cp:kwSimCP(p),inspection:kwRankInspectionState(p.state)};
  return {...r,offeredAt:Date.now(),heroLevel:state.level,l:p.state.level,cost:0,type:p.avatar%foeTypes.length,ai:0,arena:true,bg:2,enemy:profileEscape(p.name),rival};
 }
 function kwSimRank(){

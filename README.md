@@ -34,7 +34,9 @@ npm run dev
 
 Spiel: http://127.0.0.1:8080/ · GM: http://127.0.0.1:8080/gm.html
 
-Der Dev-Server bindet ausschließlich an Loopback (Port 8080). Er kompiliert die Engine bei Anfragen an das Bundle neu. Für konsistente Offline-Manifeste auch nach Asset-, Host- oder Codeänderungen den regulären Build ausführen. Kein Hot-Module-Replacement. Ein statischer Test ist nach dem Build auch mit `python -m http.server 8080 --bind 127.0.0.1` möglich. Nicht über file:// starten.
+Der Dev-Server bindet standardmäßig an Loopback (Port 8080). Er kompiliert die Engine bei Anfragen an das Bundle neu. Für konsistente Offline-Manifeste auch nach Asset-, Host- oder Codeänderungen den regulären Build ausführen. Kein Hot-Module-Replacement. Ein statischer Test ist nach dem Build auch mit `python -m http.server 8080 --bind 127.0.0.1` möglich. Nicht über file:// starten.
+
+Lokal/Server ist beim Start umschaltbar: `npm run serve:local` oder `npm run serve:server -- --host 192.168.1.25 --port 8080`. Der Servermodus baut vor dem Start, bindet standardmäßig an `0.0.0.0` und liefert das fertige Bundle aus. Für den Spielstart per Netzwerk-IP ist HTTPS mit einem vom Browser akzeptierten Zertifikat erforderlich; TLS über `KW_TLS_CERT`/`KW_TLS_KEY` oder einen HTTPS-Reverse-Proxy konfigurieren. Die Modi ändern die Auslieferung, Spielstände bleiben lokal im Browser. Anleitung: [Serverbetrieb](docs/server-operation.md). Befunde und nächste Umbaupakete: [Audit Dezember 2026](docs/audit-server-cosmetics-combat.md).
 
 ```sh
 python -m pip install Pillow==11.3.0
@@ -97,6 +99,8 @@ Die PWA benötigt HTTPS (oder localhost) und einen Service Worker. Beim Start wa
 
 ## Spielsysteme (implementierter Alpha-Umfang)
 
+- Sieben exklusive Spielerporträts: vier Menschen, zwei Elfen, ein Zwerg; kostenlose Auswahl mit Herkunftsfilter, eigene Gegnerbilder für NPC-Rivalen.
+- SHOP mit Kristallpaketen sowie eigenen Bereichen für neun Namensbanner und sieben Porträtrahmen; Vorschau, günstige Kristallkäufe und dauerhaftes Ausrüsten pro Charakter.
 - Charakter, fünf Attribute, acht Ausrüstungsslots, Training, Händler, Loot, Affixe, Sets, Talente, Elementar-/Waffeneffekte, Wiederbelebung und Edelsteine.
 - Drei Abenteuerangebote mit Energie und Reisezeit, Dungeons, Turm/Event/Märchen, VIP-Lounge mit 15 skalierenden Bossen und eigenen Signaturmechaniken. Die VIP-Reihenfolge und IDs sind stabil. [VIP-Mechaniken](docs/vip-annihilation.md).
 - HQ, Ausbau, Lager, Fuhrpark (fünf Fahrzeuge, Verträge und permanente Ausbaustufen), Tagesaufträge, Schrottplatz, Kristallmine, Expeditionen, Schwarzmarkt, Nachtdienst und Opferraum.

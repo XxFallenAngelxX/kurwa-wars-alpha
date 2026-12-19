@@ -9,6 +9,13 @@
     "test:offline-audio": "node scripts/test-offline-audio.mjs",
     "test:update": "node scripts/test-update-reload.mjs",
     "dev": "node scripts/dev.mjs",
+    "serve:local": "node scripts/dev.mjs --mode local",
+    "serve:server": "npm run build && node scripts/dev.mjs --mode server",
+    "test:server": "node scripts/test-server.mjs",
+    "test:cosmetics": "node scripts/test-cosmetics.mjs",
+    "test:cosmetics-browser": "node scripts/test-cosmetics-browser.mjs",
+    "test:player-portraits": "node scripts/test-player-portraits.mjs",
+    "test:player-portraits-browser": "node scripts/test-player-portraits-browser.mjs",
     "test:vip-signatures": "node scripts/test-vip-signatures.mjs"
   }
 }

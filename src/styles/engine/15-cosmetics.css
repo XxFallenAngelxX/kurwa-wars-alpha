@@ -1,0 +1,39 @@
+#app .kwShopHeader{flex-shrink:0;margin:0 0 10px;padding:12px;border:1px solid #a87d55;border-radius:12px;background:linear-gradient(125deg,#453047,#211b2a)}
+#app .kwShopHeader>.row{justify-content:space-between;margin-bottom:10px}
+#app .kwShopHeader>.row>b{letter-spacing:3px;color:#ffe4b2}
+#app .kwShopTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#app .kwShopTabs>button{min-height:44px;min-width:0;padding:8px 4px;font-weight:800}
+#app .kwCosmeticStore{min-height:0;overflow-y:auto;padding:0 2px 12px}
+#app .kwCosmeticStore>p{font-size:12px;color:#cdbdb7;line-height:1.5;margin:0 0 12px}
+#app .kwCosmeticGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#app .kwCosmeticCard{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:12px;border:1px solid #64505f;border-radius:12px;background:radial-gradient(ellipse at 50% 0,#57405655,transparent 70%),#201b24;text-align:center}
+#app .kwCosmeticCard.isEquipped{border-color:#e4ba74;box-shadow:inset 0 0 18px #e4ba7415}
+#app .kwCosmeticCard>b{font-size:13px;overflow-wrap:anywhere}
+#app .kwCosmeticCard>small{font-size:12px;color:#d9bded}
+#app .kwCosmeticCard>button{margin-top:auto;min-height:44px;font-size:12px;white-space:normal}
+#app .kwCosmeticPreview{display:flex;align-items:center;justify-content:center;min-height:80px;padding:8px;background:radial-gradient(ellipse,#4a3041,#14131b);border-radius:8px;overflow:hidden}
+#app .kwCosmeticPreview .kwNameplate{min-height:34px;font-size:13px}
+#app .kwBannerMark{flex:0 0 auto;width:14px;height:14px;color:var(--np-hot);filter:drop-shadow(0 0 3px var(--np-light))}
+#app .kwNameplateForge{--np-dark:#482119;--np-edge:#bd633c;--np-light:#ff9e56;--np-hot:#ffe3a3;border-radius:2px 9px;background:repeating-linear-gradient(135deg,#ee7c2118 0 2px,transparent 2px 8px),linear-gradient(#482119,#21141a)}
+#app .kwNameplateGrove{--np-dark:#123c32;--np-edge:#70a87a;--np-light:#9be9a6;--np-hot:#e8ffb4;border-radius:14px 3px;background:radial-gradient(ellipse at 0 50%,#73bd5c66,transparent 55%),linear-gradient(135deg,#163d32,#16221d)}
+#app .kwNameplateRunes{--np-dark:#143d52;--np-edge:#5bbed1;--np-light:#a2e8ff;--np-hot:#e0ffff;border-style:double;border-width:3px;background:repeating-linear-gradient(90deg,transparent 0 13px,#5bbed118 13px 15px),#142b3c}
+#app .kwNameplateDusk{--np-dark:#27204d;--np-edge:#9c85d7;--np-light:#beb2ff;--np-hot:#f5eaff;border-radius:16px;background:radial-gradient(ellipse at 80% 10%,#a285c955,transparent 60%),#211b39}
+#app .kwNameplateAstral{--np-dark:#122e52;--np-edge:#7f9fe0;--np-light:#abdfff;--np-hot:#fff3c7;background:radial-gradient(circle at 30% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 73% 70%,#accbff 0 1px,transparent 2px),linear-gradient(115deg,#183256,#3b2454,#14344d);background-size:27px 23px,39px 31px,100% 100%}
+#app .kwNameplateSovereign{--np-dark:#49301b;--np-edge:#e9ba62;--np-light:#ffd07a;--np-hot:#fff4c2;border:3px double #dbaf55;border-radius:4px;background:radial-gradient(ellipse at 50% -50%,#f0c76788,transparent 75%),linear-gradient(110deg,#3b271b,#6c4525,#3b271b);box-shadow:0 0 9px #e4b85c33}
+#app .kwFramePreview{position:relative;width:84px;height:104px;box-sizing:border-box;border-radius:12px;background:#1a1720;flex:0 0 auto}
+#app .kwFramePreview>img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+#app .kwPortraitFrame{--frame-edge:#c28a57;--frame-glow:#b96a272e;position:relative}
+#app .kwPortraitFrameOverlay.kwPortraitFrame{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit}
+#app .kwPortraitFrame::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;box-sizing:border-box;border:3px solid var(--frame-edge);border-radius:inherit;box-shadow:inset 0 0 12px var(--frame-glow),0 0 9px var(--frame-glow);background:linear-gradient(135deg,#fff8,transparent 8% 92%,#fff6);}
+#app .kwPortraitFrameIronFrame{--frame-edge:#a8b7c8;--frame-glow:#94bbde33}
+#app .kwPortraitFrameIronFrame::after{border-style:double;border-width:5px;border-radius:3px}
+#app .kwPortraitFrameGroveFrame{--frame-edge:#76ad78;--frame-glow:#60dc6844}
+#app .kwPortraitFrameGroveFrame::after{border-radius:20px 4px;border-style:double;border-width:5px}
+#app .kwPortraitFrameRuneFrame{--frame-edge:#61c7dd;--frame-glow:#58d4ff55}
+#app .kwPortraitFrameRuneFrame::after{border-style:dashed;border-radius:4px}
+#app .kwPortraitFrameAuroraFrame{--frame-edge:#a3a6ff;--frame-glow:#ae7cff55}
+#app .kwPortraitFrameAuroraFrame::after{border-color:#79dcd0 #a98ae2 #d68edf #88b8f1;border-width:4px}
+#app .kwPortraitFrameRoyalFrame{--frame-edge:#efc771;--frame-glow:#ffcc6755}
+#app .kwPortraitFrameRoyalFrame::after{border-style:double;border-width:6px;outline:1px solid #92652c;outline-offset:-9px}
+@media(min-width:650px){#app .kwCosmeticGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){#app .kwCosmeticGrid{gap:6px}#app .kwCosmeticCard{padding:8px}#app .kwCosmeticPreview{padding:4px}#app .kwCosmeticPreview .kwNameplate{font-size:11px;padding:2px 5px}}
