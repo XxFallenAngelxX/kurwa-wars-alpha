@@ -7,7 +7,7 @@ const catalog=read('src/engine/core/03-player-portraits.js'),profiles=read('src/
 let sequence=0;
 function fixture(){
  const memory=new Map(),context={parent:{},window:{},portrait:'gm-art',uid:()=> 'new_'+(++sequence),hubLabel:(...x)=>x[0],localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},document:{querySelector:()=>null},avatarPick:0};
- runInNewContext(catalog+'\n'+profiles.slice(0,profiles.indexOf('// Duration multipliers'))+';this.api={portraits:KW_PLAYER_PORTRAITS,races:KW_PLAYER_RACES,playerArt:PROFILE_AVATARS,npcArt:NPC_AVATARS,legacy:KW_LEGACY_PLAYER_PORTRAITS,profileArt,profileCreate,kwPlayerPortrait,kwPlayerPortraitIndex,kwChoosePortraitRace,kwPlayerPortraitPickerContent};',context);
+ runInNewContext(catalog+'\n'+profiles.slice(0,profiles.indexOf('// Duration multipliers'))+';this.api={portraits:KW_PLAYER_PORTRAITS,races:KW_PLAYER_RACES,playerArt:PROFILE_AVATARS,npcArt:NPC_AVATARS,legacy:KW_LEGACY_PLAYER_PORTRAITS,profileArt,profileCreate,kwPlayerPortrait,kwPlayerPortraitIndex,kwPlayerPortraitPicker};',context);
  return {context,memory,api:context.api};
 }
 const {api,context,memory}=fixture();
@@ -36,10 +36,10 @@ assert.equal(JSON.parse(memory.get('kwars_profiles_v1')).filter(p=>p.portraitId)
 for(const avatar of [-1,7,1.5,NaN,'2'])assert.equal(api.profileCreate('Invalid '+(++sequence),avatar),null);
 assert.equal(api.kwPlayerPortrait({portraitId:'unknown',avatar:0}).id,'human-01');
 assert.equal(api.kwPlayerPortrait({avatar:-999}).id,'human-01');
-assert(!api.kwChoosePortraitRace('missing'));
+
 for(let lang=0;lang<3;lang++){
  context.hubLabel=(...x)=>x[lang];
- for(const race of api.races){assert(api.kwChoosePortraitRace(race.id));const html=api.kwPlayerPortraitPickerContent('create');assert(!html.includes('undefined'));assert.equal((html.match(/data-avatar52=/g)||[]).length,api.portraits.filter(x=>x.race===race.id).length)}
+ const html=api.kwPlayerPortraitPicker('create');assert(!html.includes('undefined'));assert.equal((html.match(/data-avatar52=/g)||[]).length,7);assert(!html.includes('kwPortraitRaceTabs'));assert(!html.includes('kwPortraitSelected'));
 }
 assert.match(read('src/engine/core/13-virtual-players.js'),/avatar:i%NPC_AVATARS.length/);
 assert.match(read('src/engine/core/13-virtual-players.js'),/rival=\{[^\n]*simulated:true/);
@@ -49,4 +49,4 @@ Object.assign(rollback.context,{s:{premium:12},battle:null,avatarPick:4,kwNamepl
 const submit=read('src/engine/core/12-milestones-profiles.js').split('\n').find(line=>line.startsWith('function submitEdit52('));
 runInNewContext("profiles=[{id:'legacy',name:'Legacy Player',avatar:9,role:'player'}];activeProfile=profiles[0];onboard52=false;"+submit+';this.result=submitEdit52();this.restored={...activeProfile};',rollback.context);
 assert.equal(rollback.context.result,false);assert.equal(rollback.context.restored.avatar,9);assert.equal(Object.hasOwn(rollback.context.restored,'portraitId'),false);assert.equal(rollback.context.s.cosmetics,undefined);assert.equal(rollback.context.s.premium,12);
-console.log('OK: 7 player-only portraits, three ancestries, independent NPC pool, fixed legacy mapping, stable IDs, creation and DE/EN/RU filtering');
+console.log('OK: 7 player-only portraits, three ancestries, independent NPC pool, fixed legacy mapping, stable IDs, creation and compact DE/EN/RU picker');

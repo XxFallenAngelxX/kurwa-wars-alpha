@@ -32,13 +32,10 @@ try{
  const output=process.env.KW_SCREENSHOT_DIR;if(output)await mkdir(output,{recursive:true});
  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1280,height:900}]){
   await page.setViewportSize(viewport);
-  assert(await page.locator('.kwPlayerPortraitPicker').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  assert(await page.locator('.kwPlayerPortraitGrid>button').evaluateAll(cards=>cards.every(card=>card.querySelector('small').getBoundingClientRect().bottom<=card.getBoundingClientRect().bottom+1)),'Portrait captions must remain visible');
+  assert(await page.locator('.kwPlayerPortraitGrid').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1));assert(await page.locator('.profile52Sheet').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'Original compact picker must fit without sheet scrolling');
   if(output&&viewport.width===390)await page.screenshot({path:join(output,'player-portrait-picker-390.png')});
  }
  await page.setViewportSize({width:390,height:844});
- await page.locator('button[onclick="kwChoosePortraitRace(\'elf\')"]').click();
- assert.equal(await page.locator('.kwPlayerPortraitGrid>button').count(),2);
  await page.locator('button[onclick="chooseEditAvatar52(4)"]').click();
  await page.locator('button[onclick="submitEdit52()"]').click();
  assert.equal(await page.evaluate(()=>activeProfile.portraitId),'elf-01');
@@ -59,8 +56,6 @@ try{
  await page.evaluate(()=>closeItem());
  await page.evaluate(()=>profileCreateDialog());
  await page.locator('#profileInput').fill('New Portrait');
- await page.locator('button[onclick="kwChoosePortraitRace(\'human\')"]').click();
- assert.equal(await page.locator('.kwPlayerPortraitGrid>button').count(),4);
  await page.locator('button[onclick="chooseProfileAvatar(2)"]').click();
  await page.locator('button[onclick="submitProfile()"]').click();
  await page.waitForFunction(()=>window.kwBoot?.finished===true&&typeof activeProfile!=='undefined'&&activeProfile.name==='New Portrait',{},{timeout:45000});

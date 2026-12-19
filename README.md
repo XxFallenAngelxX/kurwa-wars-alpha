@@ -99,8 +99,8 @@ Die PWA benötigt HTTPS (oder localhost) und einen Service Worker. Beim Start wa
 
 ## Spielsysteme (implementierter Alpha-Umfang)
 
-- Sieben exklusive Spielerporträts: vier Menschen, zwei Elfen, ein Zwerg; kostenlose Auswahl mit Herkunftsfilter, eigene Gegnerbilder für NPC-Rivalen.
-- SHOP mit Kristallpaketen sowie eigenen Bereichen für neun Namensbanner und sieben Porträtrahmen; Vorschau, günstige Kristallkäufe und dauerhaftes Ausrüsten pro Charakter.
+- Sieben exklusive Spielerporträts: vier Menschen, zwei Elfen, ein Zwerg; kostenlose Auswahl im vorhandenen kompakten Raster, eigene Gegnerbilder für NPC-Rivalen.
+- SHOP mit Kristallpaketen sowie eigenen Bereichen für neun Namensbanner und sieben Porträtrahmen; nur Klassisch als freies Standardbanner, weitere Banner ab 100 Kristallen freischaltbar. Vorschau und dauerhaftes Ausrüsten pro Charakter.
 - Charakter, fünf Attribute, acht Ausrüstungsslots, Training, Händler, Loot, Affixe, Sets, Talente, Elementar-/Waffeneffekte, Wiederbelebung und Edelsteine.
 - Drei Abenteuerangebote mit Energie und Reisezeit, Dungeons, Turm/Event/Märchen, VIP-Lounge mit 15 skalierenden Bossen und eigenen Signaturmechaniken. Die VIP-Reihenfolge und IDs sind stabil. [VIP-Mechaniken](docs/vip-annihilation.md).
 - HQ, Ausbau, Lager, Fuhrpark (fünf Fahrzeuge, Verträge und permanente Ausbaustufen), Tagesaufträge, Schrottplatz, Kristallmine, Expeditionen, Schwarzmarkt, Nachtdienst und Opferraum.

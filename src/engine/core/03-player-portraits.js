@@ -24,15 +24,10 @@ function kwPlayerPortraitIndex(p){return KW_PLAYER_PORTRAITS.indexOf(kwPlayerPor
 function kwPlayerRaceLabel(id){const race=KW_PLAYER_RACES.find(x=>x.id===id);return race?hubLabel(...race.n):''}
 function kwPlayerPortraitLabel(item){return kwPlayerRaceLabel(item.race)+' · '+hubLabel(...item.n)}
 
-let kwPortraitRacePick='all';
-function kwPlayerPortraitPicker(mode){return '<div class="kwPlayerPortraitPicker" data-player-portraits="'+mode+'">'+kwPlayerPortraitPickerContent(mode)+'</div>'}
-function kwPlayerPortraitPickerContent(mode){
- const L=hubLabel,selected=KW_PLAYER_PORTRAITS[avatarPick],gm=mode==='edit'&&gmAllowed();
- const preview=selected?'<img src="'+selected.art+'" alt=""><div><b>'+kwPlayerPortraitLabel(selected)+'</b><small>'+L('Dein Spielerporträt','Your player portrait','Твой портрет')+'</small></div>':gm?'<img src="'+portrait+'" alt=""><b>GM · DEV</b>':'';
- const tabs=[{id:'all',n:[L('Alle','All','Все')]} ,...KW_PLAYER_RACES].map(r=>'<button type="button" class="'+(kwPortraitRacePick===r.id?'active':'')+'" aria-pressed="'+(kwPortraitRacePick===r.id)+'" onclick="kwChoosePortraitRace(\''+r.id+'\')">'+(r.id==='all'?r.n[0]:L(...r.n))+'</button>').join('');
- const cards=KW_PLAYER_PORTRAITS.map((item,i)=>({item,i})).filter(({item})=>kwPortraitRacePick==='all'||item.race===kwPortraitRacePick).map(({item,i})=>'<button type="button" data-avatar52="'+i+'" aria-label="'+kwPlayerPortraitLabel(item)+'" aria-pressed="'+(i===avatarPick)+'" class="'+(i===avatarPick?'active':'')+'" onclick="'+(mode==='edit'?'chooseEditAvatar52':'chooseProfileAvatar')+'('+i+')"><img src="'+item.art+'" alt="" decoding="async"><small>'+L(...item.n)+'</small></button>').join('');
- const gmCard=gm&&kwPortraitRacePick==='all'?'<button type="button" data-avatar52="-1" class="'+(avatarPick===-1?'active':'')+'" aria-pressed="'+(avatarPick===-1)+'" onclick="chooseEditAvatar52(-1)"><img src="'+portrait+'" alt=""><small>GM · DEV</small></button>':'';
- return '<div class="kwPortraitSelected">'+preview+'</div><small class="kwPortraitHint">'+L('Nur dein Aussehen. Alle Porträts kostenlos; Herkunft legt keine Klasse fest.','Appearance only. All portraits are free; ancestry does not set a class.','Только внешность. Все портреты бесплатны; происхождение не задаёт класс.')+'</small><div class="kwPortraitRaceTabs" role="group" aria-label="'+L('Herkunft auswählen','Choose ancestry','Выбрать происхождение')+'">'+tabs+'</div><div class="avatarPicker kwPlayerPortraitGrid">'+cards+gmCard+'</div>';
+function kwPlayerPortraitPicker(mode){
+ const gm=mode==='edit'&&gmAllowed();
+ const cards=KW_PLAYER_PORTRAITS.map((item,i)=>'<button type="button" data-avatar52="'+i+'" aria-label="'+kwPlayerPortraitLabel(item)+'" title="'+kwPlayerPortraitLabel(item)+'" aria-pressed="'+(i===avatarPick)+'" class="'+(i===avatarPick?'active':'')+'" onclick="'+(mode==='edit'?'chooseEditAvatar52':'chooseProfileAvatar')+'('+i+')"><img src="'+item.art+'" alt="" decoding="async"></button>').join('');
+ const gmCard=gm?'<button type="button" data-avatar52="-1" class="'+(avatarPick===-1?'active':'')+'" aria-label="GM · DEV" aria-pressed="'+(avatarPick===-1)+'" onclick="chooseEditAvatar52(-1)"><img src="'+portrait+'" alt=""></button>':'';
+ return '<div class="avatarPicker kwPlayerPortraitGrid" data-player-portraits="'+mode+'">'+cards+gmCard+'</div>';
 }
-function kwRefreshPlayerPortraitPicker(){const root=document.querySelector('[data-player-portraits]');if(root)root.innerHTML=kwPlayerPortraitPickerContent(root.dataset.playerPortraits)}
-function kwChoosePortraitRace(id){if(id!=='all'&&!KW_PLAYER_RACES.some(x=>x.id===id))return false;kwPortraitRacePick=id;kwRefreshPlayerPortraitPicker();return true}
+function kwRefreshPlayerPortraitPicker(){const root=document.querySelector('[data-player-portraits]');if(root)root.outerHTML=kwPlayerPortraitPicker(root.dataset.playerPortraits)}

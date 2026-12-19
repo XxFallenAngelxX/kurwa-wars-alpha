@@ -158,7 +158,7 @@ try{
   s.bag.push(special47(make(0,65,4),'myth',1),special47(make(3,65,4),'set',1));
   closeItem();go('Held');save();
  });
- // All cosmetic choices are free and saved through the existing profile dialog.
+ // Only unlocked banners are selectable; the default Classic banner is free.
  const nameplateQA=await page.evaluate(()=>{
   const before=s.premium,original=kwNameplateStyle(),renames=activeProfile.renames52||0,results=[];
   for(const k of KW_NAMEPLATE_STYLES){
@@ -166,7 +166,7 @@ try{
    kwChooseNameplate(k);const ok=submitEdit52();
    const plate=$('screen').querySelector('.heroName .kwNameplate'+k),fx=plate&&getComputedStyle(plate,'::after');
    const expected={Classic:'kwNameplateEmber',Royal:'kwNameplateGold',Neon:'kwNameplateArc'}[k];
-   results.push(ok&&choices===3&&!!plate&&fx.animationName===expected&&JSON.parse(localStorage.getItem(PROFILE_STORE)).find(p=>p.id===activeProfile.id)?.nameplate===k);
+   results.push(ok&&choices===KW_NAMEPLATE_STYLES.length&&!!plate&&fx.animationName===expected&&JSON.parse(localStorage.getItem(PROFILE_STORE)).find(p=>p.id===activeProfile.id)?.nameplate===k);
   }
   profileEdit52();kwChooseNameplate(original);submitEdit52();
   return results.every(Boolean)&&s.premium===before&&(activeProfile.renames52||0)===renames;

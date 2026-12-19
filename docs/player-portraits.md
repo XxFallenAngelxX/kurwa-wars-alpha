@@ -20,7 +20,7 @@ Die Rastergrafiken wurden mit dem eingebauten Bildgenerierungswerkzeug erzeugt. 
 
 ## Profil-Kompatibilität und Trennung
 
-`03-player-portraits.js` enthält die Spielerdefinitionen und den Herkunftsfilter. Die Herkunft ist kosmetisch; sie bindet keine Klasse und verändert keine Kampfwerte. Alle Porträts bleiben kostenlos.
+`03-player-portraits.js` enthält die Spielerdefinitionen und die kompakte Bildauswahl. Die vorhandene Auswahl mit fünf Spalten und quadratischen Karten bleibt erhalten, ohne zusätzliche Vorschau-, Filter- oder Scrollbereiche. Die Herkunft ist kosmetisch; sie bindet keine Klasse und verändert keine Kampfwerte. Alle Porträts bleiben kostenlos.
 
 Neue und bearbeitete Profile speichern die stabile `portraitId` zusätzlich zum bestehenden numerischen `avatar`. Beim Lesen hat eine bekannte ID Vorrang. Alte Profile ohne ID erhalten eine feste Zuordnung ihrer bisherigen Nummer auf eines der neuen Motive; das Lesen schreibt die Profildaten nicht um. Der erste erfolgreiche Profil-Edit speichert die stabile ID. Ein fehlgeschlagener Speichervorgang stellt auch das alte Avatarfeld und eine zuvor fehlende ID wieder her. Spielfortschritt und Profil-IDs bleiben bestehen.
 
@@ -28,7 +28,7 @@ Die zehn bisherigen Spielerbilder sind nun ausschließlich im separaten `NPC_AVA
 
 ## Prüfungen
 
-`test-player-portraits.mjs` prüft Katalog, Übersetzungen, feste Altzuordnung, stabile IDs, Gegnertrennung, Erstellung, Filter und Speicher-Rollback. `test-player-portraits-browser.mjs` prüft die tatsächliche Auswahl, kostenlose Änderungen ohne Progressionsverlust, Darstellung auf kleinen und großen Viewports, 240px-WebP-Decoding, Offline-Laden, alte Arena-Snapshots und neue Profile. Beide sind Teil der bestehenden CI.
+`test-player-portraits.mjs` prüft Katalog, Übersetzungen, feste Altzuordnung, stabile IDs, Gegnertrennung, Erstellung, kompaktes Raster und Speicher-Rollback. `test-player-portraits-browser.mjs` prüft die tatsächliche Auswahl, kostenlose Änderungen ohne Progressionsverlust, Darstellung auf kleinen und großen Viewports, 240px-WebP-Decoding, Offline-Laden, alte Arena-Snapshots und neue Profile. Beide sind Teil der bestehenden CI.
 
 ## Verwendete Prompts
 

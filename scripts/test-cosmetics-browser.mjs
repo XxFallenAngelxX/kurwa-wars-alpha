@@ -58,11 +58,11 @@ try{
   try{return getComputedStyle(fixture.querySelector('.fightart'),'::after').animationName==='kwStatusPulse'&&getComputedStyle(fixture.querySelector('.kwPortraitFrameOverlay'),'::after').borderTopWidth==='3px'}finally{fixture.remove()}
  }),'Portrait frame and combat status must use separate visual layers');
  if(output)await page.screenshot({path:join(output,'equipped-390.png')});
- await page.evaluate(()=>{profileEdit52();kwChooseNameplate('Neon');submitEdit52()});
- assert.equal(await page.evaluate(()=>kwNameplateStyle()),'Neon');
+ await page.evaluate(()=>{profileEdit52();kwChooseNameplate('Classic');submitEdit52()});
+ assert.equal(await page.evaluate(()=>kwNameplateStyle()),'Classic');
  assert.equal(await page.evaluate(()=>kwPortraitFrame()),'CopperFrame');
  await page.reload();await ready();
- assert.deepEqual(await page.evaluate(()=>({owned:kwCosmeticOwned('Forge'),banner:kwNameplateStyle(),frame:kwPortraitFrame(),balance:s.premium})),{owned:true,banner:'Neon',frame:'CopperFrame',balance:4650});
+ assert.deepEqual(await page.evaluate(()=>({owned:kwCosmeticOwned('Forge'),banner:kwNameplateStyle(),frame:kwPortraitFrame(),balance:s.premium})),{owned:true,banner:'Classic',frame:'CopperFrame',balance:4650});
  await page.evaluate(()=>go('Händler'));assert.equal(await page.locator('.kwShopTabs,.kwCosmeticEntries').count(),0);
  await context.setOffline(true);await page.reload();await ready();
  await page.evaluate(()=>{openShop52();kwShopSelect('banner')});assert.equal(await page.locator('button[onclick="kwCosmeticEquip(\'Forge\')"]').count(),1);

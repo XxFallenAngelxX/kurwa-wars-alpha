@@ -13,7 +13,7 @@ Stand: 19.12.2026. Ausgangsrevision `c69fb4c`, Arbeitsbaum vor Beginn sauber. Qu
 | P1 vor Online-Wirtschaft, offen | `premiumPurchase()` in `08-inventory-loot.js`: jedes der sechs Pakete kostet 1 Gold; das größte gewährt 6.500 Kristalle und 65 RC. | 10.000 Kristalle sind so bereits durch zwei Käufe für 2 Gold erreichbar. RC beeinflusst den VIP-Rang. Ein kosmetischer Preis allein erzeugt keine belastbare Ökonomie. | Vorläufigen Testkauf und spätere reguläre Kristallquellen ausdrücklich festlegen; keine eigenmächtige Preisänderung in diesem Audit. |
 | P2 | Das eingecheckte generierte Engine-Bundle enthielt ältere Material-/Inventarbehandlung als die aktuellen Quellen. | Direkte statische Auslieferung ohne Build konnte einen älteren Funktionsstand verwenden. | Generierte Engine und Release-Manifest neu gebaut; Server-Startbefehl baut vor Auslieferung. |
 | P2 | Ursprünglich nur drei kostenlose Namensrahmen ohne Besitz-/Kaufmodell. | Banner und Porträtrahmen waren nicht separat kaufbar. | Separates Kosmetikmodul mit 9 Bannern und 7 Porträtrahmen; eigener Bereich im Kristall-SHOP mit drei Reitern, Kauf, Vorschau und Ausrüsten. |
-| P2 | Spieler und simulierte Rivalen verwendeten denselben Pool mit zehn Bildern. | Spielerbilder kamen auch bei Arena-Gegnern vor. | Sieben neue exklusive Spielerporträts (vier Menschen, zwei Elfen, ein Zwerg), eigener NPC-Pool, Herkunftsfilter und kompatible Zuordnung alter Profile umgesetzt. |
+| P2 | Spieler und simulierte Rivalen verwendeten denselben Pool mit zehn Bildern. | Spielerbilder kamen auch bei Arena-Gegnern vor. | Sieben neue exklusive Spielerporträts (vier Menschen, zwei Elfen, ein Zwerg), eigener NPC-Pool, kompakte Bildauswahl und kompatible Zuordnung alter Profile umgesetzt. |
 | P2, offen | `weaponClass()` und `totals()` in `04-progression.js` skalieren Nahkampf mit Attribut 0 und Fernkampf mit Attribut 2, jeweils Faktor 2,2. Der reguläre Trefferablauf in `tick()` verwendet denselben Schadens-/Ausweichpfad. | Attribut- und Animationseffekt existieren, aber keine grundlegende Distanz-, Annäherungs- oder Angriffsrhythmus-Mechanik. Der Eindruck ähnlicher Kämpfe ist nachvollziehbar. | Gemeinsames waffenabhängiges Regelpaket für Livekampf und Simulation entwickeln. |
 
 ## Architektur und Optimierung
@@ -26,16 +26,16 @@ Auch `02-chat-dialogue.js` (~234 KiB) und `quests-localization.js` (~200 KiB) en
 
 ## Umgesetzter SHOP-Bereich
 
-Der bestehende SHOP mit den Kristallkäufen besitzt nun drei Reiter: **Kristalle · Banner · Rahmen**. Beim Ausrüstungshändler wurde kein neuer Eintrag ergänzt. Sechs Kristallpakete bleiben erhalten. Alle Auswahltexte sind in DE/EN/RU verfügbar. Neue Ornamente bestehen aus SVG und CSS; keine zusätzlichen Bilddownloads.
+Der bestehende SHOP mit den Kristallkäufen besitzt nun drei Reiter: **Kristalle · Banner · Rahmen**. Beim Ausrüstungshändler wurde kein neuer Eintrag ergänzt. Sechs Kristallpakete bleiben erhalten. Nur Klassisch ist als Standardbanner kostenlos; alle weiteren Banner müssen im SHOP freigeschaltet werden. Alle Auswahltexte sind in DE/EN/RU verfügbar. Neue Ornamente bestehen aus SVG und CSS; keine zusätzlichen Bilddownloads.
 
 | Bereich | Kostenlos | Kaufbare Auswahl und Kristallpreis |
 | --- | --- | --- |
-| Banner am Namen | Klassisch, Krone & Lorbeer, Neon | Glut der Schmiede 250; Waldpakt 500; Runenwacht 750; Mitternacht 1.000; Sternenbund 1.500; Sonnenkrone 2.500 |
+| Banner am Namen | Klassisch | Krone & Lorbeer 100; Neon 150; Glut der Schmiede 250; Waldpakt 500; Runenwacht 750; Mitternacht 1.000; Sternenbund 1.500; Sonnenkrone 2.500 |
 | Porträtrahmen | Ohne Rahmen | Kupferkante 100; Eisenwacht 250; Dornenkranz 500; Runensiegel 750; Polarlicht 1.000; Goldene Garde 1.500 |
 
 Preise sind bewusst niedrig angesetzte Alpha-Werte; keine 10.000-Kristall-Pflicht und keine künstlichen Streichpreise. Der Testkauf für 1 Gold bleibt ein separates offenes Wirtschaftsthema.
 
-Stabile IDs, Besitz und beide Ausrüstungsplätze liegen unter dem optionalen Feld `s.cosmetics` im bestehenden Charakter-Save. Alte Saves brauchen keine Pflichtmigration und behalten ihren bisherigen kostenlosen Namensstil. Käufe ziehen einmalig Kristalle ab und rüsten direkt aus; vorhandene Stücke kosten beim Wechsel nichts. Ungültige IDs, fehlender Besitz, Doppelkauf und unzureichendes Guthaben werden abgelehnt. Fehlgeschlagene Speicherung stellt Guthaben und Kosmetikzustand wieder her. Banner und Rahmen geben keine Kampfboni. Der Banner ist auch im Profil-Editor auswählbar; ein Wechsel erhält den Porträtrahmen. Im Kampf nutzt der Rahmen eine eigene Overlay-Ebene neben den bestehenden Status-Effekten.
+Stabile IDs, Besitz und beide Ausrüstungsplätze liegen unter dem optionalen Feld `s.cosmetics` im bestehenden Charakter-Save. Alte Saves brauchen keine Pflichtmigration und bekommen ohne Freischaltung ausschließlich das kostenlose Standardbanner Klassisch. Bisher kostenlos angelegte Royal-/Neon-Auswahlen werden nicht automatisch als gekaufter Besitz gewertet. Käufe ziehen einmalig Kristalle ab und rüsten direkt aus; vorhandene Stücke kosten beim Wechsel nichts. Ungültige IDs, fehlender Besitz, Doppelkauf und unzureichendes Guthaben werden abgelehnt. Fehlgeschlagene Speicherung stellt Guthaben und Kosmetikzustand wieder her. Banner und Rahmen geben keine Kampfboni. Der Banner ist auch im Profil-Editor auswählbar; ein Wechsel erhält den Porträtrahmen. Im Kampf nutzt der Rahmen eine eigene Overlay-Ebene neben den bestehenden Status-Effekten.
 
 ## Reihenfolge der anschließenden Umbauten
 
@@ -49,7 +49,7 @@ VIP-Rework, zusätzliche Rassen, neue Kampfregeln und Konten-Backend sind anschl
 
 ## Verifikation dieses Pakets
 
-- `node scripts/test-player-portraits.mjs` und `node scripts/test-player-portraits-browser.mjs`: sieben eigene Motive, drei Herkünfte, kostenlose Auswahl, Altprofil-/Speicherkompatibilität, sichtbare Beschriftungen, stabile IDs, Gegnertrennung und Offline-Decoding erfolgreich.
+- `node scripts/test-player-portraits.mjs` und `node scripts/test-player-portraits-browser.mjs`: sieben eigene Motive, drei Herkünfte, kostenlose Auswahl, Altprofil-/Speicherkompatibilität, kompaktes Fünf-Spalten-Raster ohne zusätzliche Scrollfläche, stabile IDs, Gegnertrennung und Offline-Decoding erfolgreich.
 - `node scripts/test-cosmetics.mjs`: 16 Katalogeinträge, Besitz/Ausrüstung, alte Saves, Kaufgrenzen, Doppelkauf, Speicher-Rollback und DE/EN/RU erfolgreich.
 - `node scripts/test-cosmetics-browser.mjs`: echte SHOP-Navigation, Käufe beider Kategorien, 320/390/1280-Pixel-Ansichten, Porträtrahmen, Profilwechsel des Banners, Neuladen, Offline und Händlertrennung erfolgreich.
 - `node scripts/test-browser-runtime.mjs`: bestehende mobile/desktop Chromium-Regression einschließlich Offline-Start, Profile, Shop, Inventar und GM-Editor erfolgreich.
