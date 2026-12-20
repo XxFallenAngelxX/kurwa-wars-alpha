@@ -1,7 +1,7 @@
 /* Persistent mine graph. Only discovered nodes are stored; terrain is derived
  * from the map seed and coordinates, so opening another section cannot reroll it.
  * This file has no DOM, timers or access to the active player. */
-const KW_MINE_RULES=Object.freeze({version:1,maxDepth:1000000,digMs:180000,digEnergy:10,moveEnergy:2,raidMs:21600000,raidWindowMs:1800000,campMax:10});
+const KW_MINE_RULES=Object.freeze({version:1,maxDepth:1000000,digMs:180000,digEnergy:10,moveEnergy:2,raidMs:21600000,raidWindowMs:1800000,campMax:10,toolMax:20});
 const KW_MINE_RESOURCES=Object.freeze(['ruby','emerald','sapphire','amethyst','topaz','crystal']);
 const KW_MINE_VERIFIED=new WeakSet();
 function kwMineHash(seed,depth,lane,salt=0){
@@ -14,11 +14,19 @@ function kwMineCoords(id){
  const [depth,lane]=id.split(':').map(Number);
  return Number.isSafeInteger(depth)&&depth<=KW_MINE_RULES.maxDepth&&Number.isSafeInteger(lane)&&Math.abs(lane)<=depth?{depth,lane}:null;
 }
+function kwMineInfluence(m,id){
+ const p=kwMineCoords(id);if(!p||p.depth<4||m.terrainVersion!==2||m.nodes[id]?.legacy)return null;
+ const row=Math.floor(p.depth/4),col=Math.floor((p.lane+2)/4);
+ if(kwMineHash(m.seed,row,col,241)%9!==0)return null;
+ // A previously explored legacy region keeps its old deposits and production.
+ for(let depth=row*4;depth<row*4+4;depth++)for(let lane=col*4-2;lane<col*4+2;lane++)if(m.nodes[kwMineId(depth,lane)]?.legacy)return null;
+ return {id:row+':'+col,row,col};
+}
 function kwMineTerrain(m,id){
  const p=kwMineCoords(id);if(!p)return null;
- const n=kwMineHash(m.seed,p.depth,p.lane);
- const roll=kwMineHash(m.seed,p.depth,p.lane,130)%100,deposits=kwMineDeposits(m,id),rare=deposits.slice(2),ore=n%100<30?'stone':n%100<60?'iron_ore':rare.length?rare[n%rare.length].id:'iron_ore';
- return {...p,id,kind:p.depth===0?'entrance':roll<4?'gem':roll<14?'crystal':ore,wall:p.depth>1&&p.lane%3!==0&&n%5===0};
+ const n=kwMineHash(m.seed,p.depth,p.lane),roll=kwMineHash(m.seed,p.depth,p.lane,130)%100,deposits=kwMineDeposits(m,id),rare=deposits.slice(2),ore=n%100<30?'stone':n%100<60?'iron_ore':rare.length?rare[n%rare.length].id:'iron_ore';
+ const legacy=m.terrainVersion!==2||m.nodes[id]?.legacy,kind=p.depth===0?'entrance':legacy?(roll<4?'gem':roll<14?'crystal':ore):p.depth>2&&roll>=90?'outpost':roll<4?'gem':roll<12?'crystal':p.depth>1&&roll<40?'empty':ore;
+ return {...p,id,kind,influence:kwMineInfluence(m,id),wall:p.depth>1&&p.lane%3!==0&&n%5===0};
 }
 function kwMineValidReward(r){
  if(!r||!Number.isSafeInteger(r.qty)||r.qty<1)return false;
@@ -28,15 +36,16 @@ function kwMineValidReward(r){
 function kwMineEnsure(state,now=Date.now()){
  let m=state.mine;
  if(!m||typeof m!=='object'||Array.isArray(m)||m.version!==KW_MINE_RULES.version){
-  m=state.mine={version:1,seed:Math.floor(Math.random()*4294967296),position:'0:0',selected:'0:0',deepest:0,nodes:{'0:0':{visited:true,cleared:true}},camps:{},charges:2,job:null,log:[]};
+  m=state.mine={version:1,terrainVersion:2,seed:Math.floor(Math.random()*4294967296),position:'0:0',selected:'0:0',deepest:0,nodes:{'0:0':{visited:true,cleared:true}},camps:{},charges:2,job:null,log:[]};
  }
  if(KW_MINE_VERIFIED.has(m))return m;
  if(!Number.isInteger(m.seed)||m.seed<0||m.seed>4294967295)m.seed=0;
  for(const field of ['nodes','camps'])if(!m[field]||typeof m[field]!=='object'||Array.isArray(m[field]))m[field]={};
  for(const [id,n] of Object.entries(m.nodes)){
   if(!kwMineCoords(id)||!n||typeof n!=='object'||Array.isArray(n)){delete m.nodes[id];continue}
-  m.nodes[id]={visited:n.visited===true,cleared:n.cleared===true,opened:n.opened===true};
+  m.nodes[id]={visited:n.visited===true,cleared:n.cleared===true,opened:n.opened===true,...(n.legacy===true||m.terrainVersion!==2?{legacy:true}:{})};
  }
+ m.terrainVersion=2;
  m.nodes['0:0']={visited:true,cleared:true};
  if(!kwMineCoords(m.position)||!m.nodes[m.position]?.visited)m.position='0:0';
  if(!kwMineCoords(m.selected)||!m.nodes[m.selected])m.selected=m.position;
@@ -51,10 +60,11 @@ function kwMineEnsure(state,now=Date.now()){
   if(!Number.isSafeInteger(c.raidEnd)||c.raidEnd<0)c.raidEnd=0;
   kwMineProductionNormalize(c,now,m,id);
  }
- if(!Array.isArray(m.reports))m.reports=[];m.reports=m.reports.filter(r=>r&&kwMineCoords(r.node)&&Number.isSafeInteger(r.at)&&['camp','wave','haul'].includes(r.kind)&&typeof r.won==='boolean'&&Number.isSafeInteger(r.gold)&&r.gold>=0&&r.gold<=1000).slice(-40);
+ if(!Array.isArray(m.reports))m.reports=[];m.reports=m.reports.filter(r=>r&&kwMineCoords(r.node)&&Number.isSafeInteger(r.at)&&['camp','wave','haul','outpost'].includes(r.kind)&&typeof r.won==='boolean'&&Number.isSafeInteger(r.gold)&&r.gold>=0&&r.gold<=1000).slice(-40);
  if(!Array.isArray(m.log))m.log=[];m.log=m.log.filter(x=>x&&Number.isSafeInteger(x.at)&&typeof x.text==='string').slice(-5);
  const j=m.job;
  if(j&&(!m.nodes[j.node]?.visited||m.nodes[j.node].cleared||!Number.isSafeInteger(j.start)||!Number.isSafeInteger(j.end)||j.end<=j.start||!Number.isSafeInteger(j.wave)||j.wave<0||j.wave>3||!Array.isArray(j.waves)||j.waves.length!==3||!j.waves.every(w=>w&&Number.isSafeInteger(w.at)&&w.at>=j.start&&w.at<=j.end&&Number.isInteger(w.type)&&w.type>=0&&typeof w.flees==='boolean')||!kwMineValidReward(j.reward)))m.job=null;
+ if(m.toolUpgrade&&(!Number.isSafeInteger(m.toolUpgrade.target)||m.toolUpgrade.target<1||m.toolUpgrade.target>20||(state.activities62&&m.toolUpgrade.target!==(state.activities62.tool||0)+1)||!Number.isSafeInteger(m.toolUpgrade.start)||!Number.isSafeInteger(m.toolUpgrade.end)||m.toolUpgrade.end<=m.toolUpgrade.start))delete m.toolUpgrade;
  KW_MINE_VERIFIED.add(m);kwMineReveal(m);return m;
 }
 function kwMineNeighbours(m,id=m.position){
@@ -72,17 +82,18 @@ function kwMineCanMove(m,id){
 }
 function kwMineCampLevel(c){return c.miners+c.defence+c.processing}
 function kwMineEfficiency(m){return Math.min(.5,Math.max(0,...Object.values(m.camps).filter(c=>c.status==='safe').map(c=>kwMineCampLevel(c)/60)))}
-function kwMineDuration(m,tool){return Math.round(KW_MINE_RULES.digMs/(1+kwMineEfficiency(m)+Math.max(0,Math.min(10,tool))*.015))}
+function kwMineDuration(m,tool){return Math.round(KW_MINE_RULES.digMs/(1+kwMineEfficiency(m)+Math.max(0,Math.min(20,tool))*.015))}
+function kwMineNodeDuration(m,id,tool){return Math.round(kwMineDuration(m,tool)*(kwMineInfluence(m,id)?1.2:1))}
 function kwMineReward(m,id,level,tool=0,rng=Math.random){
- const p=kwMineTerrain(m,id);if(p.kind==='crystal')return {kind:'crystal',qty:rng()<.125?2:1};
+ const p=kwMineTerrain(m,id);if(['empty','outpost','entrance'].includes(p.kind))return null;if(p.kind==='crystal')return {kind:'crystal',qty:rng()<.125?2:1};
  const profile=kwMineGemProfile(m,id,level,tool),rollGem=()=>{const family=KW_MINE_RESOURCES[Math.min(4,Math.floor(rng()*5))],tier=1+Math.min(profile.maxTier-1,Math.floor(Math.pow(rng(),profile.exponent)*profile.maxTier));return 'gem:'+family+':'+tier};
  if(p.kind==='gem')return {kind:'gem',key:rollGem(),qty:1};
- const reward={kind:'material',key:p.kind,qty:3+Math.floor(rng()*3)+Math.floor(Math.max(0,Math.min(10,tool))/3)};
+ const reward={kind:'material',key:p.kind,qty:(3+Math.floor(rng()*3)+Math.floor(Math.max(0,Math.min(20,tool))/3))*(p.influence?2:1)};
  if(rng()<profile.gemChance)reward.gem=rollGem();return reward;
 }
 function kwMineCreateJob(m,id,level,tool,now,foes){
- const p=kwMineCoords(id),duration=kwMineDuration(m,tool);
- return {node:id,start:now,end:now+duration,wave:0,reward:kwMineReward(m,id,level,tool),sealed:true,waves:[.18,.48,.78].map((at,i)=>({at:now+Math.round(duration*at),type:foes[kwMineHash(m.seed,p.depth,p.lane,i+20)%foes.length],flees:kwMineHash(m.seed,p.depth,p.lane,i+30)%3===0}))};
+ const p=kwMineCoords(id),reward=kwMineReward(m,id,level,tool);if(!reward)return null;const duration=kwMineNodeDuration(m,id,tool);
+ return {node:id,start:now,end:now+duration,wave:0,reward,sealed:true,waves:[.18,.48,.78].map((at,i)=>({at:now+Math.round(duration*at),type:foes[kwMineHash(m.seed,p.depth,p.lane,i+20)%foes.length],flees:kwMineHash(m.seed,p.depth,p.lane,i+30)%3===0}))};
 }
 function kwMineCampPrice(m,id,part){
  const c=m.camps[id],l=part&&c?c[part]:0,n=Object.keys(m.camps).length;

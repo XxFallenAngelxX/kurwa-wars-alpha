@@ -13,5 +13,5 @@ function kwScrapSearch(index){if(!kwActivityAccess('Schrottplatz')||!Number.isIn
 const KW_MINE_DEPTHS=[{name:['Oberer Stollen','Upper tunnel','Верхний штрек'],tool:0,cost:10,bonus:0,material:'scrap'},{name:['Violette Ader','Violet vein','Фиолетовая жила'],tool:3,cost:14,bonus:.07,material:'bolts'},{name:['Tiefenkammer','Deep chamber','Глубокая камера'],tool:7,cost:18,bonus:.12,material:'precision'}];
 function kwMineChance(tool){return .18+.014*Math.min(10,Math.max(0,tool))}
 function kwMineDig(){return kwMineStart()}
-function kwMinePrice(tool){return {gold:Math.round(1500*(tool+1)**1.55),req:{scrap:3+tool*2,precision:1+Math.floor(tool/2)}}}
-function kwMineUpgrade(){if(!kwActivityAccess('Kristallmine'))return false;let a=kwActivityState();if(a.pending||a.encounter||a.tool>=10)return false;let p=kwMinePrice(a.tool);if(s.gold<p.gold||!consumeMaterials(p.req))return false;s.gold-=p.gold;a.tool++;kwActivityFinish(hubLabel('Werkzeug verbessert.','Tool upgraded.','Инструмент улучшен.'));return true}
+function kwMinePrice(tool){const tier=tool+1,req={scrap:5+tier*2,precision:1+Math.floor(tier/3),stone:20+tier*5,iron_ore:10+tier*2};if(tier>=4){req.coal=tier*3;req.copper_ore=tier*2}if(tier>=8){req.tin_ore=tier;req.quartz=tier}if(tier>=12)req.zinc_ore=tier;if(tier>=16)req.bauxite=tier;return {gold:Math.round(5000*Math.pow(1.65,tool)/100)*100,req}}
+function kwMineUpgrade(){return typeof kwMineBoardUpgradeTool==='function'?kwMineBoardUpgradeTool():false}

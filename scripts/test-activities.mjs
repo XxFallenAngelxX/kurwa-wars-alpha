@@ -121,7 +121,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   const encounter=a.encounter;
   if(kwMineUpgrade()||a.encounter!==encounter||s.gold!==10000||inventory.scrap!==10||inventory.precision!==10||a.tool!==0)return false;
   delete a.encounter;
-  return kwMineUpgrade()&&a.tool===1&&s.gold===8500&&inventory.scrap===7&&inventory.precision===9;
+  return !kwMineUpgrade()&&a.tool===0&&s.gold===10000&&inventory.scrap===10&&inventory.precision===10;
  }finally{
   inventory=old.inventory;s.gold=old.gold;a.tool=old.tool;a.pending=old.pending;a.last=old.last;
   if(old.encounter===undefined)delete a.encounter;else a.encounter=old.encounter;
@@ -243,13 +243,13 @@ results;
 `;
 
 const toolPreservationCases=`
-{const original=s,oldPage=page,oldInventory=inventory;
- try{s={level:50,gold:1000000,energy:100,premium:0,activities62:{tool:7}};page='Kristallmine';inventory={scrap:100,precision:100};
-  test('all valid mine tool levels zero through ten survive reads',()=>{for(let tool=0;tool<=10;tool++){s.activities62.tool=tool;if(kwActivityState().tool!==tool)return false;}return true});
-  s.activities62.tool=7;
-  test('paid upgrades seven through ten retain their level and charge exactly once',()=>{for(let next=8;next<=10;next++){const price=kwMinePrice(next-1),gold=s.gold,scrap=inventory.scrap,precision=inventory.precision;if(!kwMineUpgrade()||kwActivityState().tool!==next||s.gold!==gold-price.gold||inventory.scrap!==scrap-price.req.scrap||inventory.precision!==precision-price.req.precision)return false;}const before=JSON.stringify(s);return !kwMineUpgrade()&&JSON.stringify(s)===before});
-  s=JSON.parse(JSON.stringify(s));test('maximum mine tool survives save roundtrip and invalid eleven still recovers',()=>{if(kwActivityState().tool!==10)return false;s.activities62.tool=11;return kwActivityState().tool===0});
- }finally{s=original;page=oldPage;inventory=oldInventory}
+{const original=s;
+ try{s={level:50,gold:1000000,energy:100,premium:0,activities62:{tool:7}};
+  test('all valid mine tool levels zero through twenty survive reads',()=>{for(let tool=0;tool<=20;tool++){s.activities62.tool=tool;if(kwActivityState().tool!==tool)return false;}return true});
+  s.activities62.tool=10;
+  test('legacy upgrade entry cannot bypass the timed progression adapter',()=>{const before=JSON.stringify(s);return !kwMineUpgrade()&&JSON.stringify(s)===before});
+  s=JSON.parse(JSON.stringify(s));test('old maximum survives save roundtrip and invalid twenty-one recovers',()=>{if(kwActivityState().tool!==10)return false;s.activities62.tool=21;return kwActivityState().tool===0});
+ }finally{s=original}
 }
 `;
 

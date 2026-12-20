@@ -15,13 +15,13 @@ function kwMineSelect(id){if(!kwActivityAccess('Kristallmine')||!kwMineCoords(id
 function kwMineMove(id){
  return kwMineCommit(m=>{
   if(kwMineBusy()||!kwMineCanMove(m,id)||!spendEnergy(KW_MINE_RULES.moveEnergy))return false;
-  m.nodes[id].visited=true;m.position=id;m.selected=id;m.deepest=Math.max(m.deepest,kwMineCoords(id).depth);kwMineReveal(m);kwMineViewport=id;
+  m.nodes[id].visited=true;if(kwMineTerrain(m,id).kind==='empty')m.nodes[id].cleared=true;m.position=id;m.selected=id;m.deepest=Math.max(m.deepest,kwMineCoords(id).depth);kwMineReveal(m);kwMineViewport=id;
  });
 }
 function kwMineStart(){
  return kwMineCommit(m=>{
   const id=m.selected,n=m.nodes[id];
-  if(kwMineBusy()||m.job||id!==m.position||!n?.visited||n.cleared||m.camps[id]||!spendEnergy(KW_MINE_RULES.digEnergy))return false;
+  if(kwMineBusy()||m.job||id!==m.position||!n?.visited||n.cleared||m.camps[id]||['empty','outpost'].includes(kwMineTerrain(m,id).kind)||!spendEnergy(KW_MINE_RULES.digEnergy))return false;
   m.job=kwMineCreateJob(m,id,s.level,kwActivityState().tool,Date.now(),KW_ACTIVITY_FOES.Kristallmine);
   kwActivityTick();kwActivityState().excavations++;kwMineLog(m,hubLabel('Förderung begonnen.','Mining started.','Добыча началась.'));
  });
@@ -43,7 +43,7 @@ function kwMineBlast(){return kwMineCommit(m=>{
 })}
 function kwMineBuildCamp(){return kwMineCommit(m=>{
  const id=m.selected,p=kwMineCampPrice(m,id);
- if(kwMineBusy()||m.job||id!==m.position||id==='0:0'||!m.nodes[id]?.cleared||m.camps[id]||s.gold<p.gold||!consumeMaterials(p.req))return false;
+ if(kwMineBusy()||m.job||id!==m.position||id==='0:0'||kwMineTerrain(m,id).kind==='empty'||!m.nodes[id]?.cleared||m.camps[id]||s.gold<p.gold||!consumeMaterials(p.req))return false;
  s.gold-=p.gold;const c=m.camps[id]={miners:1,defence:1,processing:1,status:'safe',raidEnd:0,nextRaid:0,stock:{},productionLast:Date.now()};c.nextRaid=Date.now()+kwMineRaidInterval(c);kwMineProductionNormalize(c,c.productionLast,m,id);
  kwMineLog(m,hubLabel('Lager errichtet.','Camp established.','Лагерь построен.'));
 })}
@@ -61,7 +61,7 @@ function kwMineCollect(id=null){return kwMineCommit(m=>{
 })}
 function kwMineEnemy(m,node,type,extra){
  const p=kwMineCoords(node),l=s.level+Math.min(15,Math.floor(p.depth/8));
- return {activity:'Kristallmine',mineBoard:true,node,type,enemy:foeTypes[type][0],l,cost:0,g:0,x:0,difficulty:.82+Math.min(.3,p.depth*.005),variance:1,bg:5,...extra};
+ return {activity:'Kristallmine',mineBoard:true,node,type,enemy:foeTypes[type][0],l,cost:0,g:0,x:0,difficulty:.82+Math.min(.3,p.depth*.005)+(kwMineInfluence(m,node)? .25:0),variance:1,bg:5,...extra};
 }
 function kwMineDefend(){return kwMineCommit(m=>{
  const id=m.selected,c=m.camps[id];if(kwMineBusy()||!c||c.status==='safe')return false;
@@ -75,7 +75,7 @@ function kwMineSettle(now=Date.now()){
  // Other activities keep their encounters and rewards while mine work settles.
  if(battle?.running&&battle.o?.mineBoard)return false;
  const activity=s.activities62||{},job=current.job;
- const due=Object.values(current.camps).some(c=>c.status==='safe'&&now>=c.nextRaid||c.status==='raid'&&now>=c.raidEnd||c.status!=='occupied'&&now-c.productionLast>=60000);
+ const due=(current.toolUpgrade&&now>=current.toolUpgrade.end)||Object.values(current.camps).some(c=>c.status==='safe'&&now>=c.nextRaid||c.status==='raid'&&now>=c.raidEnd||c.status!=='occupied'&&now-c.productionLast>=60000);
  if(!due&&!(job&&(job.wave===3?now>=job.end:now>=job.waves[job.wave].at))&&!(away&&activity.encounter?.enemy.mineBoard&&activity.encounter.status==='ready'))return false;
  const before=JSON.parse(JSON.stringify(s)),m=kwMineState(),a=kwActivityState();let budget=32;
  const resolver=(id,c,at)=>{
@@ -83,9 +83,11 @@ function kwMineSettle(now=Date.now()){
   const won=kwMineBackgroundFight(m,kwMineCampEnemy(m,id),at);kwMineCampResult(m,id,won,at,away);return won;
  };
  let changed=kwMineAccrue(m,now,resolver),e=a.encounter;
+ if(m.toolUpgrade&&now>=m.toolUpgrade.end){a.tool=m.toolUpgrade.target;delete m.toolUpgrade;kwMineLog(m,hubLabel('Werkzeugausbau abgeschlossen.','Equipment upgrade complete.','Улучшение инструмента завершено.'),now);changed=true}
  if(away&&e?.enemy.mineBoard&&e.status==='ready'){
-  const o=e.enemy,won=kwMineBackgroundFight(m,o,m.job?.waves[o.mineWave]?.at??m.camps[o.node]?.raidEnd??now);
-  if(o.mineCamp){const c=m.camps[o.node];if(c){c.status=won?'safe':'occupied';c.productionLast=now;if(won){c.nextRaid=now+kwMineRaidInterval(c);c.raidEnd=0}kwMineCampResult(m,o.node,won,now,true)}}
+  const o=e.enemy,won=kwMineBackgroundFight(m,o,o.mineAssaultAt??m.job?.waves[o.mineWave]?.at??m.camps[o.node]?.raidEnd??now);
+  if(o.mineOutpost){kwMineOutpostResult(m,o.node,won,now,true)}
+  else if(o.mineCamp){const c=m.camps[o.node];if(c){c.status=won?'safe':'occupied';c.productionLast=now;if(won){c.nextRaid=now+kwMineRaidInterval(c);c.raidEnd=0}kwMineCampResult(m,o.node,won,now,true)}}
   else if(m.job&&m.job.start===o.mineStart&&m.job.wave===o.mineWave){kwMineReport(m,'wave',o.node,won,now,0,{background:true});if(won)m.job.wave++;else m.job=null}
   delete a.encounter;changed=true;
  }
@@ -107,15 +109,16 @@ function kwMineSettle(now=Date.now()){
 function kwMineCompleteBattle(b){
  const before=JSON.parse(JSON.stringify(s)),m=kwMineState(),a=kwActivityState(),e=a.encounter,o=b.o;
  b.cashPaid=0;b.xpPaid=0;
- if(!e||!e.enemy.mineBoard||e.status!=='fighting'||e.enemy.node!==o.node||e.enemy.mineStart!==o.mineStart||e.enemy.mineWave!==o.mineWave||!!e.enemy.mineCamp!==!!o.mineCamp)return false;
+ if(!e||!e.enemy.mineBoard||e.status!=='fighting'||e.enemy.node!==o.node||e.enemy.mineStart!==o.mineStart||e.enemy.mineWave!==o.mineWave||!!e.enemy.mineCamp!==!!o.mineCamp||!!e.enemy.mineOutpost!==!!o.mineOutpost||e.enemy.mineAssaultAt!==o.mineAssaultAt)return false;
  kwMineAccrue(m,Date.now(),()=>null);
- if(o.mineCamp){
+ if(o.mineOutpost){b.cashPaid=kwMineOutpostResult(m,o.node,b.win,Date.now())}
+ else if(o.mineCamp){
   const c=m.camps[o.node];if(c){c.status=b.win?'safe':'occupied';if(b.win){c.nextRaid=Date.now()+kwMineRaidInterval(c);c.raidEnd=0}b.cashPaid=kwMineCampResult(m,o.node,b.win,Date.now())}
  }else if(m.job&&m.job.node===o.node&&m.job.start===o.mineStart&&m.job.wave===o.mineWave){
   kwMineReport(m,'wave',o.node,b.win,Date.now());if(b.win)m.job.wave++;else m.job=null;
  }
  delete a.encounter;
- const message=o.mineCamp?(b.win?hubLabel('Posten verteidigt.','Outpost defended.','Аванпост защищён.')+' +$'+b.cashPaid:hubLabel('Posten verloren. Gegner zu stark; die Förderung ruht bis zur Rückeroberung.','Outpost lost. Enemy too strong; extraction stops until recapture.','Аванпост потерян. Враг сильнее; добыча остановлена до возвращения.')):b.win?hubLabel('Zugang gesichert.','Access secured.','Доступ защищён.'):hubLabel('Rückzug. Ausbau bleibt erhalten; die laufende Förderung geht verloren.','Retreat. Camp upgrades remain; the current mining haul is lost.','Отступление. Улучшения лагеря сохранены; текущая добыча потеряна.');
+ const message=o.mineOutpost?(b.win?hubLabel('Feindlicher Außenposten geräumt. Der Weg ist frei.','Hostile outpost cleared. The route is open.','Вражеский аванпост зачищен. Путь свободен.'):hubLabel('Außenposten hält stand. Rückzug möglich.','The outpost holds. You can retreat.','Аванпост устоял. Можно отступить.')):o.mineCamp?(b.win?hubLabel('Posten verteidigt.','Outpost defended.','Аванпост защищён.')+' +$'+b.cashPaid:hubLabel('Posten verloren. Gegner zu stark; die Förderung ruht bis zur Rückeroberung.','Outpost lost. Enemy too strong; extraction stops until recapture.','Аванпост потерян. Враг сильнее; добыча остановлена до возвращения.')):b.win?hubLabel('Zugang gesichert.','Access secured.','Доступ защищён.'):hubLabel('Rückzug. Ausbau bleibt erhalten; die laufende Förderung geht verloren.','Retreat. Camp upgrades remain; the current mining haul is lost.','Отступление. Улучшения лагеря сохранены; текущая добыча потеряна.');
  kwMineLog(m,message);b.activityReward=message;
  if(!save()){s=before;return false}return true;
 }
@@ -131,7 +134,7 @@ function kwMineAutoBattle(){
  start('activity');if(battle?.running&&battle.o.mineBoard)battle.mineAuto=true;return !!battle?.running;
 }
 function kwMineClock(){
- const changed=kwMineSettle();if(kwMineAutoBattle())return;
+ const changed=kwMineSettle();if(changed&&document.querySelector('.kwMineEquipmentSheet'))kwMineEquipmentOpen();const toolClock=$('kwMineToolClock');if(toolClock&&s.mine?.toolUpgrade)toolClock.textContent=longTime(s.mine.toolUpgrade.end-Date.now());if(kwMineAutoBattle())return;
  if(changed&&page==='Kristallmine'&&!battle?.running&&$('modal').hidden&&!(typeof kwMineIsPanning==='function'&&kwMineIsPanning())){render();return}
  if(page!=='Kristallmine'||!s.mine)return;
  const m=kwMineState(),j=m.job,clock=$('kwMineClock'),bar=$('kwMineProgress'),claim=$('kwMineClaim');
@@ -150,17 +153,18 @@ function kwSimMineAction(p,now){
  const q=p.state,m=kwMineEnsure(q,now),a=kwSimModel(p),j=m.job;
  kwMineAccrue(m,now);kwMineCollectStock(m,Object.keys(m.camps),(key,n)=>kwSimMat(p,key,n));
  const invaded=Object.keys(m.camps).find(id=>m.camps[id].status!=='safe');
- if(invaded&&!j){const pos=kwMineCoords(invaded),type=KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,pos.depth,pos.lane,99)%KW_ACTIVITY_FOES.Kristallmine.length];return {activity:'Kristallmine',mineBoard:true,mineCamp:true,node:invaded,type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:Math.max(.65,1.05-m.camps[invaded].defence*.025),variance:1}}
+ if(invaded&&!j){const pos=kwMineCoords(invaded),type=KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,pos.depth,pos.lane,99)%KW_ACTIVITY_FOES.Kristallmine.length];return {activity:'Kristallmine',mineBoard:true,mineCamp:true,node:invaded,type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:Math.max(.65,1.05-m.camps[invaded].defence*.025)+(kwMineInfluence(m,invaded)? .25:0),variance:1}}
  if(j){
   while(j.wave<3&&now>=j.waves[j.wave].at){const w=j.waves[j.wave];if(w.flees){j.wave++;continue}
-   const pos=kwMineCoords(j.node);return {activity:'Kristallmine',mineBoard:true,mineStart:j.start,mineWave:j.wave,node:j.node,type:w.type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:.82+Math.min(.3,pos.depth*.005),variance:1};
+   const pos=kwMineCoords(j.node);return {activity:'Kristallmine',mineBoard:true,mineStart:j.start,mineWave:j.wave,node:j.node,type:w.type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:.82+Math.min(.3,pos.depth*.005)+(kwMineInfluence(m,j.node)? .25:0),variance:1};
   }
   if(now>=j.end&&j.wave===3){if(j.reward.kind==='crystal')q.premium+=j.reward.qty;else kwSimMat(p,j.reward.key,j.reward.qty);if(j.reward.gem)kwSimMat(p,j.reward.gem,1);m.nodes[j.node].cleared=true;m.job=null;kwSimCount(p,'mineHauls')}
   return {};
  }
- const n=m.nodes[m.position];
- const price=kwMinePrice(a.tool||0);if((a.tool||0)<10&&q.gold>=price.gold*3&&kwSimConsume(p,price.req)){q.gold-=price.gold;a.tool=(a.tool||0)+1;kwSimCount(p,'cashSpent',price.gold);kwSimCount(p,'mineCash',price.gold)}
- if(n.cleared&&m.position!=='0:0'&&!m.camps[m.position]){const campPrice=kwMineCampPrice(m,m.position);if(q.gold>=campPrice.gold*3&&kwSimConsume(p,campPrice.req)){q.gold-=campPrice.gold;const c=m.camps[m.position]={miners:1,defence:1,processing:1,status:'safe',stock:{},productionLast:now,raidEnd:0,nextRaid:0};c.nextRaid=now+kwMineRaidInterval(c);kwMineProductionNormalize(c,now,m,m.position);kwSimCount(p,'cashSpent',campPrice.gold)}}
+ const n=m.nodes[m.position],terrain=kwMineTerrain(m,m.position);if(terrain.kind==='empty')n.cleared=true;
+ if(terrain.kind==='outpost'&&!n.cleared){if(!kwSimSpend(p,8,now))return null;const pos=kwMineCoords(m.position),type=KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,pos.depth,pos.lane,262)%KW_ACTIVITY_FOES.Kristallmine.length];return {activity:'Kristallmine',mineBoard:true,mineOutpost:true,node:m.position,type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:1.15+(terrain.influence?.id? .25:0),variance:1}}
+ if(m.toolUpgrade&&now>=m.toolUpgrade.end){a.tool=m.toolUpgrade.target;delete m.toolUpgrade}const price=kwMinePrice(a.tool||0);if((a.tool||0)<20&&!m.toolUpgrade&&kwMineToolReady(m,(a.tool||0)+1,q.level)&&q.gold>=price.gold*3&&kwSimConsume(p,price.req)){q.gold-=price.gold;m.toolUpgrade={target:(a.tool||0)+1,start:now,end:now+kwMineToolRequirements(m,(a.tool||0)+1).ms};kwSimCount(p,'cashSpent',price.gold);kwSimCount(p,'mineCash',price.gold)}
+ if(n.cleared&&terrain.kind!=='empty'&&m.position!=='0:0'&&!m.camps[m.position]){const campPrice=kwMineCampPrice(m,m.position);if(q.gold>=campPrice.gold*3&&kwSimConsume(p,campPrice.req)){q.gold-=campPrice.gold;const c=m.camps[m.position]={miners:1,defence:1,processing:1,status:'safe',stock:{},productionLast:now,raidEnd:0,nextRaid:0};c.nextRaid=now+kwMineRaidInterval(c);kwMineProductionNormalize(c,now,m,m.position);kwSimCount(p,'cashSpent',campPrice.gold)}}
  const campId=Object.keys(m.camps).filter(id=>m.camps[id].status==='safe'&&kwMineCampLevel(m.camps[id])<30).sort((x,y)=>kwMineCampLevel(m.camps[y])-kwMineCampLevel(m.camps[x]))[0],camp=m.camps[campId];if(camp){const part=['miners','processing','defence'].sort((x,y)=>camp[x]-camp[y]).find(k=>camp[k]<10);if(part){const upgrade=kwMineCampPrice(m,campId,part);if(q.gold>=upgrade.gold*3&&kwSimConsume(p,upgrade.req)){q.gold-=upgrade.gold;camp[part]++;if(part==='defence')camp.nextRaid=Math.max(camp.nextRaid,now+kwMineRaidInterval(camp));kwSimCount(p,'cashSpent',upgrade.gold)}}}
  if(n.cleared){const next=kwMineNeighbours(m).filter(id=>kwMineCoords(id).depth>kwMineCoords(m.position).depth&&kwMineCanMove(m,id));if(!next.length)return null;const id=next[kwMineHash(m.seed,m.deepest,0,66)%next.length];if(!kwSimSpend(p,KW_MINE_RULES.moveEnergy,now))return null;m.nodes[id].visited=true;m.position=id;m.deepest=Math.max(m.deepest,kwMineCoords(id).depth);kwMineReveal(m);return {}}
  if(!kwSimSpend(p,KW_MINE_RULES.digEnergy,now))return null;
@@ -169,6 +173,7 @@ function kwSimMineAction(p,now){
 }
 function kwSimMineComplete(p,o,result,now){
  const m=kwMineEnsure(p.state,now);kwMineAccrue(m,now);
+ if(o.mineOutpost){const n=m.nodes[o.node];if(n&&!n.cleared&&result.won){n.cleared=true;p.state.gold+=Math.min(1000,75+kwMineCoords(o.node).depth*10)}return}
  if(o.mineCamp){const c=m.camps[o.node];if(c){c.status=result.won?'safe':'occupied';c.productionLast=now;if(result.won){c.nextRaid=now+kwMineRaidInterval(c);c.raidEnd=0}}return}
  const j=m.job;if(j&&j.start===o.mineStart&&j.wave===o.mineWave){if(result.won)j.wave++;else m.job=null}
 }

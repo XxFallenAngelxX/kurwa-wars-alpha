@@ -21,7 +21,7 @@ function kwMineDeposits(m,id){
 function kwMineStorageHours(c){return 12+Math.max(0,c.processing-1)*2}
 function kwMineProductionRates(m,id){
  const c=m.camps[id];if(!c||c.status==='occupied')return {};
- const factor=Math.pow(c.miners,.65)*(1+Math.min(.5,kwMineCampLevel(c)/60));
+ const factor=Math.pow(c.miners,.65)*(1+Math.min(.5,kwMineCampLevel(c)/60))*(kwMineInfluence(m,id)?1.35:1);
  return Object.fromEntries(kwMineDeposits(m,id).filter(r=>c.miners>=r.miners).map(r=>[r.id,r.rate*factor]));
 }
 function kwMineAccrue(m,until,resolveRaid=null){
@@ -64,7 +64,7 @@ function kwMineCollectStock(m,ids,deliver){
  return collected;
 }
 function kwMineGemProfile(m,id,level,tool){
- const depth=kwMineCoords(id)?.depth||0,tools=Math.max(0,Math.min(10,tool||0));
+ const depth=kwMineCoords(id)?.depth||0,tools=Math.max(0,Math.min(20,tool||0));
  const quality=Object.values(m.camps).filter(c=>c.status==='safe').reduce((best,c)=>Math.max(best,c.miners+c.processing-2),0);
  const maxTier=Math.min(100,1+Math.floor((Math.max(1,level)-1)/20),1+Math.floor(depth/8)+Math.floor(tools/2)+Math.floor(quality/4));
  const exponent=Math.max(.5,2-tools*.08-quality*.035);
