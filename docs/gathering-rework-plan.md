@@ -165,3 +165,10 @@ Die Basisbaukosten eines weiteren Lagers steigen mit (Anzahl + 1)^1,55 und zusä
 Die Browserprüfung vergleicht denselben Kartenausschnitt mit und ohne 50.000 entfernte Knoten, prüft ausbleibende Speicherschreibvorgänge bei Auswahl, zusammengefasste Zoomframes, dichte Übersicht bei 35 Prozent und erhaltene DOM-Knoten bei passiver Förderung. Modelltests prüfen Cachegrenzen, ungültige Seed-Caches, höhere Kosten für ein wachsendes Lagernetz und tiefere Gegner-/Überfallprofile.
 
 Textdateien im Arbeitsverzeichnis sind auf LF normalisiert. Die vorhandene .gitattributes-Regel bleibt maßgeblich; .editorconfig schreibt UTF-8 und LF auch für neue Editoränderungen vor. Die automatische CRLF-Erweiterung ist zusätzlich nur in der lokalen Repository-Konfiguration deaktiviert.
+
+
+### Begrenzte Tunnelverbindungen
+
+Abseits des Eingangs führen neue Knoten über einen Hauptweg und in etwa 35 Prozent der Fälle über genau eine seitliche Abzweigung weiter. Die Richtung der möglichen Seitenverbindung ist je Tiefenabschnitt festgelegt, sodass auch Zusammenführungen begrenzt bleiben. Der Eingang behält seine drei Startwege. Angezeigte Linien, Entdeckung, Bewegung und Mehrknoten-Routen verwenden dieselbe Verbindungsprüfung; rein benachbarte Koordinaten erzeugen keine automatisch begehbare Verbindung mehr.
+
+Bereits bekannte alte Kartennetze werden einmalig zu einem zusammenhängenden Baum pro zuvor erreichbarer, gesicherter Komponente ausgedünnt. Ungesicherte besuchte Knoten und unerforschte Fronten bleiben als Endpunkte angeschlossen; ein Rückweg von einem noch umkämpften Knoten wird dadurch erhalten. Bestehende Lager und Fortschritt bleiben bestehen. Die Verbindung des Vorgängerknotens wird in den vorhandenen Knoten-Datensätzen gespeichert, und die Nachbarsuche liest weiterhin nur höchstens sechs geometrisch benachbarte Koordinaten statt die ganze Welt zu durchsuchen. Ein Migrationstest prüft 100 alte besuchte Knoten mit nur noch 99 Verbindungen und vollständiger Erreichbarkeit.

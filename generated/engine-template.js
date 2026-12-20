@@ -5435,16 +5435,16 @@ function kwMineValidReward(r){
 function kwMineEnsure(state,now=Date.now()){
  let m=state.mine;
  if(!m||typeof m!=='object'||Array.isArray(m)||m.version!==KW_MINE_RULES.version){
-  m=state.mine={version:1,terrainVersion:2,seed:Math.floor(Math.random()*4294967296),position:'0:0',selected:'0:0',deepest:0,nodes:{'0:0':{visited:true,cleared:true}},camps:{},charges:2,job:null,log:[]};
+  m=state.mine={version:1,terrainVersion:2,graphVersion:2,seed:Math.floor(Math.random()*4294967296),position:'0:0',selected:'0:0',deepest:0,nodes:{'0:0':{visited:true,cleared:true}},camps:{},charges:2,job:null,log:[]};
  }
  if(KW_MINE_VERIFIED.has(m))return m;
  if(!Number.isInteger(m.seed)||m.seed<0||m.seed>4294967295)m.seed=0;
  for(const field of ['nodes','camps'])if(!m[field]||typeof m[field]!=='object'||Array.isArray(m[field]))m[field]={};
  for(const [id,n] of Object.entries(m.nodes)){
   if(!kwMineCoords(id)||!n||typeof n!=='object'||Array.isArray(n)){delete m.nodes[id];continue}
-  m.nodes[id]={visited:n.visited===true,cleared:n.cleared===true,opened:n.opened===true,...(n.legacy===true||m.terrainVersion!==2?{legacy:true}:{})};
+  m.nodes[id]={visited:n.visited===true,cleared:n.cleared===true,opened:n.opened===true,...(n.legacyGraph?{legacyGraph:true,...(kwMineCoords(n.parent)?{parent:n.parent}:{})}:{}),...(n.legacy===true||m.terrainVersion!==2?{legacy:true}:{})};
  }
- m.terrainVersion=2;
+ m.terrainVersion=2;if(m.graphVersion!==2)kwMineMigrateLinks(m);
  m.nodes['0:0']={visited:true,cleared:true};
  if(!kwMineCoords(m.position)||!m.nodes[m.position]?.visited)m.position='0:0';
  if(!kwMineCoords(m.selected)||!m.nodes[m.selected])m.selected=m.position;
@@ -5466,10 +5466,33 @@ function kwMineEnsure(state,now=Date.now()){
  if(m.toolUpgrade&&(!Number.isSafeInteger(m.toolUpgrade.target)||m.toolUpgrade.target<1||m.toolUpgrade.target>20||(state.activities62&&m.toolUpgrade.target!==(state.activities62.tool||0)+1)||!Number.isSafeInteger(m.toolUpgrade.start)||!Number.isSafeInteger(m.toolUpgrade.end)||m.toolUpgrade.end<=m.toolUpgrade.start))delete m.toolUpgrade;
  KW_MINE_VERIFIED.add(m);kwMineReveal(m);return m;
 }
+function kwMineAdjacent(id){
+ const p=kwMineCoords(id);if(!p)return [];
+ return [[1,0],[-1,0],[1,-1],[1,1],[-1,-1],[-1,1]].map(([d,l])=>kwMineId(p.depth+d,p.lane+l)).filter(kwMineCoords);
+}
+function kwMineMigrateLinks(m){
+ const ids=Object.keys(m.nodes),seen=new Set();for(const id of ids){m.nodes[id].legacyGraph=true;delete m.nodes[id].parent}
+ // A spanning forest preserves every previously reachable visited camp while
+ // removing the old lattice's redundant connections. Unvisited nodes are leaves.
+ for(const root of ['0:0',...ids]){
+  if(seen.has(root)||!m.nodes[root]?.visited||!m.nodes[root].cleared)continue;const queue=[root];seen.add(root);
+  for(let i=0;i<queue.length;i++)for(const id of kwMineAdjacent(queue[i]))if(m.nodes[id]?.visited&&m.nodes[id].cleared&&!seen.has(id)){seen.add(id);m.nodes[id].parent=queue[i];queue.push(id)}
+ }
+ for(const id of ids)if(!m.nodes[id].cleared){const candidates=kwMineAdjacent(id).filter(n=>m.nodes[n]?.visited&&(!m.nodes[id].visited||m.nodes[n].cleared)).sort((a,b)=>kwMineCoords(a).depth-kwMineCoords(b).depth);if(candidates.length)m.nodes[id].parent=candidates[0]}
+ m.graphVersion=2;kwMineGraphChanged(m);
+}
+function kwMineLinked(m,a,b){
+ const x=kwMineCoords(a),y=kwMineCoords(b);if(!x||!y||Math.abs(x.depth-y.depth)!==1||Math.abs(x.lane-y.lane)>1)return false;
+ if(m.nodes[a]?.legacyGraph&&m.nodes[b]?.legacyGraph)return m.nodes[a].parent===b||m.nodes[b].parent===a;
+ const from=x.depth<y.depth?x:y,to=x.depth<y.depth?y:x;
+ if(from.depth===0)return true;if(from.lane===to.lane)return true;
+ const direction=kwMineHash(m.seed,from.depth,0,320)%2?1:-1;
+ return to.lane===from.lane+direction&&kwMineHash(m.seed,from.depth,from.lane,321)%100<35;
+}
 function kwMineNeighbours(m,id=m.position){
  const p=kwMineCoords(id);if(!p)return [];
- const forward=p.depth<KW_MINE_RULES.maxDepth?[-1,0,1].map(offset=>kwMineId(p.depth+1,p.lane+offset)):[];
- const back=p.depth?[-1,0,1].map(offset=>kwMineId(p.depth-1,p.lane+offset)).filter(k=>kwMineCoords(k)&&m.nodes[k]?.visited):[];
+ const forward=p.depth<KW_MINE_RULES.maxDepth?[-1,0,1].map(offset=>kwMineId(p.depth+1,p.lane+offset)).filter(k=>kwMineLinked(m,id,k)):[];
+ const back=p.depth?[-1,0,1].map(offset=>kwMineId(p.depth-1,p.lane+offset)).filter(k=>kwMineCoords(k)&&m.nodes[k]?.visited&&kwMineLinked(m,id,k)):[];
  return [...forward,...back];
 }
 function kwMineReveal(m){let added=false;for(const id of kwMineNeighbours(m))if(!m.nodes[id]){m.nodes[id]={visited:false,cleared:false,opened:false};added=true}if(added)kwMineGraphChanged(m)}
@@ -5512,7 +5535,7 @@ function kwMineMapSlice(m,center,columns=5,rows=5){
  const nodes=[];
  for(let depth=top;depth<top+rows;depth++)for(let lane=left;lane<left+columns;lane++){const id=kwMineId(depth,lane);if(Object.hasOwn(m.nodes,id))nodes.push(kwMineTerrain(m,id))}
  const ids=new Set(nodes.map(n=>n.id)),links=[];
- for(const n of nodes)for(const offset of [-1,0,1]){const to=kwMineId(n.depth+1,n.lane+offset);if(ids.has(to)&&(m.nodes[n.id].visited||m.nodes[to].visited))links.push({from:n.id,to})}
+ for(const n of nodes)for(const offset of [-1,0,1]){const to=kwMineId(n.depth+1,n.lane+offset);if(ids.has(to)&&kwMineLinked(m,n.id,to)&&(m.nodes[n.id].visited||m.nodes[to].visited))links.push({from:n.id,to})}
  return {nodes,links,top,left,columns,rows};
 }
 
