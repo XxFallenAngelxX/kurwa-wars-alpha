@@ -11,7 +11,7 @@ const setup=`
 let s={level:7,energy:100,gold:10000,premium:0,wins:0,arena:{wins:0}},page='Schrottplatz',battle=null,onboard52=false,inventory={},capacity=true;
 let rng=.99; Math.random=()=>rng;let forceEncounter=false,started=0;const foeTypes=Array.from({length:100},(_,i)=>['Foe '+i]);function bagFull(){return !capacity}let testLocale='de';function kwCodexLocalName(e){return testLocale==='de'?e.name:testLocale+':'+e.name}function start(mode){if(mode==='activity'){let o=kwActivityEnemy();if(o){started++;kwActivityState().encounter.status='fighting'}}}let activityLogCount=0;function battleLog(){activityLogCount++}
 function setInterval(){} function regen(){} function gemData(k){return /^gem:/.test(k)?{}:null}
-let saveOk=true;function save(){return saveOk} function render(){} function hubLabel(de){return de}
+const MATERIALS=[];let saveOk=true;function save(){return saveOk} function render(){} function hubLabel(de){return de}
 function rand(n){return Math.floor(rng*n)} function fmt(n){return String(n)} function logEscape(t){return t} const parent={location:{href:'https://example.test/game/index.html'}};
 function kwCanSpendEnergy(n){return s.energy>=n}
 function spendEnergy(n){if(s.energy<n)return false;s.energy-=n;return true}
@@ -253,7 +253,7 @@ const toolPreservationCases=`
 }
 `;
 
-const result=runInNewContext(curves+setup+gate+expedition+activity+cases+toolPreservationCases+'\nresults',{URL});
+const result=runInNewContext(curves+setup+gate+expedition+read('src/engine/core/05-mine-materials.js')+activity+cases+toolPreservationCases+'\nresults',{URL});
 for(const name of result)console.log('PASS '+name);
 console.log(result.length+' activity regression checks passed.');
 

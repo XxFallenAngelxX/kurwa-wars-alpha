@@ -3,16 +3,16 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 let now=1800000000000,write=true;
-const c={s:{level:50,gold:1000000,premium:0,energy:100,mats:{scrap:10000,bolts:10000,precision:10000},activities62:{tool:0,excavations:0}},page:'Kristallmine',battle:null,
+const c={MATERIALS:[],s:{level:50,gold:1000000,premium:0,energy:100,mats:{scrap:10000,bolts:10000,precision:10000},activities62:{tool:0,excavations:0}},page:'Kristallmine',battle:null,
  Date:class extends Date{static now(){return now}},setInterval:()=>0,confirm:()=>true,hubLabel:(...x)=>x[0],foeTypes:Array.from({length:40},(_,i)=>['Foe '+i]),KW_ACTIVITY_FOES:{Kristallmine:[5,14,15,21,30,33]},
  kwActivityAccess:id=>c.page===id&&c.s.level>=50&&!c.battle?.running,kwFeatureAllowed:()=>c.s.level>=50,
  kwActivityState:()=>c.s.activities62,kwActivityTick:()=>{},regen:()=>{},save:()=>write,render:()=>{},
  spendEnergy:n=>{if(c.s.energy<n)return false;c.s.energy-=n;return true},
  materialName:k=>k,consumeMaterials:req=>{if(!Object.entries(req).every(([k,n])=>(c.s.mats[k]||0)>=n))return false;for(const [k,n] of Object.entries(req))c.s.mats[k]-=n;return true},
  addMaterial:(k,n)=>{c.s.mats[k]=(c.s.mats[k]||0)+n;return n},kwCodexLocalName:o=>o.name,
- kwSimModel:p=>p.sim,kwSimSpend:(p,n)=>{if(p.state.energy<n)return false;p.state.energy-=n;return true},kwSimMat:(p,k,n)=>{p.state.mats[k]=(p.state.mats[k]||0)+n},kwSimCount:()=>{}
+ kwSimModel:p=>p.sim,kwSimSpend:(p,n)=>{if(p.state.energy<n)return false;p.state.energy-=n;return true},kwSimMat:(p,k,n)=>{p.state.mats[k]=(p.state.mats[k]||0)+n;return n},kwSimCount:()=>{}
 };
-runInNewContext(read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-runtime.js'),c);
+runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/gathering.js').split('\n').find(l=>l.startsWith('function kwMinePrice('))+'\n'+read('src/engine/features/activities/mine-runtime.js'),c);
 const json=x=>JSON.parse(JSON.stringify(x));
 let m=c.kwMineState();m.seed=1234;
 assert.deepEqual(json(c.kwMineNeighbours(m)),['1:-1','1:0','1:1']);

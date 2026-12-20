@@ -24,7 +24,7 @@ function dungeonKeyDetail(i){const n=dungeonKeyIndex(i.material);const ready=!s.
 
 const STACK_CAP=999;
 const MATERIAL_GATES={scrap:1,bolts:1,rubber:1,tape:1,electronics:8,wire:8,oil:8,precision:25};
-function materialPool(level){return MATERIALS.filter(m=>level>=MATERIAL_GATES[m.id])}
+function materialPool(level){return MATERIALS.filter(m=>m.source!=='mine'&&level>=MATERIAL_GATES[m.id])}
 function kwMaterialDropAccepted(key,random=Math.random){return !['oil','electronics','precision'].includes(key)||random()<.80}
 function canAddOneMaterial(k){let i={material:k};return inventoryStoreRoom(i,s.bag,BAG_CAP)>0||(inventoryMoveMatches(i)&&inventoryStoreRoom(i,hqState().warehouse,warehouseCap())>0)}
 

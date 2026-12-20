@@ -20,7 +20,7 @@ assert.match(read('src/engine/core/12-milestones-profiles.js'),/kwRankEntry/);
 const setup=`
 let s={level:77,gold:4321,energy:44},serverBoot=null,gm=false,battle=null,onboard52=false,page='Held';
 let activeProfile={id:'real',role:'player',name:'Real',avatar:0},profiles=[activeProfile,{id:'other',role:'player',name:'Other',avatar:1},{id:'gm_dev',role:'gm'}];function profileKey(p){return 'save:'+p.id}
-const GEAR_SLOTS=8,BAG_CAP=12;const NPC_AVATARS=['a','b'],ARENA_COOLDOWN=600000,catalog=[['a',0],['b',1]],foeTypes=[['f']],REGULAR_POOL=[0,1];
+const GEAR_SLOTS=8,BAG_CAP=12,MATERIALS=[];const NPC_AVATARS=['a','b'],ARENA_COOLDOWN=600000,catalog=[['a',0],['b',1]],foeTypes=[['f']],REGULAR_POOL=[0,1];
 const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)];
 const memory=new Map();function profileRead(k){return JSON.parse(memory.get(k)||'null')}function profileWrite(k,v){memory.set(k,JSON.stringify(v));return true}
 function weaponClass(){return 'melee'}function itemReq(){return 1}function kwCanEquip(i,l){return itemReq(i)<=l+5}function price(){return 50}function roomBonus(){return 0}function make(a,l,r){return {a,l,r,slot:catalog[a][1],v:[0,0,0,0,0]}}function gmAllowed(){return gm}function setInterval(){}function xpNeed(){return 100}
@@ -43,7 +43,9 @@ const part=(c,a,b)=>c.slice(c.indexOf(a),c.indexOf(b,c.indexOf(a)+1));
 const profileCode=read('src/engine/core/03-profiles-saves-gm.js');
 const extras=[
  core.slice(core.indexOf('const KW_FEATURE_LEVELS='),core.indexOf('function kwCombatFeature(')),
+ read('src/engine/core/05-mine-materials.js'),
  read('src/engine/features/activities/mine-model.js'),
+ read('src/engine/features/activities/mine-production.js'),
  read('src/engine/features/activities/mine-runtime.js'),
  part(profileCode,'function kwReclassifyStoredItems(','function kwValidateCurrentState('),
  line(specialCode,'function kwEnchantSlotMatches('),

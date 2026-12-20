@@ -30,8 +30,10 @@ try{
  await page.locator('[data-mine-node="1:0"]').click();
  await page.getByRole('button',{name:'Hierhin gehen · 2 Ausdauer',exact:true}).click();
  assert.equal(await page.evaluate(()=>s.mine.position),'1:0');
+ const preview=await page.locator('.kwMineDetails').innerText();assert(preview.includes('Zufälliger Attribut-Edelstein'));assert(!/Rubin|Smaragd|Saphir|Amethyst|Topas/.test(preview),'Gem family is not predetermined by the map');
  await page.getByRole('button',{name:'Abbauen · 10 Ausdauer',exact:true}).click();
  const job=await page.evaluate(()=>JSON.parse(JSON.stringify(s.mine.job)));assert.equal(job.end-job.start,180000);
+ assert(!(await page.locator('.kwMineDetails').innerText()).includes(await page.evaluate(()=>materialName(s.mine.job.reward.key))),'Paid random outcome stays sealed until collection');
  trace('job started');
  await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine')});assert.deepEqual(await page.evaluate(()=>s.mine.job),job);
  // Fast-forward the paid job, then use actual combat for every non-fleeing wave.
@@ -54,6 +56,18 @@ try{
  assert.equal(await page.evaluate(()=>s.mine.nodes['1:0'].cleared),true);
  await page.getByRole('button',{name:'Lager errichten',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),1);
  await page.evaluate(()=>kwMineUpgradeCamp('miners'));assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
+ // Produce an hour at the real upgraded rate and collect through the actual bag adapter.
+ const amount=await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.productionLast=Date.now()-3600000;c.nextRaid=Date.now()+36000000;c.stock={};kwMineSettle();render();return {stone:Math.floor(c.stock.stone),iron:Math.floor(c.stock.iron_ore),beforeStone:materialCount('stone'),beforeIron:materialCount('iron_ore')}});
+ if(process.env.KW_MINE_SCREENSHOT_DIR){mkdirSync(process.env.KW_MINE_SCREENSHOT_DIR,{recursive:true});await page.locator('.kwMineProduction').screenshot({path:join(process.env.KW_MINE_SCREENSHOT_DIR,'mine-raw-production.png')})}
+ assert(amount.stone>8&&amount.iron>4);await page.getByRole('button',{name:'Rohstoffe einsammeln',exact:true}).click();
+ assert.equal(await page.evaluate(()=>materialCount('stone')),amount.beforeStone+amount.stone);assert.equal(await page.evaluate(()=>materialCount('iron_ore')),amount.beforeIron+amount.iron);assert.equal(await page.evaluate(()=>kwMineCollect()),false,'No duplicate raw-material payout');
+ const afterCollect=await page.evaluate(()=>JSON.parse(JSON.stringify(s)));
+ const partial=await page.evaluate(()=>{
+  s.bag=Array.from({length:BAG_CAP},()=>make(0,50,0));hqState().warehouse=Array.from({length:warehouseCap()},()=>make(0,50,0));
+  const c=s.mine.camps['1:0'];c.stock={stone:10.75,iron_ore:6.5};c.productionLast=Date.now();const before=JSON.stringify(c.stock),blocked=!kwMineCollect()&&JSON.stringify(s.mine.camps['1:0'].stock)===before;
+  s.bag.pop();const ok=kwMineCollect('1:0');return {blocked,ok,stone:s.mine.camps['1:0'].stock.stone,iron:s.mine.camps['1:0'].stock.iron_ore};
+ });assert(partial.blocked&&partial.ok);assert(partial.stone>=.75&&partial.stone<1);assert(partial.iron>=6.5&&partial.iron<7);
+ await page.evaluate(backup=>{s=backup;save();render()},afterCollect);
  const checked=await page.evaluate(()=>({mine:JSON.parse(JSON.stringify(s.mine)),tool:kwActivityState().tool,excavations:kwActivityState().excavations}));
  trace('camp built');
  await context.setOffline(true);await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine')});assert.deepEqual(await page.evaluate(()=>({mine:JSON.parse(JSON.stringify(s.mine)),tool:kwActivityState().tool,excavations:kwActivityState().excavations})),checked);

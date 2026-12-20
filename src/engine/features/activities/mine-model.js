@@ -17,9 +17,9 @@ function kwMineCoords(id){
 function kwMineTerrain(m,id){
  const p=kwMineCoords(id);if(!p)return null;
  const n=kwMineHash(m.seed,p.depth,p.lane);
- return {...p,id,kind:p.depth===0?'entrance':KW_MINE_RESOURCES[n%KW_MINE_RESOURCES.length],wall:p.depth>1&&p.lane%3!==0&&n%5===0};
+ return {...p,id,kind:p.depth===0?'entrance':KW_MINE_RESOURCES[n%KW_MINE_RESOURCES.length]==='crystal'?'crystal':'gem',wall:p.depth>1&&p.lane%3!==0&&n%5===0};
 }
-function kwMineEnsure(state){
+function kwMineEnsure(state,now=Date.now()){
  let m=state.mine;
  if(!m||typeof m!=='object'||Array.isArray(m)||m.version!==KW_MINE_RULES.version){
   m=state.mine={version:1,seed:Math.floor(Math.random()*4294967296),position:'0:0',selected:'0:0',deepest:0,nodes:{'0:0':{visited:true,cleared:true}},camps:{},charges:2,job:null,log:[]};
@@ -41,8 +41,9 @@ function kwMineEnsure(state){
   if(!m.nodes[id]?.cleared||!c||typeof c!=='object'||Array.isArray(c)){delete m.camps[id];continue}
   for(const k of ['miners','defence','processing'])c[k]=Number.isSafeInteger(c[k])?Math.max(1,Math.min(KW_MINE_RULES.campMax,c[k])):1;
   if(!['safe','raid','occupied'].includes(c.status))c.status='safe';
-  if(!Number.isSafeInteger(c.nextRaid)||c.nextRaid<0)c.nextRaid=Date.now()+KW_MINE_RULES.raidMs;
+  if(!Number.isSafeInteger(c.nextRaid)||c.nextRaid<0)c.nextRaid=now+KW_MINE_RULES.raidMs;
   if(!Number.isSafeInteger(c.raidEnd)||c.raidEnd<0)c.raidEnd=0;
+  kwMineProductionNormalize(c,now,m,id);
  }
  if(!Array.isArray(m.log))m.log=[];m.log=m.log.filter(x=>x&&Number.isSafeInteger(x.at)&&typeof x.text==='string').slice(-5);
  const j=m.job;
@@ -65,13 +66,15 @@ function kwMineCanMove(m,id){
 function kwMineCampLevel(c){return c.miners+c.defence+c.processing}
 function kwMineEfficiency(m){return Math.min(.5,Math.max(0,...Object.values(m.camps).filter(c=>c.status==='safe').map(c=>kwMineCampLevel(c)/60)))}
 function kwMineDuration(m,tool){return Math.round(KW_MINE_RULES.digMs/(1+kwMineEfficiency(m)+Math.max(0,Math.min(10,tool))*.015))}
-function kwMineReward(m,id,level){
- const p=kwMineTerrain(m,id),maxTier=Math.min(100,1+Math.floor((Math.max(1,level)-1)/20));
- return p.kind==='crystal'?{kind:'crystal',qty:1+(kwMineHash(m.seed,p.depth,p.lane,2)%8===0?1:0)}:{kind:'gem',key:'gem:'+p.kind+':'+Math.min(maxTier,1+Math.floor(p.depth/8)),qty:1};
+function kwMineReward(m,id,level,tool=0,rng=Math.random){
+ const p=kwMineTerrain(m,id);if(p.kind==='crystal')return {kind:'crystal',qty:rng()<.125?2:1};
+ const profile=kwMineGemProfile(m,id,level,tool),family=KW_MINE_RESOURCES[Math.min(4,Math.floor(rng()*5))];
+ const tier=1+Math.min(profile.maxTier-1,Math.floor(Math.pow(rng(),profile.exponent)*profile.maxTier));
+ return {kind:'gem',key:'gem:'+family+':'+tier,qty:1};
 }
 function kwMineCreateJob(m,id,level,tool,now,foes){
  const p=kwMineCoords(id),duration=kwMineDuration(m,tool);
- return {node:id,start:now,end:now+duration,wave:0,reward:kwMineReward(m,id,level),waves:[.18,.48,.78].map((at,i)=>({at:now+Math.round(duration*at),type:foes[kwMineHash(m.seed,p.depth,p.lane,i+20)%foes.length],flees:kwMineHash(m.seed,p.depth,p.lane,i+30)%3===0}))};
+ return {node:id,start:now,end:now+duration,wave:0,reward:kwMineReward(m,id,level,tool),sealed:true,waves:[.18,.48,.78].map((at,i)=>({at:now+Math.round(duration*at),type:foes[kwMineHash(m.seed,p.depth,p.lane,i+20)%foes.length],flees:kwMineHash(m.seed,p.depth,p.lane,i+30)%3===0}))};
 }
 function kwMineCampPrice(m,id,part){
  const c=m.camps[id],l=part&&c?c[part]:0,n=Object.keys(m.camps).length;

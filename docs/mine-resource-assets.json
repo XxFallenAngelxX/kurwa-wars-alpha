@@ -1,0 +1,47 @@
+{
+  "generator": "built-in image_gen",
+  "format": "WebP",
+  "size": 384,
+  "assets": [
+    {
+      "id": "stone",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: ordinary rough grey granite rubble, angular solid grey stone, no crystals, no metallic shine",
+      "path": "assets/raw/images/kw_mine_stone.webp"
+    },
+    {
+      "id": "iron_ore",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: hematite iron ore chunks, rusty red-brown mineral with dark metallic grey flecks, rough rock not refined metal",
+      "path": "assets/raw/images/kw_mine_iron_ore.webp"
+    },
+    {
+      "id": "copper_ore",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: copper-bearing mineral chunks with recognizable blue-green malachite patina and coppery orange flecks in brown host rock, no refined ingot",
+      "path": "assets/raw/images/kw_mine_copper_ore.webp"
+    },
+    {
+      "id": "coal",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: black bituminous coal chunks, angular dark glossy fractured faces, visibly black not grey granite",
+      "path": "assets/raw/images/kw_mine_coal.webp"
+    },
+    {
+      "id": "tin_ore",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: cassiterite tin ore, dark brown almost black crystalline mineral in pale brown host rock, subdued silvery mineral streaks, no refined ingot",
+      "path": "assets/raw/images/kw_mine_tin_ore.webp"
+    },
+    {
+      "id": "quartz",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: natural raw milky quartz cluster, pale off-white translucent fractured crystals with cloudy interiors, realistic non-magical mineral, no rainbow or glow",
+      "path": "assets/raw/images/kw_mine_quartz.webp"
+    },
+    {
+      "id": "zinc_ore",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: sphalerite zinc ore chunks, dark honey brown and bronze resinous sparkling crystal faces in charcoal grey rock, no refined metal",
+      "path": "assets/raw/images/kw_mine_zinc_ore.webp"
+    },
+    {
+      "id": "bauxite",
+      "prompt": "Use case: stylized-concept. A production inventory material illustration for gritty hand-painted fantasy mining RPG. A single centered compact cluster of raw mineral chunks, filling 80 percent of a square composition on plain dark slate background. Original painted RPG item art, realistic mineral appearance, warm edge light and cool shadows. Readable silhouette at 48px. No tools, characters, text, letters, UI, logos or frame. Material: bauxite aluminium ore, rough rusty red ochre earthy chunks with tiny rounded pisolitic grains, matte surface not metallic, no refined ingot",
+      "path": "assets/raw/images/kw_mine_bauxite.webp"
+    }
+  ]
+}

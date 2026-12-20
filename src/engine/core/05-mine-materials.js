@@ -1,0 +1,12 @@
+// Stable raw inputs for later forging. Existing bag/warehouse, mine-only source.
+const KW_MINE_MINERALS=Object.freeze([
+ {id:'stone',depth:1,miners:1,rate:8,art:'@@LOCAL:kw_mine_stone.webp@@',n:['Stein','Stone','Камень'],use:['Bau und Lagerausbau','Construction and camp expansion','Строительство и расширение лагеря'],targets:[]},
+ {id:'iron_ore',depth:1,miners:1,rate:4,art:'@@LOCAL:kw_mine_iron_ore.webp@@',n:['Eisenerz','Iron ore','Железная руда'],use:['Später: Eisen und Stahl für Schrauben und mechanische Teile','Later: iron and steel for bolts and mechanical parts','Позже: железо и сталь для болтов и механических деталей'],targets:['bolts','precision']},
+ {id:'copper_ore',depth:4,miners:2,rate:3,art:'@@LOCAL:kw_mine_copper_ore.webp@@',n:['Kupfererz','Copper ore','Медная руда'],use:['Später: Kupfer für Kabel und elektrische Bauteile','Later: copper for wires and electrical parts','Позже: медь для проводов и электрических деталей'],targets:['wire','electronics']},
+ {id:'coal',depth:8,miners:3,rate:3,art:'@@LOCAL:kw_mine_coal.webp@@',n:['Kohle','Coal','Уголь'],use:['Später: Brennstoff und Koks für die Stahlherstellung','Later: fuel and coke for steelmaking','Позже: топливо и кокс для выплавки стали'],targets:['bolts','precision']},
+ {id:'tin_ore',depth:12,miners:4,rate:1.8,art:'@@LOCAL:kw_mine_tin_ore.webp@@',n:['Zinnerz','Tin ore','Оловянная руда'],use:['Später: Zinn für Lötmetall und Bronze','Later: tin for solder and bronze','Позже: олово для припоя и бронзы'],targets:['electronics','precision']},
+ {id:'quartz',depth:16,miners:5,rate:2,art:'@@LOCAL:kw_mine_quartz.webp@@',n:['Quarz','Quartz','Кварц'],use:['Später: Glas und aufbereitetes Silizium für Elektronik','Later: glass and refined silicon for electronics','Позже: стекло и очищенный кремний для электроники'],targets:['electronics']},
+ {id:'zinc_ore',depth:20,miners:6,rate:1.5,art:'@@LOCAL:kw_mine_zinc_ore.webp@@',n:['Zinkerz','Zinc ore','Цинковая руда'],use:['Später: Verzinkung und Messing für geschützte Bauteile','Later: galvanizing and brass for protected parts','Позже: оцинковка и латунь для защищённых деталей'],targets:['bolts','precision']},
+ {id:'bauxite',depth:28,miners:8,rate:1.5,art:'@@LOCAL:kw_mine_bauxite.webp@@',n:['Bauxit','Bauxite','Боксит'],use:['Später: Aluminium für leichte Gehäuse und Fahrzeugteile','Later: aluminium for lightweight housings and vehicle parts','Позже: алюминий для лёгких корпусов и деталей транспорта'],targets:['precision']}
+]);
+MATERIALS.push(...KW_MINE_MINERALS.map(m=>({id:m.id,art:m.art,n:m.n,d:m.use,source:'mine'})));

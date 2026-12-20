@@ -19,6 +19,7 @@
     "test:progression-curves": "node scripts/test-progression-curves.mjs",
     "test:progression-curves-browser": "node scripts/test-progression-curves-browser.mjs",
     "test:mine": "node scripts/test-mine.mjs",
+    "test:mine-production": "node scripts/test-mine-production.mjs",
     "test:mine-browser": "node scripts/test-mine-browser.mjs",
     "test:vip-signatures": "node scripts/test-vip-signatures.mjs"
   }

@@ -1,0 +1,35 @@
+function kwMineNumber(n,decimals=0){return Number(n||0).toLocaleString(s.lang==='en'?'en-US':s.lang==='ru'?'ru-RU':'de-DE',{minimumFractionDigits:0,maximumFractionDigits:decimals})}
+function kwMineProductionMarkup(m,id){
+ const L=hubLabel,c=kwMineProjectedCamp(m,id),preview={...m,camps:{[id]:c}},rates=kwMineProductionRates(preview,id),deposits=kwMineDeposits(m,id),available=Object.values(c.stock).reduce((sum,n)=>sum+Math.floor(n),0),blocked=c.status==='occupied';
+ return `<section class="kwMineProduction" data-mine-production="${id}"><div class="kwMineInfo"><b>${L('Automatische Förderung','Automatic extraction','Автоматическая добыча')}</b><small>${kwMineStorageHours(c)} h ${L('Kapazität','capacity','ёмкость')}</small></div>${deposits.map(r=>{
+  const rate=rates[r.id]||0,stock=c.stock[r.id]||0,cap=rate*kwMineStorageHours(c),locked=c.miners<r.miners;
+  return `<div class="kwMineStockRow"><img src="${materialArt(r.id)}" alt=""><div><b>${logEscape(materialName(r.id))}</b><small>${locked?L('Benötigt Miner ','Requires miners ','Нужны шахтёры ')+r.miners:blocked?L('Förderung gestoppt','Extraction stopped','Добыча остановлена'):kwMineNumber(rate,1)+' /h'}</small><div class="kwMineStockTrack"><i data-stock-bar="${r.id}" style="width:${cap?Math.min(100,stock/cap*100):0}%"></i></div></div><span data-stock-qty="${r.id}">${kwMineNumber(Math.floor(stock))}${cap?' / '+kwMineNumber(Math.floor(cap)):''}</span></div>`;
+ }).join('')}<div class="kwMineActions"><button type="button" class="primary" data-stock-collect onclick="kwMineCollect('${id}')" ${available<1||blocked?'disabled':''}>${L('Rohstoffe einsammeln','Collect raw materials','Забрать сырьё')}</button></div><small>${L('Ganze Einheiten gehen in Rucksack oder automatisches Lager. Nicht zustellbare Mengen bleiben hier.','Whole units go to your backpack or automatic storage. Undelivered quantities stay here.','Целые единицы идут в рюкзак или автоматическое хранилище. Остаток остаётся здесь.')}</small></section>`;
+}
+function kwMineAllStock(m,now=Date.now()){
+ let count=0;for(const id of Object.keys(m.camps)){const c=kwMineProjectedCamp(m,id,now);if(c.status!=='occupied')count+=Object.values(c.stock).reduce((sum,n)=>sum+Math.floor(n),0)}return count;
+}
+function kwMineCollectionMarkup(m){
+ if(!Object.keys(m.camps).length)return '';
+ const L=hubLabel,total=kwMineAllStock(m);
+ return `<div class="kwMineSupply"><div><b>${L('Lager-Vorräte','Camp supplies','Запасы лагерей')}</b><small>${L('Gesicherte Lager automatisch fördern lassen','Let secured camps extract automatically','Защищённые лагеря добывают автоматически')}</small></div><button type="button" id="kwMineCollectAll" onclick="kwMineCollect()" ${total<1?'disabled':''}>${L('Alle einsammeln','Collect all','Забрать всё')} · <span>${kwMineNumber(total)}</span></button></div>`;
+}
+function kwMineGeologyMarkup(m,id){
+ const L=hubLabel,deposits=kwMineDeposits(m,id);if(!deposits.length)return '';
+ return `<div class="kwMineGeology"><small>${L('Vorkommen für ein künftiges Lager','Deposits for a future camp','Залежи для будущего лагеря')}</small><div>${deposits.map(r=>`<span><img src="${materialArt(r.id)}" alt="">${logEscape(materialName(r.id))}${r.miners>1?' · '+L('Miner','Miners','Шахтёры')+' '+r.miners:''}</span>`).join('')}</div></div>`;
+}
+function kwMineGemPreview(m,id){
+ const p=kwMineGemProfile(m,id,s.level,kwActivityState().tool),L=hubLabel;
+ return `<div class="kwMineInfo"><span>${L('Mögliche Tiers','Possible tiers','Возможные уровни')}</span><b>T1${p.maxTier>1?'–T'+p.maxTier:''}</b></div><div class="kwMineInfo"><span>${L('Chance auf T','Chance of T','Шанс T')}${p.maxTier}</span><b>${kwMineNumber(p.topChance*100,1)} %</b></div><small>${L('Edelsteinfamilie und Tier werden beim bezahlten Abbau zufällig bestimmt. Werkzeug, Tiefe sowie Miner und Verarbeitung verbessern die Fundqualität.','Gem family and tier are rolled when paid mining starts. Tools, depth, miners and processing improve find quality.','Тип и уровень самоцвета выбираются случайно при оплате добычи. Инструмент, глубина, шахтёры и переработка улучшают качество находок.')}</small>`;
+}
+function kwMineUpdateProduction(m){
+ const now=Date.now();
+ for(const section of document.querySelectorAll('[data-mine-production]')){
+  const id=section.dataset.mineProduction,c=kwMineProjectedCamp(m,id,now);if(!c)continue;
+  const rates=kwMineProductionRates({...m,camps:{[id]:c}},id);
+  for(const qty of section.querySelectorAll('[data-stock-qty]')){const key=qty.dataset.stockQty,cap=(rates[key]||0)*kwMineStorageHours(c);qty.textContent=kwMineNumber(Math.floor(c.stock[key]||0))+(cap?' / '+kwMineNumber(Math.floor(cap)):'')}
+  for(const bar of section.querySelectorAll('[data-stock-bar]')){const key=bar.dataset.stockBar,cap=(rates[key]||0)*kwMineStorageHours(c);bar.style.width=(cap?Math.min(100,(c.stock[key]||0)/cap*100):0)+'%'}
+  const button=section.querySelector('[data-stock-collect]');if(button)button.disabled=c.status==='occupied'||!Object.values(c.stock).some(n=>n>=1);
+ }
+ const all=$('kwMineCollectAll');if(all){const total=kwMineAllStock(m,now);all.disabled=total<1;all.querySelector('span').textContent=kwMineNumber(total)}
+}

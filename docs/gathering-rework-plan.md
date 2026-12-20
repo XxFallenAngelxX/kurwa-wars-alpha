@@ -17,7 +17,7 @@ Umgesetzt als eigenständige Mine ab Charakterlevel 50. Auch die Edelsteinwerkba
 1. Einen der drei verbundenen Wege wählen. Auswahl betrachtet einen Knoten; der separate Geh-Befehl kostet 2 Ausdauer. Die Figur kann nicht durch die Karte teleportieren.
 2. Die aktuelle Ader für 10 Ausdauer abbauen. Die Grundzeit beträgt drei Minuten. Werkzeug und das wirksamste aktive Lager verkürzen diese Zeit. Der aktuelle Knoten muss gesichert werden, bevor die Figur weiter absteigt; bereits besuchte Vorgängerknoten bleiben als Rückweg verfügbar.
 3. Während des Abbaus treten drei gespeicherte Begegnungen auf. Einige Gegner verschwinden im Seitengang, andere müssen mit der tatsächlichen Figur und vorhandenen Kampfregeln besiegt werden. Offline-Zeit überspringt keine ausstehenden Kämpfe.
-4. Nach Ablauf der Förderzeit und Sicherung aller Begegnungen die vorher festgelegte Beute genau einmal einsammeln. Ein Abbruch oder eine Niederlage verliert die aktuelle Förderung, nicht bestehende Ausrüstung oder Lager.
+4. Nach Ablauf der Förderzeit und Sicherung aller Begegnungen die zu Beginn des bezahlten Abbaus einmal gewürfelte und versiegelte Beute genau einmal einsammeln. Ein Abbruch oder eine Niederlage verliert die aktuelle Förderung, nicht bestehende Ausrüstung oder Lager.
 5. Auf erschöpften Adern Lager errichten. Miner, Verteidigung und Verarbeitung sind jeweils bis Stufe 10 ausbaubar. Ihre Gesamtstufe erhöht die Lagereffizienz bis maximal +50 %. Es wirkt das stärkste sichere Lager; mehrere Lager stapeln den Bonus nicht unbegrenzt. Verteidigung verlängert außerdem das Intervall bis zum nächsten Überfall.
 6. Überfallene Lager innerhalb des Verteidigungsfensters verteidigen oder später zurückerobern. Bei Besetzung ruht ihr Bonus; sämtliche Ausbaustufen bleiben erhalten.
 
@@ -28,15 +28,15 @@ Felswände sperren einzelne Wege, ohne alle drei Wege gleichzeitig zu blockieren
 - Ziehen, Richtungsbuttons, Übersicht und Standortansicht verschieben nur den Kartenausschnitt.
 - Koordinaten und ein gespeicherter Kartenseed bestimmen Lagerstätten und Wände. Reload, Sprachwechsel und erneutes Betrachten würfeln weder Gelände noch Beute neu aus.
 - Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt höchstens 25 beziehungsweise 35 Koordinaten ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
-- Drei getrennte Module: `mine-model.js` enthält Graph, Gelände und Regeln; `mine-runtime.js` verwaltet Transaktionen, Begegnungen und NPC-Anbindung; `mine-view.js` zeigt Karte und Details. Die Gestaltung liegt in `17-mine-map.css`.
-- Neue Ressourcenarten werden über die Ressourcen-/Geländeregeln und ihre Darstellung ergänzt. Eisen, Stein, Lagerproduktion und eine Schmiede sind die nächste Ausbaustufe und werden in dieser Version nicht als fertige Produktion ausgegeben.
+- Getrennte Module: `mine-model.js` enthält Graph und Abbau; `mine-production.js` berechnet Lagerförderung, Geologie und Edelsteinqualität; `mine-runtime.js` verwaltet Transaktionen, Begegnungen und NPC-Anbindung; `mine-view.js` und `mine-stock-view.js` zeigen Karte, Details und Vorräte. `core/05-mine-materials.js` registriert die Rohstoffe im vorhandenen Materialsystem. Die Gestaltung liegt in `17-mine-map.css`.
+- Neue Ressourcenarten werden über die Ressourcen-/Geländeregeln und ihre Darstellung ergänzt. Stein, Erze, passive Lagerproduktion und Abholung sind umgesetzt. Die spätere Schmiede verarbeitet diese Rohstoffe zu Zwischenprodukten und bestehenden Komponenten.
 - Kartenversion, gespeicherte Knoten und Lager sind profilgebunden. Bestehende Werkzeugstufen 0–10, Abbauzähler und alte Aktivitätsfunde bleiben erhalten.
 
 ### Edelsteinquellen und Wirtschaft
 
 Frische Attribut-Edelsteine stammen ausschließlich aus der Mine. Normale Kämpfe und simulierte Gegner vergeben sie nicht mehr. Frühere Edelsteinangebote am Schwarzmarkt sind gesperrt und ausgeblendet; ihre Slotnummern bleiben erhalten, damit heutige Kaufzähler nicht auf andere Angebote verschoben werden. Bereits vorhandene Edelsteine, Sockel und Fusionsjobs werden nicht gelöscht. Fusion bleibt der Weg, bestehende Edelsteine weiterzuverarbeiten. Premium-Kristalle bleiben eine getrennte Währung.
 
-Minengem-Tiers steigen mit der Tiefe und sind durch das Charakterlevel begrenzt. Verteidigungskämpfe vergeben keine zusätzliche gewöhnliche Kampfbeute, XP oder Cash. NPCs nutzen dieselben Graph-, Zeit-, Energie-, Fund- und Begegnungsregeln über ihre vorhandenen Materialadapter.
+Edelsteinadern geben keine Familie vor. Beim bezahlten Abbaustart werden eine der fünf Familien und ein Tier zufällig gewürfelt; das Ergebnis bleibt bis zum Einsammeln versiegelt und über Reloads erhalten. Tiefe, Werkzeug sowie Miner und Verarbeitung verbessern den möglichen Tier-Bereich und die Gewichtung zugunsten höherer Tiers. Das Charakterlevel begrenzt den maximalen Tier weiterhin; T100 bleibt langfristig erreichbar. Die UI zeigt mögliche Tiers und die tatsächliche Chance auf das höchste Tier, ohne den konkreten Fund zu verraten. Verteidigungskämpfe vergeben keine zusätzliche gewöhnliche Kampfbeute, XP oder Cash. NPCs nutzen dieselben Graph-, Zeit-, Energie-, Fund- und Begegnungsregeln über ihre vorhandenen Materialadapter.
 
 ### Absicherung
 
@@ -71,7 +71,7 @@ Nah- und Fernkampf müssen beide alle Grundaufträge lösen können. Ein später
 
 ## Nächste Ausbaustufen
 
-Die Schrottsuche oben bleibt ein Konzept und wird durch die Umsetzung der Mine nicht automatisch verändert. Danach: zusätzliche Minenressourcen, passive Lagerförderung und Abholung, Verarbeitung und Schmiederezepte auf den vorhandenen Knoten aufbauen. Der Kartengraph und Lagerzustand müssen dafür erhalten bleiben.
+Die Schrottsuche oben bleibt ein Konzept und wird durch die Umsetzung der Mine nicht automatisch verändert. Stein, Eisen und weitere Rohstoffe werden bereits passiv gefördert und eingesammelt. Danach: Verarbeitungsschritte und Schmiederezepte auf diesen Vorräten und vorhandenen Knoten aufbauen. Der Kartengraph und Lagerzustand müssen dafür erhalten bleiben.
 
 ## Minengrafiken
 
@@ -85,3 +85,30 @@ Verwendete Produktionsprompts:
 **Lager:** Use case: stylized-concept. Production game map node artwork for existing gritty humorous fantasy scrapyard RPG. One small underground mining outpost: timber shacks and rough bronze machinery, lantern, fortified gateway, stacks of rock and a few luminous cyan blue crystals. Hand-painted polished RPG inventory/map illustration, dark fantasy mine mood inspired by underground exploration and magical blue ore, original design, no existing game branding. Three-quarter isometric view. Single isolated coherent cluster centered filling 85% of square image. Dark slate backdrop. Strong readable silhouette when reduced to 64px. Warm gold lamp light against cool blue crystals. No characters, no text, no numbers, no UI frame, no symbols, no watermark. This is the actual camp node art, not a mockup.
 
 **Felswand:** Use case: stylized-concept. Production game map node artwork for existing gritty hand-painted fantasy mining RPG. A single obstructing rock wall / collapsed tunnel of heavy angular dark slate boulders, a few sharply glowing cyan mineral seams inside cracks, two battered timber supports at its edges. Actual environment game illustration, NOT an icon symbol and NOT a UI. Square close-up, simple strong silhouette readable at 64px. Restrained bronze and cyan light, dark blue-black background. Same painted aesthetic as underground mining camp art, rich mineral texture, deliberately original. No characters, no text, no frame, no arrows, no glyphs, no logos. Wall occupies 90 percent of square. No floating crystals.
+
+## Rohstoffförderung und spätere Produktionsketten
+
+Alle Lager fördern Stein und Eisenerz. Je nach Tiefe entstehen bis zu zwei zusätzliche Erzadern. Die Geologie eines errichteten Lagers wird gespeichert, sodass weitere Rohstofftypen in späteren Updates bestehende Lager nicht neu auswürfeln. Höhere Miner-Stufen erschließen die vorhandenen Spezialadern.
+
+| Rohstoff | Erste mögliche Tiefe | Miner-Stufe | Grundlage für spätere Produktion |
+| --- | ---: | ---: | --- |
+| Stein | 1 | 1 | Baumaterial und Lagerausbau |
+| Eisenerz | 1 | 1 | Eisen/Stahl, Schrauben und mechanische Präzisionsteile |
+| Kupfererz | 4 | 2 | Kupfer, Kabel und elektrische Bauteile |
+| Kohle | 8 | 3 | Brennstoff sowie Koks als Grundlage der Stahlherstellung |
+| Zinnerz | 12 | 4 | Zinn für Lötmetall und Bronze |
+| Quarz | 16 | 5 | Glas und aufbereitetes Silizium für Elektronik |
+| Zinkerz | 20 | 6 | Korrosionsschutz und Messing |
+| Bauxit | 28 | 8 | Aluminium für leichte Gehäuse und Fahrzeugteile |
+
+Die Stoffauswahl orientiert sich an tatsächlichen Materialverwendungen: [USGS zu Kupfer und Legierungen](https://pubs.usgs.gov/fs/2009/3031/FS2009-3031.pdf), [USGS zu Zinn und Quarz/Silizium in Elektronik](https://pubs.usgs.gov/gip/0167/gip167.pdf), [USGS zu Eisen und Stahl](https://www.usgs.gov/centers/national-minerals-information-center/iron-and-steel-statistics-and-information) und [USGS zu Bauxit](https://www.usgs.gov/centers/national-minerals-information-center/bauxite-and-alumina-statistics-and-information). Das sind künftige Verarbeitungsketten; unverarbeitetes Erz ersetzt keine fertige Schraube oder Elektronikkomponente. Gummi, Öl und Klebeband bleiben eigene Stoffgruppen.
+
+Die Grundraten vor Ausbau und Effizienz betragen 8 Stein und 4 Eisenerz pro Stunde. Miner erhöhen die Rate; die bestehende Lagereffizienz wirkt zusätzlich bis +50 %. Verarbeitung vergrößert den jeweiligen Förderpuffer von 12 bis 30 Stunden und verbessert zusammen mit den Minern Edelsteinfunde. Bestehende Lager beginnen mit diesem Update ohne rückwirkende Gratisvorräte.
+
+Die Zeitrechnung erfolgt auch offline. Bis zum Ende des Verteidigungsfensters wird produziert; bei Besetzung pausiert die Förderung. Vorhandene Vorräte und Ausbaustufen bleiben erhalten, können aber erst nach Rückeroberung wieder eingesammelt werden. Abholung je Lager oder für alle erreichbaren Lager verwendet Rucksack und die vorhandene automatische Einlagerung. Nur tatsächlich zugestellte ganze Einheiten werden abgezogen; Restmengen und Bruchteile bleiben im Lager. Lagerfüllstand, Raten und Kapazität stehen direkt im Lagerdetail.
+
+Vor Ausbau, Abholung und Rückeroberung wird die alte Zeitspanne abgerechnet. Neue Stufen gelten erst danach. Voller Speicher, ein größerer Puffer oder Rückeroberung erzeugen keine rückwirkenden Zusatzmengen. Die Hintergrundabrechnung speichert höchstens einmal pro Minute; die sichtbaren Vorräte werden ohne zusätzliche Schreibvorgänge laufend berechnet.
+
+Zusätzlicher Test `npm run test:mine-production`: geteilte Zeitintervalle, alte/neue Raten, Puffergrenzen, Überfall-Fristen, Rückeroberung, Teilzustellung, Save-Rollback, Migration alter Lager, NPC-Förderung und zufällige Familien/Tiers samt Upgrade-Wirkung. Der Browserdurchlauf prüft echte Abholung und volle Inventare.
+
+Die neun zusätzlichen Grafiken sind eigene, mit dem eingebauten Bildwerkzeug erzeugte WebP-Dateien (384 × 384). Dateipfade und vollständige Produktionsprompts stehen in [mine-resource-assets.json](mine-resource-assets.json).

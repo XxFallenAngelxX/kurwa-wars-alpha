@@ -447,7 +447,7 @@ function kwSimBoard(p,day){
 }
 function kwSimFinishFight(p,o,r,now){
  let q=p.state,a=kwSimModel(p);
- if(o.mineBoard){const m=kwMineEnsure(q),j=m.job;if(j&&j.start===o.mineStart&&j.wave===o.mineWave){if(r.won)j.wave++;else m.job=null}return}
+ if(o.mineBoard){kwSimMineComplete(p,o,r,now);return}
  if(o.expedition){if(r.won){let e=a.expedition;if(e){e.hpRatio=Math.max(.01,r.hpRatio);e.cash+=o.g;e.xp+=o.x;q.codex.foes[foeKey(o)]=true;if(e.danger>0&&Math.random()<.35)e.danger--;kwSimExpAdvance(p)}}else kwSimExpFinish(p,false);kwSimCount(p,r.won?'expeditionWins':'expeditionDefeats');return}
  let mission=o.d===undefined&&!o.tower&&!o.activity;
  if(mission){

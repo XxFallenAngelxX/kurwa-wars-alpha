@@ -66,5 +66,20 @@
 .kwMineLog small{font-size:10px}
 .kwMineDanger{display:flex;flex-direction:column;gap:8px;color:#f1ad94}
 .kwMineFooter{text-align:center;padding:4px 0}
+.kwMineProduction{margin-top:12px;padding-top:10px;border-top:1px solid #53635e}
+.kwMineStockRow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0}
+.kwMineStockRow>img{width:34px;height:34px;object-fit:contain;border-radius:3px}
+.kwMineStockRow b{font-size:12px;color:#e6d7b8}
+.kwMineStockRow>span{font-size:12px;font-variant-numeric:tabular-nums;color:#c1e6e9}
+.kwMineStockRow small{font-size:10px}
+.kwMineStockTrack{height:4px;margin-top:4px;background:#34444b;border-radius:2px;overflow:hidden}
+.kwMineStockTrack>i{display:block;height:100%;background:#75c7bf}
+.kwMineSupply{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px;background:#1a2c30;border:1px solid #4d6967}
+.kwMineSupply b{font-size:12px;color:#d9d4b8}
+.kwMineSupply small{font-size:10px}
+.kwMineGeology{margin:10px 0;padding-top:9px;border-top:1px solid #394b51}
+.kwMineGeology>div{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:5px}
+.kwMineGeology span{display:flex;align-items:center;gap:4px;font-size:10px;color:#b9c9c7}
+.kwMineGeology img{width:21px;height:21px;object-fit:contain;border-radius:2px}
 @media(max-width:500px){.kwMinePage{padding:7px;gap:7px}.kwMineDetails{padding:10px}.kwMinePage button{min-height:40px;padding:7px}.kwMineMapTools button,.kwMineMapNav button{min-height:36px}.kwMineHeader h2{font-size:17px}.kwMineHeader{padding:8px 5px 10px}.kwMineEncounter{grid-template-columns:36px minmax(0,1fr)}.kwMineEncounter>img{width:36px;height:36px}.kwMineEncounter>button{grid-column:1/-1}.kwMinePage button.kwMineNode{width:44px;height:44px}.kwMinePage button.kwMineNode.isCamp{width:46px;height:46px}}
 @media(pointer:coarse){.kwMinePage button{min-height:44px}.kwMinePage button.kwMineNode{min-height:44px}}
