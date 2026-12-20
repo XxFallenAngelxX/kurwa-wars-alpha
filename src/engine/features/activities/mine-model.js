@@ -51,6 +51,7 @@ function kwMineEnsure(state,now=Date.now()){
   if(!Number.isSafeInteger(c.raidEnd)||c.raidEnd<0)c.raidEnd=0;
   kwMineProductionNormalize(c,now,m,id);
  }
+ if(!Array.isArray(m.reports))m.reports=[];m.reports=m.reports.filter(r=>r&&kwMineCoords(r.node)&&Number.isSafeInteger(r.at)&&['camp','wave','haul'].includes(r.kind)&&typeof r.won==='boolean'&&Number.isSafeInteger(r.gold)&&r.gold>=0&&r.gold<=1000).slice(-40);
  if(!Array.isArray(m.log))m.log=[];m.log=m.log.filter(x=>x&&Number.isSafeInteger(x.at)&&typeof x.text==='string').slice(-5);
  const j=m.job;
  if(j&&(!m.nodes[j.node]?.visited||m.nodes[j.node].cleared||!Number.isSafeInteger(j.start)||!Number.isSafeInteger(j.end)||j.end<=j.start||!Number.isSafeInteger(j.wave)||j.wave<0||j.wave>3||!Array.isArray(j.waves)||j.waves.length!==3||!j.waves.every(w=>w&&Number.isSafeInteger(w.at)&&w.at>=j.start&&w.at<=j.end&&Number.isInteger(w.type)&&w.type>=0&&typeof w.flees==='boolean')||!kwMineValidReward(j.reward)))m.job=null;

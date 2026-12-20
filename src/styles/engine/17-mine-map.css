@@ -123,3 +123,8 @@
 .kwMineBoard.isZoomedOut .kwMineCollectBubble{min-width:44px;justify-content:center}
 @media(max-width:500px){.kwMineHud{left:6px;right:6px;top:6px;padding:7px}.kwMineHudHead h2{font-size:14px;letter-spacing:.5px}.kwMineHudHead button{font-size:10px;padding:5px 6px}.kwMineNodeOverlay{left:6px;right:6px;bottom:6px;width:auto}.kwMineNodeOverlay .kwMineDetails{padding:10px}.kwMinePage{padding:0}}
 @media(pointer:coarse){.kwMineHudHead button,.kwMinePage button.kwMineCloseNode{min-height:44px}}
+
+.kwMineCollectBubble.isAttack{border-color:#e96e4b;background:linear-gradient(#53291f,#291814);color:#ffe0cc;box-shadow:0 0 15px #e75a3066}
+.kwMineBoard.isZoomedOut .kwMineCollectBubble.isAttack b{display:block;font-size:10px}
+.kwMineReport{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #7d75654d;border-left:3px solid #81b58a;border-radius:6px;background:#15191acf}
+.kwMineReport.isLoss{border-left-color:#e7775c}.kwMineReport small{color:#c1b59c}.kwMineReport span{color:#e6c576}

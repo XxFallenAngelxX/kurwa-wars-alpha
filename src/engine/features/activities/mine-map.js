@@ -92,7 +92,7 @@ document.addEventListener('wheel',event=>{
  else kwMineApplyZoom(kwMineZoom*Math.exp(-event.deltaY*scale*.0015),event.clientX,event.clientY);
 },{passive:false});
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&page==='Kristallmine'&&kwMinePanelOpen){kwMineClosePanel();return}
+ if(event.key==='Escape'&&page==='Kristallmine'&&(kwMinePanelOpen||kwMineReportsOpen)){kwMineClosePanel();return}
  if(event.target.id!=='kwMineBoard')return;const offset={ArrowUp:[-.5,0],ArrowDown:[.5,0],ArrowLeft:[0,-.5],ArrowRight:[0,.5]}[event.key];
  if(offset){event.preventDefault();kwMineShiftCamera(kwMineCamera.depth+offset[0],kwMineCamera.lane+offset[1])}
 });

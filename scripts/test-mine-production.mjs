@@ -10,7 +10,7 @@ const ctx={MATERIALS:[{id:'scrap'}],MATERIAL_GATES:{scrap:1},Date:class extends 
  consumeMaterials:req=>{if(!Object.entries(req).every(([k,n])=>(ctx.s.mats[k]||0)>=n))return false;for(const [k,n] of Object.entries(req))ctx.s.mats[k]-=n;return true},
  addMaterial:(k,n)=>{ctx.s.mats[k]=(ctx.s.mats[k]||0)+n;return n}
 };
-runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/mine-runtime.js')+'\n'+read('src/engine/core/05-materials-enemies.js').split('\n').find(l=>l.startsWith('function materialPool(')),ctx);
+runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/mine-background.js')+'\n'+read('src/engine/features/activities/mine-runtime.js')+'\n'+read('src/engine/core/05-materials-enemies.js').split('\n').find(l=>l.startsWith('function materialPool(')),ctx);
 const json=x=>JSON.parse(JSON.stringify(x)),close=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const make=(depth=1,miners=1,processing=1,defence=1)=>{
  const state={},m=ctx.kwMineEnsure(state,now),id=depth+':0';m.seed=1234;m.nodes[id]={visited:true,cleared:true};m.position=id;m.selected=id;

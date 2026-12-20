@@ -371,10 +371,10 @@ function kwSimPveTurn(b,random=Math.random){
  kwMarkerAfter(b,b.fx);kwVipDynamicAfter(b,b.fx);if(b.special&&b.h>0&&b.e>0){b.phase=Math.max(b.phase,kwPveBossPhase(b));if(b.foe.wickRage&&b.phase===2)b.fx[1].wickRageActive=true}
  return b.h<=0||b.e<=0;
 }
-function kwSimBattle(p,o,hpRatio=1){
+function kwSimBattle(p,o,hpRatio=1,random=Math.random){
  if(o.vip&&!Number.isInteger(o.vipSeed))o.vipSeed=Math.floor(Math.random()*4294967296)>>>0;
  let q=p.state,stats=kwSimStats(p),f=enemyStats(o),b={p:stats,foe:f,o,playerLevel:q.level,turn:0,h:Math.max(1,Math.round(stats.hp*hpRatio)),e:f.hp,eh:f.hp,phase:0,effects:{},bleedDamage:0,fx:[{},{}],special:!!(f.horrorBoss||f.redGuard||f.headHunter||o.d!==undefined||o.tower||(typeof MEME_FOES!=='undefined'&&MEME_FOES[o.type-MEME_START])||(typeof RETRO_MEMES!=='undefined'&&RETRO_MEMES[o.type-RETRO_FOE_START]))};
- while(b.turn<400&&!kwSimPveTurn(b)){}
+ while(b.turn<400&&!kwSimPveTurn(b,random)){}
  return {won:b.e<=0,turns:b.turn,hpRatio:Math.max(0,b.h/stats.hp),level:q.level,a:stats.a,...(o.vip?{vipGear:f.equipment?.eq}: {})};
 }
 function kwSimDrops(p,o,result){

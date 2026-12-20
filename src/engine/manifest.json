@@ -50,6 +50,7 @@
     "src/engine/features/activities/gathering.js",
     "src/engine/features/activities/mine-model.js",
     "src/engine/features/activities/mine-production.js",
+    "src/engine/features/activities/mine-background.js",
     "src/engine/features/activities/mine-runtime.js",
     "src/engine/features/activities/mine-stock-view.js",
     "src/engine/features/activities/mine-view.js",

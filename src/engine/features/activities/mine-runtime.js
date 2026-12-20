@@ -4,14 +4,14 @@ let kwMineViewport=null,kwMineViewportState=null,kwMinePanelOpen=false;
 function kwMineState(){return kwMineEnsure(s)}
 function kwMineCommit(action,redraw=true){
  if(!kwFeatureAllowed('Kristallmine')||!kwActivityAccess('Kristallmine'))return false;
- regen();kwActivityTick();
+ kwMineSettle();regen();kwActivityTick();
  const before=JSON.parse(JSON.stringify(s));
- try{const m=kwMineState();kwMineAccrue(m,Date.now());if(action(m)===false){s=before;return false}if(!save()){s=before;return false}}
+ try{const m=kwMineState();kwMineAccrue(m,Date.now(),()=>null);if(action(m)===false){s=before;return false}if(!save()){s=before;return false}}
  catch(error){s=before;throw error}
  if(redraw)render();return true;
 }
 function kwMineBusy(){const a=kwActivityState();return !!(a.pending||a.encounter||battle?.running)}
-function kwMineSelect(id){if(!kwActivityAccess('Kristallmine')||!kwMineCoords(id)||!Object.hasOwn(kwMineState().nodes,id))return false;const ok=kwMineCommit(m=>{m.selected=id},false);if(ok){kwMinePanelOpen=true;if(typeof kwMineRevealSelection==='function')kwMineRevealSelection(id);render()}return ok}
+function kwMineSelect(id){if(!kwActivityAccess('Kristallmine')||!kwMineCoords(id)||!Object.hasOwn(kwMineState().nodes,id))return false;const ok=kwMineCommit(m=>{m.selected=id},false);if(ok){kwMineReportsOpen=false;kwMinePanelOpen=true;if(typeof kwMineRevealSelection==='function')kwMineRevealSelection(id);render()}return ok}
 function kwMineMove(id){
  return kwMineCommit(m=>{
   if(kwMineBusy()||!kwMineCanMove(m,id)||!spendEnergy(KW_MINE_RULES.moveEnergy))return false;
@@ -26,17 +26,7 @@ function kwMineStart(){
   kwActivityTick();kwActivityState().excavations++;kwMineLog(m,hubLabel('Förderung begonnen.','Mining started.','Добыча началась.'));
  });
 }
-function kwMineClaim(){
- return kwMineCommit(m=>{
-  const j=m.job;if(!j||Date.now()<j.end||j.wave!==3||kwMineBusy()||j.claimed)return false;
-  if(j.reward.kind==='crystal')s.premium+=j.reward.qty;
-  else if(addMaterial(j.reward.key,j.reward.qty)!==j.reward.qty)return false;
-  if(j.reward.gem&&addMaterial(j.reward.gem,1)!==1)return false;
-  m.nodes[j.node].cleared=true;
-  const name=j.reward.kind==='crystal'?hubLabel('Kristalle','Crystals','Кристаллы'):materialName(j.reward.key);
-  kwMineLog(m,name+' ×'+j.reward.qty+(j.reward.gem?' + '+materialName(j.reward.gem):''));m.job=null;
- });
-}
+function kwMineClaim(){return kwMineCommit(()=>{if(kwMineBusy())return false;return kwMinePayHaul()})}
 function kwMineCancel(){return kwMineCommit(m=>{
  if(!m.job||kwActivityState().encounter)return false;
  if(!confirm(hubLabel('Abbau abbrechen? Die eingesetzte Ausdauer wird nicht erstattet.','Cancel mining? Spent energy will not be refunded.','Отменить добычу? Энергия не возвращается.')))return false;
@@ -74,49 +64,69 @@ function kwMineEnemy(m,node,type,extra){
  return {activity:'Kristallmine',mineBoard:true,node,type,enemy:foeTypes[type][0],l,cost:0,g:0,x:0,difficulty:.82+Math.min(.3,p.depth*.005),variance:1,bg:5,...extra};
 }
 function kwMineDefend(){return kwMineCommit(m=>{
- const id=m.selected,c=m.camps[id];if(kwMineBusy()||m.job||!c||c.status==='safe')return false;
- const p=kwMineCoords(id),type=KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,p.depth,p.lane,99)%KW_ACTIVITY_FOES.Kristallmine.length];
- kwActivityState().encounter={area:'Kristallmine',status:'ready',find:{empty:'mine'},enemy:kwMineEnemy(m,id,type,{mineCamp:true,difficulty:Math.max(.65,1.05-c.defence*.025)})};
+ const id=m.selected,c=m.camps[id];if(kwMineBusy()||!c||c.status==='safe')return false;
+ kwActivityState().encounter={area:'Kristallmine',status:'ready',find:{empty:'mine'},enemy:kwMineCampEnemy(m,id)};
 })}
 function kwMineSettle(now=Date.now()){
- // Never put encounters from another profile or feature into an active battle.
- if(!s?.mine||battle?.running||!kwFeatureAllowed('Kristallmine'))return false;
- const current=kwMineState();
- if(!Object.values(current.camps).some(c=>c.status==='safe'&&now>=c.nextRaid||c.status==='raid'&&now>=c.raidEnd||c.status!=='occupied'&&now-c.productionLast>=60000)&&!(current.job&&current.job.wave<3&&now>=current.job.waves[current.job.wave].at&&!kwActivityState().encounter))return false;
- const before=JSON.parse(JSON.stringify(s)),m=kwMineState(),a=kwActivityState();let changed=kwMineAccrue(m,now);
+ if(!s?.mine||!kwFeatureAllowed('Kristallmine'))return false;
+ const current=kwMineState(),viewing=page==='Kristallmine'||(page==='Kampf'&&battle?.o?.mineBoard),away=kwMineServiceState!==current||!viewing||kwMineServicePage!=='Kristallmine'||(typeof document!=='undefined'&&document.hidden)||now-kwMineServiceAt>5000;
+ kwMineServiceState=current;kwMineServiceAt=now;kwMineServicePage=viewing?'Kristallmine':page;
+ // A foreground battle owns its encounter until its normal completion path.
+ // Other activities keep their encounters and rewards while mine work settles.
+ if(battle?.running&&battle.o?.mineBoard)return false;
+ const activity=s.activities62||{},job=current.job;
+ const due=Object.values(current.camps).some(c=>c.status==='safe'&&now>=c.nextRaid||c.status==='raid'&&now>=c.raidEnd||c.status!=='occupied'&&now-c.productionLast>=60000);
+ if(!due&&!(job&&(job.wave===3?now>=job.end:now>=job.waves[job.wave].at))&&!(away&&activity.encounter?.enemy.mineBoard&&activity.encounter.status==='ready'))return false;
+ const before=JSON.parse(JSON.stringify(s)),m=kwMineState(),a=kwActivityState();let budget=32;
+ const resolver=(id,c,at)=>{
+  if((a.encounter?.enemy.mineCamp&&a.encounter.enemy.node===id)||budget--<=0)return null;
+  const won=kwMineBackgroundFight(m,kwMineCampEnemy(m,id),at);kwMineCampResult(m,id,won,at,away);return won;
+ };
+ let changed=kwMineAccrue(m,now,resolver),e=a.encounter;
+ if(away&&e?.enemy.mineBoard&&e.status==='ready'){
+  const o=e.enemy,won=kwMineBackgroundFight(m,o,m.job?.waves[o.mineWave]?.at??m.camps[o.node]?.raidEnd??now);
+  if(o.mineCamp){const c=m.camps[o.node];if(c){c.status=won?'safe':'occupied';c.productionLast=now;if(won){c.nextRaid=now+kwMineRaidInterval(c);c.raidEnd=0}kwMineCampResult(m,o.node,won,now,true)}}
+  else if(m.job&&m.job.start===o.mineStart&&m.job.wave===o.mineWave){kwMineReport(m,'wave',o.node,won,now,0,{background:true});if(won)m.job.wave++;else m.job=null}
+  delete a.encounter;changed=true;
+ }
  const j=m.job;
- if(j&&!a.encounter){
+ if(j&&(!a.encounter||away)){
   while(j.wave<3&&now>=j.waves[j.wave].at){
    const w=j.waves[j.wave];changed=true;
    if(w.flees){kwMineLog(m,kwCodexLocalName({key:'mob:'+w.type,type:w.type,name:foeTypes[w.type][0]})+' · '+hubLabel('ist im Seitengang verschwunden.','disappeared into a side tunnel.','скрылся в боковом тоннеле.'),w.at);j.wave++;continue}
-   a.encounter={area:'Kristallmine',status:'ready',find:{empty:'mine'},enemy:kwMineEnemy(m,j.node,w.type,{mineWave:j.wave,mineStart:j.start})};break;
+   const enemy=kwMineEnemy(m,j.node,w.type,{mineWave:j.wave,mineStart:j.start});
+   if(away){const won=kwMineBackgroundFight(m,enemy,w.at);kwMineReport(m,'wave',j.node,won,w.at,0,{background:true});if(won){j.wave++;continue}m.job=null;break}
+   a.encounter={area:'Kristallmine',status:'ready',find:{empty:'mine'},enemy};break;
   }
  }
+ // Delivery uses the existing inventory adapter. A full destination restores
+ // every part of the attempted haul and leaves the completed job claimable.
+ if(m.job&&m.job.wave===3&&now>=m.job.end&&!a.encounter?.enemy.mineBoard)changed=kwMinePayHaul(now)||changed;
  if(changed&&!save()){s=before;return false}return changed;
 }
 function kwMineCompleteBattle(b){
  const before=JSON.parse(JSON.stringify(s)),m=kwMineState(),a=kwActivityState(),e=a.encounter,o=b.o;
  b.cashPaid=0;b.xpPaid=0;
  if(!e||!e.enemy.mineBoard||e.status!=='fighting'||e.enemy.node!==o.node||e.enemy.mineStart!==o.mineStart||e.enemy.mineWave!==o.mineWave||!!e.enemy.mineCamp!==!!o.mineCamp)return false;
- kwMineAccrue(m,Date.now());
+ kwMineAccrue(m,Date.now(),()=>null);
  if(o.mineCamp){
-  const c=m.camps[o.node];if(c){c.status=b.win?'safe':'occupied';if(b.win){c.nextRaid=Date.now()+kwMineRaidInterval(c);c.raidEnd=0}}
+  const c=m.camps[o.node];if(c){c.status=b.win?'safe':'occupied';if(b.win){c.nextRaid=Date.now()+kwMineRaidInterval(c);c.raidEnd=0}b.cashPaid=kwMineCampResult(m,o.node,b.win,Date.now())}
  }else if(m.job&&m.job.node===o.node&&m.job.start===o.mineStart&&m.job.wave===o.mineWave){
-  if(b.win)m.job.wave++;else m.job=null;
+  kwMineReport(m,'wave',o.node,b.win,Date.now());if(b.win)m.job.wave++;else m.job=null;
  }
  delete a.encounter;
- const message=b.win?hubLabel('Zugang gesichert.','Access secured.','Доступ защищён.'):hubLabel('Rückzug. Ausbau bleibt erhalten; die laufende Förderung geht verloren.','Retreat. Camp upgrades remain; the current mining haul is lost.','Отступление. Улучшения лагеря сохранены; текущая добыча потеряна.');
+ const message=o.mineCamp?(b.win?hubLabel('Posten verteidigt.','Outpost defended.','Аванпост защищён.')+' +$'+b.cashPaid:hubLabel('Posten verloren. Gegner zu stark; die Förderung ruht bis zur Rückeroberung.','Outpost lost. Enemy too strong; extraction stops until recapture.','Аванпост потерян. Враг сильнее; добыча остановлена до возвращения.')):b.win?hubLabel('Zugang gesichert.','Access secured.','Доступ защищён.'):hubLabel('Rückzug. Ausbau bleibt erhalten; die laufende Förderung geht verloren.','Retreat. Camp upgrades remain; the current mining haul is lost.','Отступление. Улучшения лагеря сохранены; текущая добыча потеряна.');
  kwMineLog(m,message);b.activityReward=message;
  if(!save()){s=before;return false}return true;
 }
 function kwMinePan(depth,lane){kwMineShiftCamera(kwMineCamera.depth+depth,kwMineCamera.lane+lane)}
-function kwMineCenter(){kwMinePanelOpen=false;kwMineViewport=kwMineState().position;kwMineCameraAnchor=null;render()}
+function kwMineCenter(){kwMineReportsOpen=false;kwMinePanelOpen=false;kwMineViewport=kwMineState().position;kwMineCameraAnchor=null;render()}
 function kwMineAutoBattle(){
  if(document.hidden||onboard52||!$('modal').hidden)return false;
  if(page==='Kampf'&&battle?.o?.mineBoard&&battle.mineAuto&&!battle.running&&battle.win){
   battle.mineAutoFinishedAt??=Date.now();if(Date.now()-battle.mineAutoFinishedAt>=1500){leave();return true}return false;
  }
- if(page!=='Kristallmine'||battle?.running||bagFull()||(typeof kwMineIsPanning==='function'&&kwMineIsPanning()))return false;
+ if(page!=='Kristallmine'||battle?.running||(typeof kwMineIsPanning==='function'&&kwMineIsPanning()))return false;
  const e=kwActivityState().encounter;if(e?.status!=='ready'||!e.enemy.mineBoard)return false;
  start('activity');if(battle?.running&&battle.o.mineBoard)battle.mineAuto=true;return !!battle?.running;
 }

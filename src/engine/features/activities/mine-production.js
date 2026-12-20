@@ -24,27 +24,34 @@ function kwMineProductionRates(m,id){
  const factor=Math.pow(c.miners,.65)*(1+Math.min(.5,kwMineCampLevel(c)/60));
  return Object.fromEntries(kwMineDeposits(m,id).filter(r=>c.miners>=r.miners).map(r=>[r.id,r.rate*factor]));
 }
-function kwMineAccrue(m,until){
+function kwMineAccrue(m,until,resolveRaid=null){
  let changed=false;
  for(const [id,c] of Object.entries(m.camps)){
-  kwMineProductionNormalize(c,until,m,id);if(until<=c.productionLast)continue;
-  const raidEnd=c.status==='safe'?c.nextRaid+KW_MINE_RULES.raidWindowMs:c.raidEnd;
-  const end=c.status==='occupied'?c.productionLast:Math.min(until,raidEnd),hours=Math.max(0,end-c.productionLast)/3600000;
-  for(const [key,rate] of Object.entries(kwMineProductionRates(m,id))){
-   const old=c.stock[key]||0,cap=rate*kwMineStorageHours(c),value=Math.max(old,Math.min(cap,old+rate*hours));
-   if(value!==old){c.stock[key]=value;changed=true}
+  kwMineProductionNormalize(c,until,m,id);if(until<c.productionLast)continue;
+  // Settle each raid at its own deadline before producing the next segment.
+  // A resolver may defer work when its per-tick combat budget is exhausted.
+  while(c.productionLast<until||(c.status==='raid'&&until>=c.raidEnd)||(c.status==='safe'&&until>=c.nextRaid)){
+   if(c.status==='occupied'){if(c.productionLast!==until){c.productionLast=until;changed=true}break}
+   const raidEnd=c.status==='safe'?c.nextRaid+KW_MINE_RULES.raidWindowMs:c.raidEnd;
+   const end=Math.max(c.productionLast,Math.min(until,raidEnd)),hours=(end-c.productionLast)/3600000;
+   for(const [key,rate] of Object.entries(kwMineProductionRates(m,id))){
+    const old=c.stock[key]||0,cap=rate*kwMineStorageHours(c),value=Math.max(old,Math.min(cap,old+rate*hours));
+    if(value!==old){c.stock[key]=value;changed=true}
+   }
+   if(end!==c.productionLast){c.productionLast=end;changed=true}
+   if(c.status==='safe'&&until>=c.nextRaid){c.status='raid';c.raidEnd=raidEnd;changed=true}
+   if(c.status==='raid'&&until>=c.raidEnd){
+    const won=resolveRaid?resolveRaid(id,c,c.raidEnd):false;if(won===null)break;
+    c.status=won?'safe':'occupied';if(won){c.nextRaid=c.raidEnd+kwMineRaidInterval(c);c.raidEnd=0}changed=true;continue;
+   }
+   break;
   }
-  if(c.status==='safe'&&until>=c.nextRaid){c.status='raid';c.raidEnd=raidEnd;changed=true}
-  if(c.status==='raid'&&until>=c.raidEnd){c.status='occupied';changed=true}
-  // Full/occupied camps also advance their cursor: no retroactive production
-  // after collecting, expanding storage or recapturing a camp.
-  c.productionLast=until;changed=true;
  }
  return changed;
 }
 function kwMineProjectedCamp(m,id,now=Date.now()){
  const c=m.camps[id];if(!c)return null;
- const copy={...m,camps:{[id]:{...c,stock:{...c.stock}}}};kwMineAccrue(copy,now);return copy.camps[id];
+ const copy={...m,camps:{[id]:{...c,stock:{...c.stock}}}};kwMineAccrue(copy,now,()=>null);return copy.camps[id];
 }
 function kwMineCollectStock(m,ids,deliver){
  let collected=0;

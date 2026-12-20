@@ -10,9 +10,9 @@ const c={MATERIALS:[],s:{level:50,gold:1000000,premium:0,energy:100,mats:{scrap:
  spendEnergy:n=>{if(c.s.energy<n)return false;c.s.energy-=n;return true},
  materialName:k=>k,consumeMaterials:req=>{if(!Object.entries(req).every(([k,n])=>(c.s.mats[k]||0)>=n))return false;for(const [k,n] of Object.entries(req))c.s.mats[k]-=n;return true},
  addMaterial:(k,n)=>{c.s.mats[k]=(c.s.mats[k]||0)+n;return n},kwCodexLocalName:o=>o.name,
- kwSimModel:p=>p.sim,kwSimSpend:(p,n)=>{if(p.state.energy<n)return false;p.state.energy-=n;return true},kwSimMat:(p,k,n)=>{p.state.mats[k]=(p.state.mats[k]||0)+n;return n},kwSimCount:()=>{}
+ kwSimBattle:()=>({won:true}),kwSimModel:p=>p.sim,kwSimSpend:(p,n)=>{if(p.state.energy<n)return false;p.state.energy-=n;return true},kwSimMat:(p,k,n)=>{p.state.mats[k]=(p.state.mats[k]||0)+n;return n},kwSimCount:()=>{}
 };
-runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/gathering.js').split('\n').find(l=>l.startsWith('function kwMinePrice('))+'\n'+read('src/engine/features/activities/mine-runtime.js'),c);
+runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/gathering.js').split('\n').find(l=>l.startsWith('function kwMinePrice('))+'\n'+read('src/engine/features/activities/mine-background.js')+'\n'+read('src/engine/features/activities/mine-runtime.js'),c);
 const json=x=>JSON.parse(JSON.stringify(x));
 let m=c.kwMineState();m.seed=1234;
 assert.deepEqual(json(c.kwMineNeighbours(m)),['1:-1','1:0','1:1']);
@@ -24,21 +24,21 @@ assert(c.kwMineStart());assert.equal(c.s.energy,88);assert.equal(c.s.activities6
 assert.equal(c.kwMineStart(),false);assert.equal(c.kwMineMove('0:0'),false);assert.equal(c.kwMineClaim(),false);
 const job=json(c.s.mine.job);assert.equal(job.end-job.start,180000);
 c.s=JSON.parse(JSON.stringify(c.s));assert.deepEqual(json(c.kwMineState().job),job,'Reload preserves exact job/reward/encounters');
-now=job.end+100000;const beforeReward=c.s.premium;
+now=job.waves[2].at+1;const beforeReward=c.s.premium;
 for(let guard=0;c.s.mine.job.wave<3&&guard<5;guard++){
  c.kwMineSettle(now);const e=c.s.activities62.encounter;
  if(e){assert.equal(c.kwMineClaim(),false,'Offline time cannot bypass enemies');c.s.activities62.encounter.status='fighting';assert(c.kwMineCompleteBattle({o:json(e.enemy),win:true}));}
 }
 assert.equal(c.s.mine.job.wave,3);assert.equal(c.s.premium,beforeReward);
-const before=json(c.s);write=false;assert.equal(c.kwMineClaim(),false);assert.deepEqual(json(c.s),before,'Failed save rolls back every reward and job flag');write=true;
-assert(c.kwMineClaim());const claimed=json(c.s);assert.equal(c.kwMineClaim(),false);assert.deepEqual(json(c.s),claimed,'A haul pays exactly once');
+now=job.end+1;const before=json(c.s);write=false;assert.equal(c.kwMineClaim(),false);assert.deepEqual(json(c.s),before,'Failed save rolls back every reward and job flag');write=true;
+assert(c.kwMineSettle(now));const claimed=json(c.s);assert.equal(c.kwMineClaim(),false);assert.deepEqual(json(c.s),claimed,'A haul pays exactly once');
 assert(c.s.mine.nodes['1:0'].cleared);assert(c.kwMineBuildCamp());m=c.kwMineState();let camp=m.camps['1:0'];
 assert.equal(c.kwMineCampLevel(camp),3);assert.equal(c.kwMineEfficiency(m),.05);
 for(const part of ['miners','defence','processing']){while(camp[part]<10){assert(c.kwMineUpgradeCamp(part));camp=c.kwMineState().camps['1:0']}}
 assert.equal(c.kwMineEfficiency(c.kwMineState()),.5);assert.equal(c.kwMineUpgradeCamp('miners'),false);
 assert.equal(c.kwMineDuration(c.kwMineState(),0),120000);
 now=camp.nextRaid+1;assert(c.kwMineSettle(now));assert.equal(c.kwMineState().camps['1:0'].status,'raid');assert.equal(c.kwMineEfficiency(c.kwMineState()),0);
-now=c.kwMineState().camps['1:0'].raidEnd+1;assert(c.kwMineSettle(now));assert.equal(c.kwMineState().camps['1:0'].status,'occupied');
+c.kwSimBattle=()=>({won:false});now=c.kwMineState().camps['1:0'].raidEnd+1;assert(c.kwMineSettle(now));assert.equal(c.kwMineState().camps['1:0'].status,'occupied');
 assert(c.kwMineDefend());c.s.activities62.encounter.status='fighting';assert(c.kwMineCompleteBattle({o:json(c.s.activities62.encounter.enemy),win:true}));assert.equal(c.kwMineEfficiency(c.kwMineState()),.5,'Recapture preserves all upgrades');
 // Revisit a camp and the entrance using graph edges; camps must not block traversal.
 assert(c.kwMineMove('0:0'));assert(c.kwMineMove('1:0'));
@@ -47,7 +47,7 @@ m=c.kwMineState();let wall;
 for(let d=2;d<100&&!wall;d++)for(let lane=-d;lane<=d;lane++){const id=c.kwMineId(d,lane);if(c.kwMineTerrain(m,id).wall){wall=id;break}}
 const pos=c.kwMineCoords(wall);m.position=c.kwMineId(pos.depth-1,Math.max(1-pos.depth,Math.min(pos.depth-1,pos.lane)));m.nodes[m.position]={visited:true,cleared:true};c.kwMineReveal(m);m.selected=wall;
 const charges=m.charges;assert(c.kwMineBlast());assert.equal(c.kwMineState().charges,charges-1);assert.equal(c.kwMineBlast(),false);assert(c.kwMineMove(wall));
-assert(c.kwMineStart());m=c.kwMineState();m.job.waves[0].flees=false;now=m.job.waves[0].at;c.kwMineSettle(now);let enemy=c.s.activities62.encounter;enemy.status='fighting';assert(c.kwMineCompleteBattle({o:json(enemy.enemy),win:false}));assert.equal(c.s.mine.job,null,'Defeat loses only current haul');assert(c.s.mine.camps['1:0']);
+assert(c.kwMineStart());m=c.kwMineState();m.job.waves[0].flees=false;now=m.job.waves[0].at;runInNewContext('kwMineServiceAt=Date.now();kwMineServicePage="Kristallmine";kwMineServiceState=s.mine',c);c.kwMineSettle(now);let enemy=c.s.activities62.encounter;enemy.status='fighting';assert(c.kwMineCompleteBattle({o:json(enemy.enemy),win:false}));assert.equal(c.s.mine.job,null,'Defeat loses only current haul');assert(c.s.mine.camps['1:0']);
 const primary=json(c.s.mine);c.s={level:49,energy:100,gold:0,mats:{},activities62:{}};assert.equal(c.kwMineStart(),false);c.s.level=50;const fresh=c.kwMineState();assert.equal(fresh.position,'0:0');assert.equal(Object.keys(fresh.camps).length,0);assert.notDeepEqual(json(fresh),primary,'Mine is profile scoped');
 // Map render work depends on the visible section, not the explored graph size.
 const large=c.kwMineState();for(let i=1;i<=20000;i++)large.nodes[c.kwMineId(i,0)]={visited:true,cleared:true};
@@ -57,3 +57,31 @@ const npc={state:{level:50,energy:100,gold:0,premium:0,mats:{}},sim:{tool:0}};c.
 assert.match(read('src/engine/core/04-progression.js'),/Edelsteinwerkbank:50/);assert.match(read('src/engine/core/04-progression.js'),/Kristallmine:50/);
 assert.doesNotMatch(read('src/engine/core/13-virtual-players.js'),/gemId\(pick\(GEM_FAMILIES\)/);
 console.log('OK: deterministic expanding graph, route rules, saved jobs, offline encounters, single payout, save rollback, camps/50% cap, raids/recapture, walls, defeat, profile isolation, 20k-node viewport and NPC timing');
+
+// Background settlement stays independent of navigation and unrelated fights.
+const freshMine=()=>{c.s={level:50,gold:10000,premium:0,energy:100,mats:{},activities62:{tool:0}};c.page='Held';c.battle=null;const m=c.kwMineState();m.seed=1234;m.nodes['1:0']={visited:true,cleared:false};m.position='1:0';m.selected='1:0';return m};
+let bg=freshMine();const started=now;bg.job=c.kwMineCreateJob(bg,'1:0',50,0,now,c.KW_ACTIVITY_FOES.Kristallmine);for(const w of bg.job.waves)w.flees=false;bg.job.reward={kind:'material',key:'iron_ore',qty:5,gem:'gem:ruby:2'};
+const other={area:'Schrottplatz',status:'ready',enemy:{type:1},find:{key:'scrap',qty:3}};c.s.activities62.encounter=json(other);c.battle={running:true,o:{activity:'Schrottplatz'}};
+c.kwSimBattle=()=>({won:true});now+=200000;const unpaid=json(c.s);write=false;assert.equal(c.kwMineSettle(now),false);assert.deepEqual(json(c.s),unpaid,'Save failure rolls back background fights, reports and delivery');write=true;
+assert(c.kwMineSettle(now));assert.equal(c.page,'Held');assert(c.battle.running);assert.equal(c.s.mine.job,null);assert.equal(c.s.mats.iron_ore,5);assert.equal(c.s.mats['gem:ruby:2'],1);assert.deepEqual(json(c.s.activities62.encounter),other);assert.equal(c.s.mine.reports.filter(r=>r.kind==='wave').length,3);assert.equal(c.s.mine.reports.filter(r=>r.kind==='haul').length,1);
+const paid=json(c.s);c.kwMineSettle(now);assert.deepEqual(json(c.s),paid,'Same elapsed time cannot pay or report twice');c.s=json(c.s);c.kwMineSettle(now);assert.deepEqual(json(c.s),paid,'Reload cannot repeat paid fights or hauls');
+// Partial delivery of a two-part reward must restore the first part, too.
+bg=freshMine();bg.job=c.kwMineCreateJob(bg,'1:0',50,0,now,c.KW_ACTIVITY_FOES.Kristallmine);bg.job.wave=3;bg.job.reward={kind:'material',key:'stone',qty:4,gem:'gem:topaz:1'};now=bg.job.end+1;
+const deliver=c.addMaterial;c.addMaterial=(key,n)=>key.startsWith('gem:')?0:deliver(key,n);c.kwMineSettle(now);assert(c.s.mine.job);assert.equal(c.s.mats.stone,undefined);assert.equal(c.s.mine.nodes['1:0'].cleared,false);c.addMaterial=deliver;c.kwMineSettle(now);assert.equal(c.s.mats.stone,4);assert.equal(c.s.mats['gem:topaz:1'],1);assert.equal(c.s.mine.job,null);
+// A weak build loses its paid job without affecting camps or other activities.
+bg=freshMine();bg.job=c.kwMineCreateJob(bg,'1:0',50,0,now,c.KW_ACTIVITY_FOES.Kristallmine);bg.job.waves[0].flees=false;c.kwSimBattle=()=>({won:false});now=bg.job.end+1;c.kwMineSettle(now);assert.equal(c.s.mine.job,null);assert.equal(c.s.mine.nodes['1:0'].cleared,false);assert.equal(c.s.mine.reports[0].won,false);assert.equal(Object.keys(c.s.mats).length,0);
+// Offline raid timelines match partitioned updates, including capped storage.
+const raidRun=split=>{const m=freshMine();m.nodes['1:0'].cleared=true;const c1=m.camps['1:0']={miners:2,processing:2,defence:2,status:'safe',stock:{},productionLast:now,nextRaid:now+1000,raidEnd:0};const start=now;let wins=0;const resolve=()=>++wins<4;if(split)for(let t=start+60000;t<start+100*3600000;t+=60000)c.kwMineAccrue(m,t,resolve);c.kwMineAccrue(m,start+100*3600000,resolve);return {camp:json(c1),wins}};
+const whole=raidRun(false),parts=raidRun(true);assert.equal(whole.wins,parts.wins);assert.equal(whole.camp.status,'occupied');for(const key of Object.keys(whole.camp.stock))assert(Math.abs(whole.camp.stock[key]-parts.camp.stock[key])<1e-8);
+// The production cutoff is the failed raid's deadline, with a saved report.
+bg=freshMine();bg.nodes['1:0'].cleared=true;bg.camps['1:0']={miners:1,processing:1,defence:1,status:'safe',stock:{},productionLast:now,nextRaid:now+1000,raidEnd:0};const deadline=now+1000+1800000;c.kwSimBattle=()=>({won:false});now+=24*3600000;c.kwMineSettle(now);assert.equal(c.s.mine.camps['1:0'].status,'occupied');assert.equal(c.s.mine.reports[0].at,deadline);assert.equal(c.s.mine.reports[0].gold,0);const stopped=json(c.s.mine.camps['1:0'].stock);now+=3600000;c.kwMineSettle(now);assert.deepEqual(json(c.s.mine.camps['1:0'].stock),stopped);
+// Strong camps survive recurring raids and receive only the small stated cash reward.
+bg=freshMine();bg.nodes['1:0'].cleared=true;bg.camps['1:0']={miners:1,processing:1,defence:10,status:'safe',stock:{},productionLast:now,nextRaid:now+1000,raidEnd:0};c.kwSimBattle=()=>({won:true});const cash=c.s.gold;now+=48*3600000;c.kwMineSettle(now);assert.equal(c.s.mine.camps['1:0'].status,'safe');const rewards=c.s.mine.reports.reduce((n,r)=>n+r.gold,0);assert(rewards>0);assert.equal(c.s.gold-cash,rewards);assert.equal(c.s.premium,0);
+console.log('OK: background combat and automatic hauls, offline partition equivalence, loss cutoffs, recurring defence rewards, unrelated battle isolation, full inventory rollback, reload idempotency and save rollback');
+
+// Catch-up is bounded per service tick; ordinary actions must not turn deferred
+// raids into automatic losses. Repeated ticks then finish the same timeline.
+bg=freshMine();bg.nodes['1:0'].cleared=true;bg.camps['1:0']={miners:1,processing:1,defence:1,status:'safe',stock:{},productionLast:now,nextRaid:now+1000,raidEnd:0};let runs=0;c.kwSimBattle=()=>{runs++;return {won:true}};now+=40*24*3600000;c.kwMineSettle(now);assert.equal(runs,32);assert.equal(c.s.mine.camps['1:0'].status,'raid');c.page='Kristallmine';assert(c.kwMineCommit(()=>true,false));assert.equal(c.s.mine.camps['1:0'].status,'raid');for(let i=0;i<10&&c.s.mine.camps['1:0'].status==='raid';i++)c.kwMineSettle(now);assert.equal(c.s.mine.camps['1:0'].status,'safe');assert(c.s.mine.reports.length<=40);
+// An already offered mining encounter also resolves outside the map.
+bg=freshMine();bg.job=c.kwMineCreateJob(bg,'1:0',50,0,now,c.KW_ACTIVITY_FOES.Kristallmine);for(const w of bg.job.waves)w.flees=false;const first=bg.job.waves[0];c.s.activities62.encounter={area:'Kristallmine',status:'ready',enemy:c.kwMineEnemy(bg,'1:0',first.type,{mineStart:bg.job.start,mineWave:0})};c.page='Held';now=bg.job.end+1;c.kwMineSettle(now);assert.equal(c.s.activities62.encounter,undefined);assert.equal(c.s.mine.job,null);assert.equal(c.s.mine.reports.filter(r=>r.kind==='wave').length,3);
+console.log('OK: bounded multi-week catch-up, safe deferred actions, bounded reports and pre-existing encounters');

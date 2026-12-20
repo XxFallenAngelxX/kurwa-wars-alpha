@@ -40,8 +40,8 @@ try{
  trace('job started');
  await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine');kwMineFocus(s.mine.job.node)});assert.deepEqual(await page.evaluate(()=>s.mine.job),job);
  // Fast-forward the paid job, then use actual combat for every non-fleeing wave.
- await page.evaluate(()=>{const j=s.mine.job,delta=Date.now()-j.end-1;j.start+=delta;j.end+=delta;for(const w of j.waves)w.at+=delta;save();go('Held');kwMineClock()});assert(await page.evaluate(()=>!battle&&!!kwActivityState().encounter),'Inactive mine does not auto-start combat');
- await page.evaluate(()=>{go('Kristallmine');kwMineEquipmentOpen();kwMineClock()});assert(await page.evaluate(()=>!battle),'Equipment dialog pauses automatic combat');await page.evaluate(()=>closeItem());
+ await page.evaluate(()=>{const j=s.mine.job,delta=Date.now()-j.end-1;j.start+=delta;j.end=Date.now()+60000;for(const w of j.waves)w.at+=delta;save();kwMineEquipmentOpen();kwMineClock()});assert(await page.evaluate(()=>!battle&&!!kwActivityState().encounter),'Foreground encounter remains ready while the equipment dialog is open');
+ await page.evaluate(()=>{kwMineClock()});assert(await page.evaluate(()=>!battle),'Equipment dialog pauses automatic combat');await page.evaluate(()=>closeItem());
  let fights=0;
  trace('job reloaded');
  for(let i=0;i<4;i++){
@@ -53,9 +53,9 @@ try{
   assert.deepEqual(await page.evaluate(()=>({gold:s.gold,xp:s.xp,premium:s.premium})),before,'Mine defence cannot farm ordinary battle loot');
   fights++;if(fights===1)await page.waitForFunction(()=>page==='Kristallmine'&&!battle,{},{timeout:10000});else await page.evaluate(()=>leave());
  }
- assert.equal(await page.evaluate(()=>s.mine.job.wave),3);await page.evaluate(()=>kwMineClock());
+ assert.equal(await page.evaluate(()=>s.mine.job.wave),3);await page.evaluate(()=>{s.mine.job.end=Date.now()-1;kwMineClock()});
  trace('waves complete');
- await page.getByRole('button',{name:'Förderung einsammeln',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.job),null);
+ assert.equal(await page.evaluate(()=>s.mine.job),null,'Finished paid haul is stored automatically');
  assert.equal(await page.evaluate(()=>s.mine.nodes['1:0'].cleared),true);
  await page.getByRole('button',{name:'Lager errichten',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),1);
  assert((await page.locator('[data-mine-node="1:0"]>img').first().getAttribute('src')).includes('kw_mine_camp.webp'),'Building changes the node to an outpost');
@@ -84,9 +84,23 @@ try{
  await context.setOffline(false);
  trace('offline reload complete');
  // Camp attacks/occupation retain upgrades; recapture runs through the real combat path.
- await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.nextRaid=Date.now()-1900000;c.status='safe';kwMineSettle();kwMineFocus('1:0');render()});
+ await page.evaluate(()=>{go('Held');s.stats=[0,0,0,0,0];const c=s.mine.camps['1:0'];c.nextRaid=Date.now()-1900000;c.productionLast=c.nextRaid-1000;c.status='safe';kwMineSettle();save()});
+ assert(await page.evaluate(()=>page==='Held'&&!battle&&s.mine.reports.some(r=>r.kind==='camp'&&!r.won)),'A weak build loses its outpost in the background without opening combat');
+ await page.reload();await ready();await page.evaluate(()=>{closeItem();s.stats=[100000,100000,100000,100000,100000];go('Kristallmine');kwMineFocus('1:0')});
  assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'occupied');
- await page.getByRole('button',{name:'Zurückerobern',exact:true}).click();await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
+ const beforeDefenceBag=await page.evaluate(()=>JSON.parse(JSON.stringify(s.bag)));await page.evaluate(()=>{s.bag=Array.from({length:BAG_CAP},()=>make(0,50,0));render()});
+ await page.locator('[data-mine-attack="1:0"]').click();await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
+ await page.evaluate(bag=>{s.bag=bag;save()},beforeDefenceBag);
+ // Paid extraction, including real PvE resolution and delivery, continues on another page.
+ await page.evaluate(()=>{go('Held');const m=kwMineState();m.nodes['2:0']={visited:true,cleared:false};m.job=kwMineCreateJob(m,'2:0',s.level,kwActivityState().tool,Date.now()-200000,KW_ACTIVITY_FOES.Kristallmine);for(const w of m.job.waves)w.flees=false;m.job.reward={kind:'material',key:'iron_ore',qty:5,gem:'gem:ruby:1'};save()});
+ const backgroundBefore=await page.evaluate(()=>({iron:materialCount('iron_ore'),gem:materialCount('gem:ruby:1'),gold:s.gold,xp:s.xp}));
+ await page.evaluate(()=>kwMineSettle());
+ assert(await page.evaluate(()=>page==='Held'&&!battle&&!s.mine.job&&s.mine.nodes['2:0'].cleared),'Background mining finishes with real combat and no navigation');
+ assert.deepEqual(await page.evaluate(()=>({iron:materialCount('iron_ore'),gem:materialCount('gem:ruby:1'),gold:s.gold,xp:s.xp})),{...backgroundBefore,iron:backgroundBefore.iron+5,gem:backgroundBefore.gem+1});
+ const completedReports=await page.evaluate(()=>s.mine.reports.length);await page.reload();await ready();assert.equal(await page.evaluate(()=>s.mine.reports.length),completedReports,'Reload retains outcomes without duplicate reports');
+ await page.evaluate(()=>{closeItem();go('Held');const c=s.mine.camps['1:0'];c.status='safe';c.nextRaid=Date.now()-1900000;c.productionLast=c.nextRaid-1000;kwMineSettle()});
+ assert(await page.evaluate(()=>page==='Held'&&s.mine.camps['1:0'].status==='safe'&&s.mine.reports.some(r=>r.kind==='camp'&&r.won&&r.gold>0)),'Strong build defends in the background and receives the stated small cash reward');
+ await page.evaluate(()=>go('Kristallmine'));await page.getByRole('button',{name:/^Berichte ·/}).click();assert(await page.getByRole('dialog',{name:'Minenberichte',exact:true}).isVisible());assert((await page.locator('.kwMineReports').innerText()).includes('Posten verloren'));assert((await page.locator('.kwMineReports').innerText()).includes('Posten verteidigt'));assert.equal(await page.evaluate(()=>s.mine.reports.filter(r=>!r.read).length),0);await page.evaluate(()=>kwMineClosePanel());
  // Panning changes the view only. Selection and traversal remain separate.
  trace('recapture complete');
  const position=await page.evaluate(()=>s.mine.position);await page.getByRole('button',{name:'Standort',exact:true}).click();
@@ -115,5 +129,5 @@ try{
  await page.evaluate(()=>start('activity'));await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert.equal(await page.evaluate(()=>battle.activityLoot.crystals),2);await page.evaluate(()=>leave());assert.equal(await page.locator('#kwMineBoard').count(),0,'Resolving a legacy find cannot unlock new mining early');
  await page.evaluate(backup=>{s=backup;battle=null;page='Kristallmine';save();render()},saved);
  assert.deepEqual(errors,[]);
- console.log(`OK: level gates, WebP map artwork, movement, 3-minute job/reload, ${fights} real wave fights, no battle loot, collection, camp upgrade, offline reload, occupation/recapture, live drag/wheel, collection bubbles, separate equipment, automatic fights, 320–1280px layouts, exclusive gem sources and grandfathered legacy finds`);
+ console.log(`OK: level gates, WebP map artwork, movement, 3-minute job/reload, ${fights} real wave fights, no battle loot, collection, camp upgrade, offline reload, automatic background extraction and real combat, defeat/victory reports, one-click full-bag defence and occupation/recapture, live drag/wheel, collection bubbles, separate equipment, automatic fights, 320–1280px layouts, exclusive gem sources and grandfathered legacy finds`);
 }finally{await browser?.close();server.kill()}
