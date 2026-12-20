@@ -280,21 +280,22 @@ try{
 
  // Market presentation: stable stock and real filters on the production DOM.
  const marketQa=await page.evaluate(()=>{
-  const backup=JSON.parse(JSON.stringify(s)),previous=page,filter=kwMarketFilter;
+  const backup=JSON.parse(JSON.stringify(s)),previous=page,filter=kwMarketFilter,originalDay=kwActivityDay;
   try{
+   let stockDay=originalDay();while(!kwMarketOffers(stockDay).some(o=>!o.retired&&o.method==='cash'))stockDay++;kwActivityDay=()=>stockDay;
    s.level=Math.max(40,s.level);go('Schwarzmarkt');kwMarketSetFilter('all');
    const screen=$('screen'),m=kwActivityState().market,offers=kwMarketOffers(m.day),count=screen.querySelectorAll('.kwMarketOffer').length;
    const hidden=getComputedStyle(screen.querySelector('h2')).display==='none';
    const before=JSON.stringify(s.reputation),gold=s.gold,premium=s.premium;
-   const filtered=['cash','material','rc','crystal'].every(method=>{kwMarketSetFilter(method);return screen.querySelectorAll('.kwMarketOffer').length===offers.filter(o=>o.method===method).length});
+   const filtered=['cash','material','rc','crystal'].every(method=>{kwMarketSetFilter(method);return screen.querySelectorAll('.kwMarketOffer').length===Math.max(1,offers.filter(o=>!o.retired&&o.method===method).length)});
    const stale=!kwMarketTrade(0,m.day-1);const staleUnchanged=JSON.stringify(s.reputation)===before&&s.gold===gold&&s.premium===premium;
    kwMarketSetFilter('all');s.gold=Math.max(s.gold,1000000000);const listBefore=screen.querySelector('.kwMarketList');listBefore.scrollTop=listBefore.scrollHeight;const savedScroll=listBefore.scrollTop;const cashIndex=offers.findIndex((o,i)=>o.method==='cash'&&kwMarketCanBuy(o,m,i));const scrollTrade=cashIndex>=0&&kwMarketTrade(cashIndex,m.day);const scrollAfter=screen.querySelector('.kwMarketList')?.scrollTop??-1;const scrollPreserved=scrollTrade&&scrollAfter===savedScroll;
    go('SchwarzesBrett');kwBoardSetTab('daily');const boardHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&!!screen.querySelector('.kwTaskIcon');
    kwBoardSetTab('login');const sprite=screen.querySelectorAll('.kwRCCoin').length===2;
    go('Kristallshop');const crystalHidden=getComputedStyle(screen.querySelector('h2')).display==='none'&&screen.querySelectorAll('.kwCrystalPack').length===PREMIUM_PACKS.length&&[...screen.querySelectorAll('.kwCrystalPack')].every((x,k)=>x.querySelectorAll('.kwCrystalArt img').length===1&&x.querySelector('button').getAttribute('onclick')==='premiumPurchase('+k+')'&&x.querySelector('button').textContent.includes('1 Gold')&&x.querySelector('button').disabled===(s.gold<1));
    go('Mehr');const settingsFooterRemoved=!screen.textContent.includes('Offline · v0.55 Local')&&!screen.textContent.includes('Spielstand gespeichert')&&!screen.textContent.includes('Speichern im Browser nicht möglich')&&!!screen.querySelector('.settings51Danger button');
-   return {count:count===offers.length&&count>=30&&count<=38,hidden,filtered,stale,scrollPreserved,boardHidden,sprite,crystalHidden,settingsFooterRemoved,unchanged:staleUnchanged};
-  }finally{s=backup;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}
+   return {count:count===offers.filter(o=>!o.retired).length&&count>=4&&offers.filter(o=>!o.retired).every(o=>!gemData(o.key)),hidden,filtered,stale,scrollPreserved,boardHidden,sprite,crystalHidden,settingsFooterRemoved,unchanged:staleUnchanged};
+  }finally{s=backup;kwActivityDay=originalDay;kwMarketFilter=filter;kwBoardTab='daily';go(previous);save();render()}
  });
  assert.deepEqual(marketQa,{count:true,hidden:true,filtered:true,stale:true,scrollPreserved:true,boardHidden:true,sprite:true,crystalHidden:true,settingsFooterRemoved:true,unchanged:true});
  console.log('OK scoped market filters, hidden headings, RC sprite and crystal test-purchase entry points');

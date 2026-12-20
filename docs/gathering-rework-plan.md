@@ -1,124 +1,87 @@
-# Mine und Schrottsuche: neuer Gameplay-Loop
+# RPG-Reworks für Mine und Schrottsuche
 
-Planungsstand: 19.12.2026. Auftrag: vollständigen Gameplay-Rework planen. Dieses Dokument setzt den Rework noch nicht um. Spieler-XP und VIP-Anforderungen werden im begleitenden Fortschrittspaket getrennt angepasst.
+Entwurfsstand: 19.12.2026. Gesucht sind neue Spielmechaniken, die auf dem bestehenden Charakter-RPG aufbauen. Die Mine ist gemäß dem bestätigten Kartenentwurf umgesetzt. Die Schrottsuche bleibt ein gesonderter künftiger Rework.
 
-## Empfehlung
+## Verbindlicher Maßstab für den Rework
 
-Zwei eigenständige kurze Aktivitäten statt des bisherigen Ablaufs „Ausdauer bezahlen → Fund/Leerwurf → eventuell Kampf“. Die Mine wird ein kontrollierbarer Vorstoß mit Beutesicherung; Schrottsuche wird gezielte Materialbeschaffung durch Sichten, Auswählen und Zerlegen. Die bestehenden Seiten, Materialien, Ausdauer, Kämpfe, Werkzeuge, Auftragszähler und WebP-Grafiken bleiben die Grundlage. Keine zusätzliche Währung, kein weiterer Shop, keine neue Hauptnavigation.
+Ein Rework muss verändern, was der Spieler tut, welches Ziel er verfolgt und wie das Ergebnis zustande kommt. Neue Auswahlkarten, mehr Zufallsereignisse oder zusätzliche Schritte vor derselben Fundberechnung erfüllen das nicht.
 
-| | Mine: Vorstoß in eine Ader | Schrottsuche: gezieltes Bergen |
-| --- | --- | --- |
-| Spielerziel | Gute Ader finden, Ertrag erhöhen und den passenden Rückzug wählen | Benötigte Materialien in erkennbaren Fundstücken suchen |
-| Zentrale Entscheidung | Weiterarbeiten, absichern oder Beute heimbringen? | Welches Objekt und welcher Bestandteil lohnen sich? |
-| Rundenstruktur | Drei bis fünf kurze Entscheidungen | Fundstelle mit drei Objekten, danach ein bis drei Zerlegeschritte |
-| Risiko | Höhere Belastung bei tieferen, ergiebigeren Schritten | Wichtige Komponenten gezielt retten oder breit ausschlachten |
-| Hauptbelohnung | Kristalle und vorhandene Begleitmaterialien | Bestehende Crafting-Materialien nach erkennbarer Objektart |
-| Rückkehrgrund | Andere Adern, kontrollierter Tiefenfortschritt, Werkzeugausbau | Andere Objektkombinationen und aktuelle Bau-/Crafting-Ziele |
+Figur, echte Ausrüstung, Attribute, Gegner, automatische Kämpfe, Werkzeuge, Garage und Fuhrpark tragen die neuen Abläufe. Keine fremden Brett-, Farben-, Match- oder Geschicklichkeitspuzzles. Die beiden Aktivitäten dürfen ihre Oberfläche und gemeinsame Infrastruktur teilen; ihre Hauptentscheidungen und Erfolgsbedingungen müssen verschieden sein.
 
-## Befunde am bestehenden Code
+## Mine: interaktive Karte und dauerhafte Lager
 
-| Befund | Quelle | Folgerung |
-| --- | --- | --- |
-| Beide Aktivitäten sind einzelne Zufallswürfe; ein Treffer kann anschließend durch eine 30-/45-%-Begegnung unterbrochen werden. | `08-activities.js`, `activities/gathering.js` | Entscheidungen und Vorschau müssen vor den nächsten Arbeitsschritt kommen. Standardkämpfe sollen keine zufällige Dauerunterbrechung sein. |
-| Normale Schrottsuche kostet 5/8/12 Ausdauer, Mine 10/14/18; Riskant jeweils +2. | `KW_SCRAP_OPTIONS`, `KW_MINE_DEPTHS`, `kwGatherCost()` | Gesamtertrag je tatsächlich bezahlter Ausdauer ist die Vergleichsbasis, nicht Ertrag je neuem Knopf. |
-| Rang 1–5 folgt aus gespeicherten `searches` bzw. `excavations`, jeweils zwölf Schritte. | `kwGatherRank()` | Existierende Such-/Abbauzähler und Rangfortschritt erhalten. |
-| Werkzeug-Upgrades und UI reichen bis 10; `kwActivityState()` setzt Werte über 7 dagegen auf 0. | `08-activities.js`, `kwMineUpgrade()`, Mine-Ansicht | **P1 im begleitenden Fortschrittspaket korrigiert:** gültige Stufen 8–10 überleben jetzt Lesen/Speichern; bezahlte Upgrades 7→10 sind regressionsgeprüft. Ein bereits auf 0 gespeicherter Wert lässt sich ohne Backup nicht zuverlässig rekonstruieren. Keine frei erfundene Wiederherstellung. |
-| Bei vollem Lager werden Funde teilweise geliefert und der Rest bleibt in `pending`. | `kwActivityApplyFind()`, `kwActivityDeliver()` | Keine neue, konkurrierende Materiallieferung implementieren. |
-| Abgebrochene Kämpfe verlieren aktuell den offenen Fund; Reload darf nicht erneut auszahlen. | `kwActivityRecoverEncounter()` | Altbegegnungen vor dem neuen Loop nach ihrem bisherigen Vertrag abschließen. Neue Schritte müssen explizit gespeichert und einmalig auflösbar sein. |
-| NPC-Gathering besitzt eigene Kosten-/Fundberechnungen und hält Werkzeugstufen im Simulationsmodell. | `kwSimGather()` in `13-virtual-players.js` | Neue Regeln für Spieler und Simulation gemeinsam definieren, nicht zwei Varianten dauerhaft weiterpflegen. Beide Werkzeugstände bei Migration erhalten. |
-| Kristallpakete kosten in der Alpha noch 1 Gold und gewähren RC. | `premiumPurchase()` | Testkäufe verfälschen jede Aussage über langfristigen Kristall-/VIP-Erwerb. Reguläre Quellen und Testwirtschaft in Balance-Berichten getrennt ausweisen. |
+Umgesetzt als eigenständige Mine ab Charakterlevel 50. Auch die Edelsteinwerkbank wird ab Level 50 freigeschaltet. Der visuelle Entwurf mit dunklem Fels, kaltem Kristalllicht und Metallrahmen ist die Grundlage.
 
-## Mine: „Noch eine Ader?“
+### Spielablauf
 
-```mermaid
-flowchart LR
- A[Ader und Tiefe wählen] --> B[Arbeitsschritt bezahlen]
- B --> C[Fund und Stollenbelastung sehen]
- C --> D{Deine Entscheidung}
- D -->|Weiter| B
- D -->|Absichern| E[Ertrag begrenzen und Beute sichern]
- E --> D
- D -->|Heimbringen| F[Beute einmalig abliefern]
-```
+1. Einen der drei verbundenen Wege wählen. Auswahl betrachtet einen Knoten; der separate Geh-Befehl kostet 2 Ausdauer. Die Figur kann nicht durch die Karte teleportieren.
+2. Die aktuelle Ader für 10 Ausdauer abbauen. Die Grundzeit beträgt drei Minuten. Werkzeug und das wirksamste aktive Lager verkürzen diese Zeit. Der aktuelle Knoten muss gesichert werden, bevor die Figur weiter absteigt; bereits besuchte Vorgängerknoten bleiben als Rückweg verfügbar.
+3. Während des Abbaus treten drei gespeicherte Begegnungen auf. Einige Gegner verschwinden im Seitengang, andere müssen mit der tatsächlichen Figur und vorhandenen Kampfregeln besiegt werden. Offline-Zeit überspringt keine ausstehenden Kämpfe.
+4. Nach Ablauf der Förderzeit und Sicherung aller Begegnungen die vorher festgelegte Beute genau einmal einsammeln. Ein Abbruch oder eine Niederlage verliert die aktuelle Förderung, nicht bestehende Ausrüstung oder Lager.
+5. Auf erschöpften Adern Lager errichten. Miner, Verteidigung und Verarbeitung sind jeweils bis Stufe 10 ausbaubar. Ihre Gesamtstufe erhöht die Lagereffizienz bis maximal +50 %. Es wirkt das stärkste sichere Lager; mehrere Lager stapeln den Bonus nicht unbegrenzt. Verteidigung verlängert außerdem das Intervall bis zum nächsten Überfall.
+6. Überfallene Lager innerhalb des Verteidigungsfensters verteidigen oder später zurückerobern. Bei Besetzung ruht ihr Bonus; sämtliche Ausbaustufen bleiben erhalten.
 
-1. **Einstieg:** Zwei oder drei erreichbare Adern zeigen Schwerpunkt, Gesamtkostenrahmen und Risiko. Werkzeug und bisheriger Rang bestimmen die verfügbare Tiefe; keine neue Klassenbindung.
-2. **Arbeit:** Ein bestätigter Arbeitsschritt kostet Ausdauer und deckt ein Ergebnis auf. Direkt sichtbar sind Fund, gesicherte/ungesicherte Beute und Stollenbelastung. Kein ergebnisloser Komplettlauf: Ein abgeschlossener Grundpfad liefert mindestens ein brauchbares bestehendes Material. Kristalle bleiben ein besonderer Fund.
-3. **Entscheidung:** Weiter erhöht Chancen/Ertrag und Belastung. Absichern kostet eine klar angezeigte Aktion und reduziert die nächste Ertragsspitze; dafür wird ein Teil der Beute geschützt. Heimbringen beendet den Lauf jederzeit nach dem ersten bezahlten Schritt.
-4. **Gefahren:** Brüchige Stütze, blockierter Zugang oder bewachte Kammer werden vorher angekündigt. Umgehen, Sichern oder eine Kampfbegegnung wählen. Kämpfe können wertvoll sein, sind aber nicht das zufällige Hindernis nach jedem Klick.
-5. **Auszahlung:** Gesicherte Beute bleibt bestehen; nur ausdrücklich als ungesichert markierte Laufbeute steht auf dem Spiel. Persönliches Inventar und Ausrüstung werden nicht verwettet. Bei vollem Lager bleibt die Lieferung erhalten.
+Felswände sperren einzelne Wege, ohne alle drei Wege gleichzeitig zu blockieren. Sprengladungen öffnen die Wand dauerhaft. Zwei Startladungen gehören zum neuen Minenstand; zusätzliche Ladungen werden gegen bestehende Materialien und Cash hergestellt.
 
-Beispiel: Oberer Gang → Materialfund → sichtbare Kristallader im instabilen Seitengang → entweder sichern und mit kleinem Ertrag aussteigen oder einen weiteren bezahlten Schritt riskieren. Der Spieler kennt den Einsatz vor der Entscheidung.
+### Interaktive und erweiterbare Karte
 
-Werkzeugstufen 0–10 bleiben dauerhaft. Werkzeuge verbessern Freilegung und Risikokontrolle; keine Verschleißpflicht oder zusätzliche Reparaturwährung. Bereits gekaufte Upgrades werden nicht entwertet.
+- Ziehen, Richtungsbuttons, Übersicht und Standortansicht verschieben nur den Kartenausschnitt.
+- Koordinaten und ein gespeicherter Kartenseed bestimmen Lagerstätten und Wände. Reload, Sprachwechsel und erneutes Betrachten würfeln weder Gelände noch Beute neu aus.
+- Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt höchstens 25 beziehungsweise 35 Koordinaten ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
+- Drei getrennte Module: `mine-model.js` enthält Graph, Gelände und Regeln; `mine-runtime.js` verwaltet Transaktionen, Begegnungen und NPC-Anbindung; `mine-view.js` zeigt Karte und Details. Die Gestaltung liegt in `17-mine-map.css`.
+- Neue Ressourcenarten werden über die Ressourcen-/Geländeregeln und ihre Darstellung ergänzt. Eisen, Stein, Lagerproduktion und eine Schmiede sind die nächste Ausbaustufe und werden in dieser Version nicht als fertige Produktion ausgegeben.
+- Kartenversion, gespeicherte Knoten und Lager sind profilgebunden. Bestehende Werkzeugstufen 0–10, Abbauzähler und alte Aktivitätsfunde bleiben erhalten.
 
-## Schrottsuche: „Finde, was du brauchst“
+### Edelsteinquellen und Wirtschaft
 
-```mermaid
-flowchart LR
- A[Materialbedarf ansehen] --> B[Fundstelle sichten]
- B --> C[Ein Fundstück wählen]
- C --> D{Bergen oder zerlegen?}
- D -->|Gezielt| E[Gewünschte Komponente retten]
- D -->|Ausschlachten| F[Mehr gewöhnliches Material bergen]
- E --> G[Beute abliefern]
- F --> G
- G --> A
-```
+Frische Attribut-Edelsteine stammen ausschließlich aus der Mine. Normale Kämpfe und simulierte Gegner vergeben sie nicht mehr. Frühere Edelsteinangebote am Schwarzmarkt sind gesperrt und ausgeblendet; ihre Slotnummern bleiben erhalten, damit heutige Kaufzähler nicht auf andere Angebote verschoben werden. Bereits vorhandene Edelsteine, Sockel und Fusionsjobs werden nicht gelöscht. Fusion bleibt der Weg, bestehende Edelsteine weiterzuverarbeiten. Premium-Kristalle bleiben eine getrennte Währung.
 
-1. **Bedarf statt Blindflug:** Die Seite kann das Material eines bereits ausgewählten HQ-/Garagenprojekts oder Rezepts hervorheben. Das ist eine Anzeigehilfe; kein neues Auftragssystem mit zusätzlicher Währung.
-2. **Sichten:** Eine kleine Fundstelle zeigt drei Objekte, beispielsweise Kabelkiste, alter Schaltschrank und verbogener Motor. Objektart und Aufwand verraten die grobe Materialrichtung. Teure, unbekannte Ausbeute wird nicht als garantiert dargestellt.
-3. **Auswählen:** Ein Objekt öffnen kostet die angezeigte Ausdauer. Danach stehen ein bis drei Komponenten zur Wahl. Beim Schaltschrank etwa Leitungen schonend bergen oder ihn schnell zu gewöhnlichem Schrott zerlegen.
-4. **Abwägen:** Gezieltes Bergen liefert weniger, aber besser passende Ressourcen. Ausschlachten liefert mehr gewöhnliches Material und beendet das Objekt schneller. Verzicht auf eine Komponente ist vor Bestätigung sichtbar; keine nachträglich versteckte Strafe.
-5. **Abschluss:** Liefere den Fund ab oder bearbeite ein weiteres sichtbares Objekt gegen neue Ausdauerkosten. Der Rucksack wird nicht mit einer neuen Gegenstandskategorie „Schrottobjekt“ gefüllt; diese Objekte existieren nur innerhalb der Runde.
+Minengem-Tiers steigen mit der Tiefe und sind durch das Charakterlevel begrenzt. Verteidigungskämpfe vergeben keine zusätzliche gewöhnliche Kampfbeute, XP oder Cash. NPCs nutzen dieselben Graph-, Zeit-, Energie-, Fund- und Begegnungsregeln über ihre vorhandenen Materialadapter.
 
-Beispiel: Für einen HQ-Ausbau fehlen zwei Elektronikteile. Der Spieler wählt gezielt einen Schaltschrank und entscheidet sich zweimal für die Platine statt für den mengenmäßig größeren Schrotthaufen. Erfolg bleibt an freigeschaltete Materialien und vorhandene Material-Gates gebunden.
+### Absicherung
 
-Seltene Fundstellen können einen bewachten Container anbieten. Der Kampf ist eine sichtbare Option mit erkennbarem Fundschwerpunkt; bereits gesicherte Materialien werden dabei nicht heimlich erneut riskiert.
+Abbau, Beute, Ausbau, Ladungen und Fortschrittsänderungen werden gemeinsam gespeichert. Schlägt die Speicherung fehl, wird die Aktion zurückgerollt. Ein bezahlter Job enthält feste Zeitpunkte, festen Ertrag und feste Begegnungen. Ein neu geladenes laufendes Minengefecht stellt den wartenden Gegner wieder her; ein neuer kostenfreier Fund entsteht dabei nicht.
 
-## Gemeinsame Regeln und kleine Oberfläche
+Tests: deterministisches Gelände, unerlaubte Bewegung, drei Minuten Förderzeit, Reload und Offline, ausstehende Kämpfe, einmalige Auszahlung, Save-Rollback, Lager-/Bonusgrenze, Überfälle und Rückeroberung, Sprengwände, Niederlage, Profiltrennung, 20.000-Knoten-Ausschnitt und NPC-Zeitregeln. Der Browserdurchlauf verwendet echte Kämpfe und prüft die Oberfläche von 320 bis 1280 Pixeln.
 
-- Ein Kopfbereich, maximal drei Auswahlkarten, ein kompakter Bereich für Beute/Risiko und die aktuellen Aktionen. Vorhandene mobile Seitenbreite beibehalten; keine riesige Karte oder neue Hauptmenüs.
-- Keine Reflex-/Timingpflicht, kein minutenlanges Dauertippen. Drei bis fünf bewusste Entscheidungen sollen eine kurze Runde tragen. Schließen pausiert einen gespeicherten Lauf und löst keine kostenlose Auszahlung oder unsichtbare Strafe aus.
-- Ausdauer nur bei bestätigter Arbeit ausgeben. Kein doppelter Startpreis plus versteckte Schrittgebühren. Reines Betrachten und Beute-Abholen kosten keine zusätzliche Ausdauer.
-- Ein neuer bezahlter Such-/Abbauschritt erhöht den bisherigen jeweiligen Counter genau einmal. Pfad anschauen, Sichern bestätigen und bereits geschuldete Beute abholen dürfen keine Auftragszähler farmen.
-- Angezeigte Fundmöglichkeiten und gezogene Ergebnisse bleiben über Reload erhalten. Abbrechen vor dem ersten bezahlten Schritt darf keine kostenlose endlose Neuauswahl seltener Fundstellen ermöglichen.
-- Gleichzeitige neue Gathering-Runden sperren, offene Materiallieferung zuerst abwickeln. Andere bestehende Systeme nicht pauschal durch eine neue globale Sperre blockieren.
-- Vorhandene Hintergründe, Icons, WebP-Assets und Audios verwenden. Grafikproduktion ist keine Voraussetzung für den ersten spielbaren Prototyp.
+## Schrottsuche: Gegner gezielt zur Bergung ausschalten
 
-## Wirtschaft und Abnahmeziele
+### Der neue Kern
 
-Die folgenden Werte sind Ziele für den Prototyp, keine bereits bewiesene Balance:
+Die Schrottsuche wird eine Bergungsjagd. Der Spieler sucht eine bestimmte Maschine oder Komponente und kämpft mit dem Ziel, sie brauchbar zu erhalten. Der Zustand der Bauteile folgt aus dem tatsächlichen Kampfverlauf.
 
-| Messgröße | Ziel / Abnahme |
-| --- | --- |
-| Ausdauerpreis | Vor einer Entscheidung sichtbar; Gesamtkosten kurzer Runden mit bestehenden 5–20-Ausdauer-Aktionen vergleichbar. |
-| Grundausbeute | Bei gleicher Freischaltung, Werkzeugstufe, Rang und Risikowahl höchstens etwa ±10 % erwarteter Gesamtressourcenwert je Ausdauer gegenüber dem jetzigen Stand, bis eine separate Wirtschaftsfreigabe etwas anderes vorsieht. |
-| Materialsteuerung | Schrottsuche liefert häufiger das bewusst anvisierte Material; dafür fällt weniger unspezifischer Überschuss an. Kein gleichzeitiger kostenloser Mengen- und Qualitätsbonus. |
-| Mine | Erwartete Kristalle je Ausdauer separat ausweisen. Keine 10-fache Inflation als Nebeneffekt von fünf kleinen Arbeitsschritten. |
-| Pacing | Nicht nur Durchschnitt messen: vollständige Leerläufe, zehn schwache Runden in Folge, Maximalverlust und Abbruchquote getrennt auswerten. |
-| XP | Abenteuer bleiben Hauptprogression. Neue Gathering-Schritte erzeugen keine zusätzliche unendliche XP-/RC-Quelle neben vorhandenen Tages-/Wochenaufgaben. |
-| VIP | Wirkende VIP-Boni separat protokollieren. Neue höhere VIP-Schwellen nicht durch nebenbei erhöhte RC-Ausschüttungen aufheben. |
+Ein besiegter Gegner erfüllt den Auftrag nicht automatisch. Ein zerstörter Generator gibt gewöhnlichen Schrott; ein intakt geborgener Generator gibt die dafür vorgesehenen Elektronik-/Präzisionsmaterialien oder Fortschritt für das passende Projekt. Es gibt keinen zusätzlichen versteckten Fundwurf, der eine erfolgreiche Bergung nachträglich wieder entwertet.
 
-Simulation mindestens für Spielerlevel 7/30/50/100, Werkzeug 0/3/7/10, Rang 1/3/5 und vorsichtige/riskante Entscheidungen. Alte und neue Berechnungen mit gleichem Ausdauerbudget vergleichen. Mehrere tausend vollständige Runden je repräsentativem Szenario liefern Mittelwert, Median, schlechte Serien und Extremwerte; sie ersetzen keine echte Spielerabnahme.
+### Ablauf einer Bergungsjagd
 
-## Umsetzung in vier Paketen
+1. **Bergungsziel festlegen:** Der Bedarf eines echten Bau-/Fuhrparkprojekts oder ein Bergungsauftrag bestimmt das gesuchte Material. Das Spiel zeigt geeignete Gegnertypen und die wichtige Komponente.
+2. **Gegner aufklären:** Sichtbare Module erklären Funktion und Zusammenhänge. Beispiele: Greifarm verursacht hohen Schaden und verhindert Bergung; Kühler hält den Generator brauchbar; Reparaturdrohne setzt ausgeschaltete Systeme wieder instand.
+3. **Angriffsplan wählen:** Die Figur priorisiert konkrete Systeme. Vorhandene Ausrüstung und Waffeneffekte beeinflussen, welcher Plan funktioniert. Keine vorgeschaltete Zerlege-Minispieltafel.
+4. **Gezielt kämpfen:** Ausgeschaltete Module ändern das Verhalten des Gegners während desselben Gefechts. Ein funktionsloser Greifarm senkt seine Bedrohung. Ein zerstörter Kühler lässt dagegen den gesuchten Generator verfallen. Manche Systeme sollen getroffen werden, andere ausdrücklich erhalten bleiben.
+5. **Bergungsfenster nutzen:** Ist der Zugang frei, kann die Figur für einige Kampfrunden bergen. In dieser Phase greift sie nicht weiter an und muss den verbleibenden Druck aushalten. Zu frühes Bergen ist gefährlich; zu langes Weiterkämpfen kann die Komponente zerstören.
+6. **Wrack verwerten:** Erhaltene Komponenten werden in vorhandene Materialien und Projektfortschritt überführt. Der Fuhrpark kann größere Wracks statt einzelner Bauteile transportierbar machen. Keine zusätzliche Schrottwährung oder neue normale Inventarkategorie ist dafür im ersten Paket nötig.
 
-1. **Bestand sichern und Regeln messen:** Bereits korrigierte Werkzeug-Validierung 8–10 beibehalten, Pending-/Encounter-Verträge abdecken, heutige Erträge messen. Material-IDs, Werkzeugkäufe und Auftragszähler als Regression festhalten. Noch keine neue Grafikoberfläche.
-2. **Schrottsuche als erster Prototyp:** Gezielt eine Fundstelle mit drei Objektarten und den zwei Bergungsentscheidungen umsetzen. Vorhandene Seite ersetzen. Spieler und NPCs rufen dieselbe Ergebnis-/Kostenberechnung auf. Keine zweite dauerhaft aktive Schrottsuche.
-3. **Mine darauf aufbauen:** Beutesicherung, Stollenbelastung, drei bis fünf Schritte und angekündigte Sonderkammern ergänzen. Gemeinsame Lieferung und Transaktionsregeln wiederverwenden, eigenständige Entscheidungen beibehalten.
-4. **Abnahme und Feinschliff:** Erträge, Motivation und Bedienung mit echten Spielständen prüfen. Anschließend Texte, Effekte und eventuell neue passende Grafiken ergänzen. Erst danach weitere Fundstellen und seltene Ereignisse.
+**Konkrete Spielsituation:** Gesucht wird der Generator eines Schrottgreifers. Zuerst den Greifarm ausschalten öffnet die Bergung und reduziert eingehenden Schaden. Wer stattdessen den Kühler zerstört, muss mit sinkendem Generatorzustand weiterkämpfen. Direkter Schaden am Generator kann den Kampf schneller beenden, verfehlt aber das Bergungsziel.
 
-Jedes Paket erhält gezielte Tests, Build und die bestehenden Browser-/Offline-/GPU-Gates. Keine Abschwächung der Deployment-Prüfungen.
+### Was dauerhaft besser wird
 
-## Speicher- und Migrationsvertrag
+Neue Gegnerkombinationen erfordern andere Prioritäten. Ein Reparatursystem, ein zweiter Angreifer oder ein geschützter Zugang dürfen nicht immer denselben optimalen Plan zulassen. Höherwertige Bergungen erweitern gezielt die Möglichkeiten für Werkzeuge, Garage und Fuhrpark.
 
-- `activities62.searches`, `excavations`, `tool`, bestehende Ränge, Daily-/Weekly-Basen und Claims bleiben erhalten. NPC-Werkzeugstand aus dem bisherigen Simulationsmodell ebenfalls erhalten.
-- Vorhandene `pending`-Lieferungen und `encounter`-Funde zuerst nach dem alten Vertrag abschließen. Ein Update darf sie nicht durch ein neues Startobjekt ersetzen.
-- Der Laufzustand enthält nur die für Fortsetzung nötigen Informationen: Gebiet, bezahlte Schritte, bereits angezeigte Auswahl, gesicherte/ungesicherte Beute, Risiko und Abschlussstatus. Ein optionaler Rework-Marker genügt; keine neue Save-Datei oder zweite Profilverwaltung.
-- Jede bezahlte Entscheidung prüft Zugriff, Zustand, Ausdauer und Material-Gates. Die Entscheidung samt Kosten, Countern und Ergebnis wird erfolgreich gespeichert, bevor die Ergebnisanimation läuft. Speicherfehler rollen alle betroffenen Änderungen zurück.
-- Auszahlung bleibt genau einmalig. Kristalle/Cash dürfen nicht bei erneutem Öffnen einer noch ausstehenden Materiallieferung wiederholt gutgeschrieben werden. Mehrere Materialien nacheinander durch den vorhandenen Lieferpfad führen.
-- Reload mitten im Kampf, volles Lager, Teilzustellung, Tageswechsel, Profilwechsel, Levelaufstieg während einer Pause und konkurrierende Tabs gehören zur Pflichtabnahme.
+Nah- und Fernkampf müssen beide alle Grundaufträge lösen können. Ein späteres Waffen-Rework kann unterschiedliche Wege zum Bergungsfenster schaffen. Konkrete neue Waffenregeln gehören in das gesonderte Kampfregelpaket; ein erforderlicher Klassenwechsel ist hier nicht vorgesehen.
 
-## Offene Entscheidung vor dem Prototyp
+## Nächste Ausbaustufen
 
-Empfehlung ist **zuerst gezielte Schrottsuche, danach Mine mit Beutesicherung**. Dazu reicht die Zustimmung zum beschriebenen Gameplay; konkrete Ertragswerte werden erst nach dem Vergleich mit dem Bestand festgelegt. Eine Umstellung von Echtgeld-/Testkäufen, Materialwirtschaft, HQ-Raster oder Hauptnavigation ist damit nicht automatisch beschlossen.
+Die Schrottsuche oben bleibt ein Konzept und wird durch die Umsetzung der Mine nicht automatisch verändert. Danach: zusätzliche Minenressourcen, passive Lagerförderung und Abholung, Verarbeitung und Schmiederezepte auf den vorhandenen Knoten aufbauen. Der Kartengraph und Lagerzustand müssen dafür erhalten bleiben.
+
+## Minengrafiken
+
+Die zwei neuen Grafiken wurden mit dem eingebauten Bildwerkzeug erzeugt und als 384 × 384 WebP in die vorhandene Registry-/Offline-Pipeline übernommen:
+
+- `assets/raw/images/kw_mine_camp.webp`
+- `assets/raw/images/kw_mine_wall.webp`
+
+Verwendete Produktionsprompts:
+
+**Lager:** Use case: stylized-concept. Production game map node artwork for existing gritty humorous fantasy scrapyard RPG. One small underground mining outpost: timber shacks and rough bronze machinery, lantern, fortified gateway, stacks of rock and a few luminous cyan blue crystals. Hand-painted polished RPG inventory/map illustration, dark fantasy mine mood inspired by underground exploration and magical blue ore, original design, no existing game branding. Three-quarter isometric view. Single isolated coherent cluster centered filling 85% of square image. Dark slate backdrop. Strong readable silhouette when reduced to 64px. Warm gold lamp light against cool blue crystals. No characters, no text, no numbers, no UI frame, no symbols, no watermark. This is the actual camp node art, not a mockup.
+
+**Felswand:** Use case: stylized-concept. Production game map node artwork for existing gritty hand-painted fantasy mining RPG. A single obstructing rock wall / collapsed tunnel of heavy angular dark slate boulders, a few sharply glowing cyan mineral seams inside cracks, two battered timber supports at its edges. Actual environment game illustration, NOT an icon symbol and NOT a UI. Square close-up, simple strong silhouette readable at 64px. Restrained bronze and cyan light, dark blue-black background. Same painted aesthetic as underground mining camp art, rich mineral texture, deliberately original. No characters, no text, no frame, no arrows, no glyphs, no logos. Wall occupies 90 percent of square. No floating crystals.

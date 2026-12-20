@@ -3,14 +3,14 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const curves=read('src/engine/core/02-progression-curves.js');
-const activity=JSON.parse(read('src/engine/manifest.json'))['@@KW_BLOCK_08@@'].filter(p=>p==='src/engine/features/08-activities.js'||p.startsWith('src/engine/features/activities/')).map(read).join('\n');
+const activity=JSON.parse(read('src/engine/manifest.json'))['@@KW_BLOCK_08@@'].filter(p=>p==='src/engine/features/08-activities.js'||p.startsWith('src/engine/features/activities/')&&!p.endsWith('mine-view.js')).map(read).join('\n');
 const expedition=read('src/engine/core/11-expeditions.js');
 const core=read('src/engine/core/04-progression.js');
 const gate=core.split('// Central character-level gates; vehicle contracts deliberately remain currency-only.')[1].split('function kwCombatFeature')[0];
 const setup=`
 let s={level:7,energy:100,gold:10000,premium:0,wins:0,arena:{wins:0}},page='Schrottplatz',battle=null,onboard52=false,inventory={},capacity=true;
 let rng=.99; Math.random=()=>rng;let forceEncounter=false,started=0;const foeTypes=Array.from({length:100},(_,i)=>['Foe '+i]);function bagFull(){return !capacity}let testLocale='de';function kwCodexLocalName(e){return testLocale==='de'?e.name:testLocale+':'+e.name}function start(mode){if(mode==='activity'){let o=kwActivityEnemy();if(o){started++;kwActivityState().encounter.status='fighting'}}}let activityLogCount=0;function battleLog(){activityLogCount++}
-function setInterval(){}
+function setInterval(){} function regen(){} function gemData(k){return /^gem:/.test(k)?{}:null}
 let saveOk=true;function save(){return saveOk} function render(){} function hubLabel(de){return de}
 function rand(n){return Math.floor(rng*n)} function fmt(n){return String(n)} function logEscape(t){return t} const parent={location:{href:'https://example.test/game/index.html'}};
 function kwCanSpendEnergy(n){return s.energy>=n}
@@ -64,17 +64,13 @@ test('ready board tasks appear first and claim reorders without changing the sel
  a.board=saved;return ok;
 });
 
-s.level=29;page='Kristallmine';test("mine below gate",()=>!kwMineDig());s.level=30;
-test("mine spends energy and grants crystals",()=>{let p=s.premium,e=s.energy;return kwMineDig()&&s.premium===p+2&&s.energy===e-10});
+s.level=49;page='Kristallmine';test("mine below gate",()=>!kwMineDig());s.level=50;
+test("mine creates a paid persistent job without immediate crystals",()=>{let premium=s.premium;const m=kwMineState();m.position="1:0";m.selected="1:0";m.nodes["1:0"]={visited:true,cleared:false};const energy=s.energy;const ok=kwMineDig()&&s.premium===premium&&s.energy===energy-10&&!!s.mine.job;s.mine.job=null;return ok});
 s.level=40;page='Schwarzmarkt';kwActivityTick();let offer=kwMarketOffers(kwActivityState().market.day)[0];inventory[offer.source]=100;
 test("market limits 3 trades",()=>kwMarketTrade(0)&&kwMarketTrade(0)&&kwMarketTrade(0)&&!kwMarketTrade(0));
 let old=kwActivityState().board;old.day--;kwActivityTick();
 test("daily reset",()=>kwActivityState().board!==old&&!kwActivityState().board.claimed.wins&&kwBoardProgress(kwBoardTasks()[0])===0);
-s.level=30;page='Kristallmine';s.energy=100;let a=kwActivityState();a.tool=0;
-test('depth gate prevents mining without tool',()=>!kwMineDig(1)&&s.energy===100);a.tool=3;
-test('violet vein charges 14 energy',()=>kwMineDig(1)&&s.energy===86);a.tool=7;
-test('deep chamber charges 18 energy',()=>kwMineDig(2)&&s.energy===68);
-test('mine artwork is wired',()=>kwActivityView('Kristallmine').includes('assets/activities/mine.webp')&&kwActivityView('Kristallmine').includes('assets/activities/pickaxe.webp'));
+s.level=50;page='Kristallmine';s.energy=100;let a=kwActivityState();a.tool=0;
 page='Expedition';s.level=14;s.energy=100;test('expedition gated below 15',()=>!expeditionStart(0)&&s.energy===100);
 s.level=21;test('scrap route gated below 22',()=>!expeditionStart(1)&&s.energy===100);
 s.level=30;test('route menu uses three dedicated covers',()=>['expedition','expedition-scrap','expedition-crystal'].every(key=>expeditionView().includes('assets/activities/'+key+'.webp')));
@@ -98,7 +94,7 @@ s.level=30;page='Schrottplatz';s.energy=100;rng=0;forceEncounter=true;let prevSc
 test('scrap encounter spends only gathering energy and delays loot',()=>kwScrapSearch(0)&&s.energy===95&&started===1&&kwActivityState().encounter.status==='fighting'&&(inventory.scrap||0)===prevScrap);
 test('pending encounter prevents more rolls',()=>!kwScrapSearch(0)&&s.energy===95);
 let b={o:kwActivityState().encounter.enemy,win:true};test('victory pays activity fund once',()=>kwActivityCompleteEncounter(b)&&inventory.scrap===prevScrap+2&&!!b.activityReward&&b.activityLoot.key==='scrap'&&b.activityLoot.qty===2&&activityLogCount===0&&!kwActivityCompleteEncounter(b));
-page='Kristallmine';let premium=s.premium;test('mine encounter holds crystals',()=>kwMineDig(0)&&s.energy===85&&s.premium===premium&&started===2);let lost={o:kwActivityState().encounter.enemy,win:false};test('defeat forfeits crystals',()=>kwActivityCompleteEncounter(lost)&&s.premium===premium);
+s.level=50;page='Kristallmine';let premium=s.premium;test('legacy mine encounter holds crystals',()=>spendEnergy(10)&&kwActivityBeginEncounter('Kristallmine',0,{crystals:2})&&s.energy===85&&s.premium===premium&&started===2);let lost={o:kwActivityState().encounter.enemy,win:false};test('defeat forfeits crystals',()=>kwActivityCompleteEncounter(lost)&&s.premium===premium);
 capacity=false;page='Schrottplatz';test('full bag preserves encounter',()=>kwScrapSearch(0)&&kwActivityState().encounter.status==='ready'&&started===2);test('saved encounter names follow current language without changing payload',()=>{
  const stored=kwActivityState().encounter.enemy,original=JSON.stringify(stored);
  try{testLocale='en';const en=kwActivityEnemy()?.enemy;testLocale='ru';const ru=kwActivityEnemy()?.enemy;
@@ -111,10 +107,9 @@ test('hotspot rotates and rank grows deterministically',()=>{let prev=a.searches
 test('risk opt in adds energy cost',()=>kwGatherMode(page,true)&&kwGatherRisk(page)&&kwGatherCost(page,0)===7);
 rng=0;let scrapBefore=inventory.scrap||0;test('risky scrap yields more but pays extra energy',()=>kwScrapSearch(0)&&s.energy===93&&inventory.scrap===scrapBefore+3);
 test('risk mode isolated per area',()=>!kwGatherRisk('Kristallmine')&&kwGatherMode(page,false)&&kwGatherCost(page,0)===5);
-page='Kristallmine';a.tool=0;s.energy=100;
-test('locked depth excluded from hotspot',()=>kwGatherHotspot(page)===0);
-test('risky mining respects tool gate and extra cost',()=>kwGatherMode(page,true)&&!kwMineDig(2)&&kwGatherCost(page,0)===12&&kwMineDig(0)&&s.energy===88);
-test('gathering UI shows hotspot and strategy',()=>{let html=kwActivityView(page);return html.includes('kwGatherHot')&&html.includes('kwGatherModes')&&html.includes('kwGatherProgress')&&html.includes('45 % Gegnerchance')});
+page='Schrottplatz';kwGatherMode(page,true);
+test('scrap UI retains hotspot and strategy',()=>{let html=kwActivityView(page);return html.includes('kwGatherHot')&&html.includes('kwGatherModes')&&html.includes('kwGatherProgress')&&html.includes('45 % Gegnerchance')});
+s.level=50;page='Kristallmine';a.tool=0;s.energy=100;
 
 test('mine upgrades reject unresolved finds and encounters without spending resources',()=>{
  const old={inventory,gold:s.gold,tool:a.tool,pending:a.pending,encounter:a.encounter,last:a.last};
@@ -141,7 +136,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   s={level:40,gold:100,energy:100,premium:12,wins:0,arena:{wins:0,losses:0},training:[0,0,0,0,0],rooms:Array(13).fill(0)};page='SchwarzesBrett';kwActivityDay=()=>day;kwActivityTick();
   const a=kwActivityState(),weekly=a.weekly,daily=a.board;
   test('weekly begins Monday and spans exactly seven UTC days',()=>kwObjectiveWeek(day-1)===kwObjectiveWeek(day)-1&&kwObjectiveWeek(day+6)===kwObjectiveWeek(day)&&kwObjectiveWeek(day+7)===kwObjectiveWeek(day)+1);
-  test('weekly offers 20 tasks at level 40 and eight at level 5',()=>kwObjectiveTasks('weekly').length===20&&kwObjectiveSelect('weekly',5,0).length===8&&KW_WEEKLY_COMBOS.every(t=>Object.keys(t.goals).length>=2));
+  test('weekly offers 20 tasks at level 50, gates mining objectives and eight at level 5',()=>kwObjectiveSelect('weekly',50,0).length===20&&kwObjectiveTasks('weekly').every(t=>t.min<=40&&!t.goals.excavations)&&kwObjectiveSelect('weekly',5,0).length===8&&KW_WEEKLY_COMBOS.every(t=>Object.keys(t.goals).length>=2));
   test('all objective counters and labels exist',()=>[...KW_DAILY_COMBOS,...KW_WEEKLY_COMBOS].every(t=>Object.keys(t.goals).every(k=>Object.hasOwn(kwActivityCounters(),k)&&KW_OBJECTIVE_LABELS[k].length===3)));
   test('weekly cannot be claimed when only one goal is complete',()=>{s.wins=35;return !kwObjectiveClaim('weekly','combat')});
   a.missions=15;a.energySpent=300;
@@ -182,6 +177,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
  const oldAdd=addMaterial,oldCount=materialCount,oldConsume=consumeMaterials,oldCapacity=capacity;
  let day=21000;
  try{
+  while(new Set(kwMarketOffers(day).filter(o=>!o.retired).map(o=>o.method)).size<4)day++;
   s={level:40,gold:10000000,premium:10000,reputation:{coins:100,total:360,lastDay:day},testInventory:{scrap:10000,bolts:10000,rubber:10000,tape:10000}};
   page='Schwarzmarkt';kwActivityDay=()=>day;capacity=true;kwActivityTick();
   addMaterial=(k,n)=>{s.testInventory[k]=(s.testInventory[k]||0)+n;return n};
@@ -190,17 +186,18 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
   test('market rotation 30–38 distinct goods and all four methods across 365 days',()=>{let counts=new Set();for(let d=day;d<day+365;d++){const offers=kwMarketOffers(d);counts.add(offers.length);if(offers.length<30||offers.length>38||new Set(offers.map(o=>o.key)).size!==offers.length||new Set(offers.map(o=>o.method)).size!==4||offers.some(o=>o.source===o.key||!Number.isSafeInteger(o.amount)||o.amount<1))return false;}return counts.size===9});
   const offers=kwMarketOffers(day);
   test('market cards show sold-out state and unavailable placeholder styling',()=>{let html=kwMarketView(kwActivityState().market);return html.includes('kwMarketBrand')&&html.includes('kwMarketMethod')&&kwMarketView({...kwActivityState().market,bought:Object.fromEntries(kwMarketOffers(day).map((o,i)=>[i,o.limit]))}).includes('AUSVERKAUFT')});
+  test('retired gem offers are hidden and cannot be purchased',()=>offers.every((o,i)=>!o.retired||!kwMarketTrade(i,day)));
   test('same day stock stable and next day changes',()=>JSON.stringify(offers)===JSON.stringify(kwMarketOffers(day))&&JSON.stringify(offers)!==JSON.stringify(kwMarketOffers(day+1)));
   for(const method of ['cash','material','rc','crystal']){
-   const i=offers.findIndex(o=>o.method===method),o=offers[i];
+   const i=offers.findIndex(o=>!o.retired&&o.method===method),o=offers[i];
    const before={gold:s.gold,premium:s.premium,rc:s.reputation.coins,total:s.reputation.total,source:materialCount(o.source),item:materialCount(o.key)};
    test('market '+method+' charges exactly one payment method and delivers amount',()=>kwMarketTrade(i,day)&&s.gold===before.gold-(method==='cash'?o.gold:0)&&s.premium===before.premium-(method==='crystal'?o.crystals:0)&&s.reputation.coins===before.rc-(method==='rc'?o.rc:0)&&s.reputation.total===before.total&&materialCount(o.key)===before.item+o.amount&&(method!=='material'||materialCount(o.source)===before.source-o.qty));
   }
-  const i=offers.findIndex(o=>o.method==='rc');
+  const i=offers.findIndex(o=>!o.retired&&o.method==='rc');
   test('RC purchase limit blocks repeated claim without change',()=>{const before=JSON.stringify(s);return !kwMarketTrade(i,day)&&JSON.stringify(s)===before});
-  const cash=offers.findIndex(o=>o.method==='cash'),g=s.gold;s.gold=0;
+  const cash=offers.findIndex(o=>!o.retired&&o.method==='cash'),g=s.gold;s.gold=0;
   test('insufficient cash has no side effects',()=>{const before=JSON.stringify(s);return !kwMarketTrade(cash,day)&&JSON.stringify(s)===before});s.gold=g;
-  const j=offers.findIndex((o,k)=>k>=4&&!kwActivityState().market.bought[k]);
+  const j=offers.findIndex((o,k)=>k>=4&&!o.retired&&!kwActivityState().market.bought[k]);
   capacity=false;test('full inventory cannot charge',()=>{const before=JSON.stringify(s);return !kwMarketTrade(j,day)&&JSON.stringify(s)===before});capacity=true;
   saveOk=false;test('save failure restores balance, goods, pending and stock',()=>{const before=JSON.stringify(s);return !kwMarketTrade(j,day)&&JSON.stringify(s)===before});saveOk=true;
   test('filters preserve original offer index and date',()=>{kwMarketFilter='rc';return kwMarketView(kwActivityState().market).includes('kwMarketTrade('+i+','+day+')')&&!kwMarketView(kwActivityState().market).includes('kwMarketTrade(0,')});
@@ -214,7 +211,7 @@ test('mine upgrades reject unresolved finds and encounters without spending reso
  const original=s,oldPage=page,oldDay=kwActivityDay,oldCapacity=capacity,oldReveal=kwBoardChestReveal,oldBlocked=kwBoardChestBlocked,oldGear=kwBoardChestGear;
  let day=22000,revealed=0,blocked=0,rolled=0;
  try{
-  test('milestone gates preserve progression',()=>[5,15,30].every((l,i)=>kwObjectiveSelect('daily',l,0).length===3+i)&&kwObjectiveSelect('weekly',34,0).length===19&&kwObjectiveSelect('weekly',35,0).length===20);
+  test('milestone gates preserve progression',()=>[5,15,50].every((l,i)=>kwObjectiveSelect('daily',l,0).length===3+i)&&kwObjectiveSelect('weekly',49,0).length===17&&kwObjectiveSelect('weekly',50,0).length===20);
   test('all chest odds sum to exactly 10000',()=>Object.values(KW_BOARD_CHEST_ODDS).flat().every(w=>w.reduce((a,b)=>a+b,0)===10000));
   test('mythic exactly 0.1 percent only in final weekly chest',()=>{for(const mode of ['daily','weekly'])for(let i=0;i<5;i++){let n=0;for(let k=0;k<10000;k++)if(kwBoardChestKind(mode,i,50,(k+.5)/10000)==='myth')n++;if(n!==(mode==='weekly'&&i===4?10:0))return false}return true});
   test('special gear respects level gates',()=>kwBoardChestKind('weekly',4,24,0)==='legendary'&&kwBoardChestKind('weekly',4,25,0)==='relic'&&kwBoardChestKind('weekly',4,30,0)==='set'&&kwBoardChestKind('weekly',4,50,0)==='myth');
@@ -247,7 +244,7 @@ results;
 
 const toolPreservationCases=`
 {const original=s,oldPage=page,oldInventory=inventory;
- try{s={level:40,gold:1000000,energy:100,premium:0,activities62:{tool:7}};page='Kristallmine';inventory={scrap:100,precision:100};
+ try{s={level:50,gold:1000000,energy:100,premium:0,activities62:{tool:7}};page='Kristallmine';inventory={scrap:100,precision:100};
   test('all valid mine tool levels zero through ten survive reads',()=>{for(let tool=0;tool<=10;tool++){s.activities62.tool=tool;if(kwActivityState().tool!==tool)return false;}return true});
   s.activities62.tool=7;
   test('paid upgrades seven through ten retain their level and charge exactly once',()=>{for(let next=8;next<=10;next++){const price=kwMinePrice(next-1),gold=s.gold,scrap=inventory.scrap,precision=inventory.precision;if(!kwMineUpgrade()||kwActivityState().tool!==next||s.gold!==gold-price.gold||inventory.scrap!==scrap-price.req.scrap||inventory.precision!==precision-price.req.precision)return false;}const before=JSON.stringify(s);return !kwMineUpgrade()&&JSON.stringify(s)===before});

@@ -520,7 +520,7 @@ const KW_BOARD_POOL=[
  {
   "id": "excavations_1",
   "counter": "excavations",
-  "min": 30,
+  "min": 50,
   "target": 1,
   "name": [
    "1 Abbauversuch in der Kristallmine",
@@ -531,7 +531,7 @@ const KW_BOARD_POOL=[
  {
   "id": "excavations",
   "counter": "excavations",
-  "min": 30,
+  "min": 50,
   "target": 3,
   "name": [
    "3 Abbauversuche in der Kristallmine",
@@ -542,7 +542,7 @@ const KW_BOARD_POOL=[
  {
   "id": "excavations_5",
   "counter": "excavations",
-  "min": 30,
+  "min": 50,
   "target": 5,
   "name": [
    "5 Abbauversuche in der Kristallmine",
@@ -566,11 +566,11 @@ const KW_BOARD_POOL=[
  {"id":"expeditions_3","counter":"expeditions","min":15,"target":3,"name":["3 Expeditionen abschließen","3 expeditions completed","3 завершённые экспедиции"]},
  {"id":"tower_1","counter":"tower","min":25,"target":1,"name":["1 Turmetage abschließen","1 tower floor cleared","1 пройденный этаж башни"]},
  {"id":"tower_3","counter":"tower","min":25,"target":3,"name":["3 Turmetagen abschließen","3 tower floors cleared","3 пройденных этажа башни"]},
- {"id":"excavations_2","counter":"excavations","min":30,"target":2,"name":["2 Abbauversuche in der Kristallmine","2 crystal mining attempts","2 попытки добычи в шахте"]},
- {"id":"excavations_4","counter":"excavations","min":30,"target":4,"name":["4 Abbauversuche in der Kristallmine","4 crystal mining attempts","4 попытки добычи в шахте"]}
+ {"id":"excavations_2","counter":"excavations","min":50,"target":2,"name":["2 Abbauversuche in der Kristallmine","2 crystal mining attempts","2 попытки добычи в шахте"]},
+ {"id":"excavations_4","counter":"excavations","min":50,"target":4,"name":["4 Abbauversuche in der Kristallmine","4 crystal mining attempts","4 попытки добычи в шахте"]}
 ];
 function kwBoardSelect(day,level){let groups=[...new Set(KW_BOARD_POOL.filter(t=>level>=t.min).map(t=>t.counter))];if(groups.length<10)return [];return Array.from({length:Math.min(15,groups.length)},(_,i)=>{let k=((day+i)%groups.length+groups.length)%groups.length,variants=KW_BOARD_POOL.filter(t=>t.counter===groups[k]&&level>=t.min);return variants[((day+k+Math.floor(day/groups.length))%variants.length+variants.length)%variants.length]})}
-function kwBoardLegacyTasks(level){return ['wins','arena','training','shifts','memory','rooms','purchases','missions',level>=7?'searches':'wins_more',level>=30?'excavations':level>=10?'sacrifices':'arena_more'].map(id=>KW_BOARD_POOL.find(t=>t.id===id))}
+function kwBoardLegacyTasks(level){return ['wins','arena','training','shifts','memory','rooms','purchases','missions',level>=7?'searches':'wins_more',level>=50?'excavations':level>=10?'sacrifices':'arena_more'].map(id=>KW_BOARD_POOL.find(t=>t.id===id))}
 function kwTaskTemplateId(id){return String(id).replace(/^r\d+__/,'')}
 function kwTaskInstanceId(p,id){p.repeatSeq=(p.repeatSeq||0)+1;return 'r'+p.repeatSeq+'__'+id}
 function kwTaskNextId(p,mode){
@@ -597,7 +597,7 @@ const KW_DAILY_COMBOS=[
  {id:'training',min:5,name:['Disziplin','Discipline','Дисциплина'],goals:{training:3,shifts:1}},
  {id:'trade',min:5,name:['Geschäftiger Tag','Busy day','Деловой день'],goals:{purchases:2,memory:1}},
  {"id":"frontier","min":15,"name":["Grenzgänger","Frontier runner","Пограничник"],"goals":{"expeditions":1,"missions":2}},
- {"id":"deep","min":30,"name":["Tiefenrausch","Deep rush","Рывок в глубины"],"goals":{"excavations":3,"searches":2}},
+ {"id":"deep","min":50,"name":["Tiefenrausch","Deep rush","Рывок в глубины"],"goals":{"excavations":3,"searches":2}},
  {"id":"discipline-alt","group":"training","min":5,"name":["Feierabendtraining","After-hours training","Тренировка после смены"],"goals":{"training":4,"energySpent":30}},
  {"id":"night-alt","group":"training","min":5,"name":["Nachtwache","Night watch","Ночной дозор"],"goals":{"shifts":1,"wins":4}},
  {"id":"deal-alt","group":"trade","min":5,"name":["Schnäppchenjäger","Bargain hunter","Охотник за скидками"],"goals":{"purchases":3,"arenaPlayed":2}},
@@ -605,7 +605,7 @@ const KW_DAILY_COMBOS=[
  {"id":"recycle-alt","group":"trade","min":10,"name":["Resteverwertung","Recycling run","Переработка"],"goals":{"sacrifices":2,"searches":2}},
  {"id":"frontier-alt","group":"frontier","min":15,"name":["Expeditionsschutz","Expedition escort","Охрана экспедиции"],"goals":{"expeditions":1,"wins":5}},
  {"id":"tower-alt","group":"frontier","min":25,"name":["Höhenluft","High altitude","На высоте"],"goals":{"tower":2,"energySpent":40}},
- {"id":"deep-alt","group":"deep","min":30,"name":["Kristallfieber","Crystal fever","Кристальная лихорадка"],"goals":{"excavations":4,"energySpent":40}}
+ {"id":"deep-alt","group":"deep","min":50,"name":["Kristallfieber","Crystal fever","Кристальная лихорадка"],"goals":{"excavations":4,"energySpent":40}}
 ];
 const KW_WEEKLY_COMBOS=[
  {id:'combat',min:5,name:['Straßenlegende','Street legend','Легенда улиц'],goals:{wins:35,missions:15,energySpent:300}},
@@ -620,14 +620,14 @@ const KW_WEEKLY_COMBOS=[
  {id:'recycle',min:10,name:['Kreislaufwirtschaft','Recycling expert','Мастер переработки'],goals:{sacrifices:8,searches:8}},
  {id:'expedition',min:15,name:['Fernreisender','Long-range traveller','Дальний путешественник'],goals:{expeditions:3,missions:10}},
  {id:'tower',min:25,name:['Aufstieg','Ascension','Восхождение'],goals:{tower:10,wins:20}},
- {id:'mine',min:30,name:['Tiefenforscher','Deep explorer','Исследователь глубин'],goals:{excavations:12,energySpent:300}},
+ {id:'mine',min:50,name:['Tiefenforscher','Deep explorer','Исследователь глубин'],goals:{excavations:12,energySpent:300}},
  {"id":"logistics","min":20,"name":["Logistiknetz","Logistics network","Логистическая сеть"],"goals":{"expeditions":2,"purchases":8,"shifts":3}},
- {"id":"elite","min":35,"name":["Elite-Auftrag","Elite contract","Элитный контракт"],"goals":{"tower":8,"excavations":10,"wins":30}},
+ {"id":"elite","min":50,"name":["Elite-Auftrag","Elite contract","Элитный контракт"],"goals":{"tower":8,"excavations":10,"wins":30}},
  {"id":"scavenger","min":7,"name":["Schrott-Expedition","Scrap expedition","Экспедиция за ломом"],"goals":{"searches":20,"energySpent":500}},
  {"id":"reclaimer","min":10,"name":["Ressourcen-Kreislauf","Resource cycle","Цикл ресурсов"],"goals":{"sacrifices":12,"purchases":8}},
  {"id":"pathfinder","min":15,"name":["Weitgereist","Well travelled","Путешественник"],"goals":{"expeditions":5,"missions":20}},
  {"id":"tower-master","min":25,"name":["Turmmeister","Tower master","Мастер башни"],"goals":{"tower":15,"wins":35}},
- {"id":"deep-miner","min":30,"name":["Tiefenabbau","Deep mining","Глубинная добыча"],"goals":{"excavations":20,"searches":15}},
+ {"id":"deep-miner","min":50,"name":["Tiefenabbau","Deep mining","Глубинная добыча"],"goals":{"excavations":20,"searches":15}},
  {"id":"arena-alt","group":"arena","min":5,"name":["Gladiator","Gladiator","Гладиатор"],"goals":{"arenaPlayed":20,"arena":6}},
  {"id":"training-alt","group":"training","min":5,"name":["Kampftraining","Combat training","Боевая подготовка"],"goals":{"training":15,"wins":25}},
  {"id":"shift-alt","group":"shift","min":5,"name":["Nachtpatrouille","Night patrol","Ночной патруль"],"goals":{"shifts":4,"arenaPlayed":10}},
@@ -640,8 +640,8 @@ const KW_WEEKLY_COMBOS=[
  {"id":"expedition-alt","group":"expedition","min":15,"name":["Grenzregion","Borderlands","Пограничье"],"goals":{"expeditions":4,"wins":20}},
  {"id":"logistics-alt","group":"logistics","min":20,"name":["Versorgungskette","Supply chain","Цепочка поставок"],"goals":{"expeditions":3,"searches":10,"purchases":5}},
  {"id":"tower-alt","group":"tower","min":25,"name":["Turmwächter","Tower guardian","Страж башни"],"goals":{"tower":12,"arena":5}},
- {"id":"mine-alt","group":"mine","min":30,"name":["Kristalljagd","Crystal hunt","Охота за кристаллами"],"goals":{"excavations":15,"searches":10}},
- {"id":"elite-alt","group":"elite","min":35,"name":["Unterwelt-Marathon","Underworld marathon","Марафон подземного мира"],"goals":{"tower":10,"expeditions":4,"excavations":8}}
+ {"id":"mine-alt","group":"mine","min":50,"name":["Kristalljagd","Crystal hunt","Охота за кристаллами"],"goals":{"excavations":15,"searches":10}},
+ {"id":"elite-alt","group":"elite","min":50,"name":["Unterwelt-Marathon","Underworld marathon","Марафон подземного мира"],"goals":{"tower":10,"expeditions":4,"excavations":8}}
 ];
 const KW_OBJECTIVE_LABELS={
  wins:['Kampfsiege','Fight wins','Победы в боях'],missions:['Abenteuer','Adventures','Приключения'],arena:['Arena-Siege','Arena wins','Победы на арене'],arenaPlayed:['Arenakämpfe','Arena fights','Бои на арене'],energySpent:['Ausdauer verbraucht','Energy spent','Потрачено энергии'],training:['Attributpunkte','Attribute points','Очки характеристик'],shifts:['Nachtdienste','Night shifts','Ночные смены'],purchases:['Händlerkäufe','Shop purchases','Покупки'],memory:['Pfandspiel-Siege','Memory wins','Победы в игре на память'],searches:['Schrottsuchen','Scrap searches','Поиски лома'],sacrifices:['Verwertungen','Sacrifices','Предметы на переработку'],expeditions:['Expeditionen','Expeditions','Экспедиции'],tower:['Turmetagen','Tower floors','Этажи башни'],excavations:['Abbauversuche','Mining attempts','Попытки добычи']

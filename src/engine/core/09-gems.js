@@ -29,7 +29,8 @@ function chooseSocket(id,index){if(s.level<20)return;let i=gemItem(id);if(!i||so
 const gemMaterialSlot=materialSlot;materialSlot=function(i,fn){let g=gemData(i.material);return g?gemMaterialSlot(i,fn).replace('--r:#b9a77e','--r:'+g.family.color).replace('>M</span>','>'+g.tier+'</span>'):gemMaterialSlot(i,fn)};
 const gemMaterialDetail=materialDetail;materialDetail=function(i){let g=gemData(i.material);if(!g)return gemMaterialDetail(i);$('modal').hidden=false;$('modal').innerHTML=`<div class="sheet"><div class="row"><b>${hubLabel('Edelstein','Gem','Самоцвет')}</b><button onclick="closeItem()">×</button></div><div class="itemintro"><img src="${materialArt(i.material)}"><h3>${materialName(i.material)}</h3></div><b class="gain">+${fmt(gemPower(g.tier))} ${gemStat(g)}</b><p>${hubLabel(...materialDef(i.material).d)}</p><small>${hubLabel('Im Stapel','In stack','В стопке')}: ${i.qty}/${STACK_CAP}</small><button class="primary" onclick="go('Edelsteinwerkbank')">${hubLabel('Zur Werkbank','To workbench','К верстаку')}</button>${inventoryItemActions(i)}</div>`};
 function gemDropTier(l,rng=Math.random){let max=Math.min(100,1+Math.floor(Math.max(0,l-1)/20));return rng()<.55?max:1+Math.min(max-1,Math.floor(rng()*max));}
-function grantBattleGem(b){if(s.level<20||!b.win||b.o.arena)return;let chance=b.o.d!==undefined?.25:b.o.tower?.10:b.o.cost===15?.16:b.o.cost===10?.10:.06;if(!battleDropRoll(chance,b))return;let tier=gemDropTier(Math.min(b.o.l||1,b.playerLevel??s.level)),k=gemId(pick(GEM_FAMILIES).id,Math.min(100,tier));if(addMaterial(k,1)){b.gemDrop=k;battleLog(b,hubLabel('Edelstein gefunden: ','Gem found: ','Найден камень: ')+materialName(k),'outgoing',true)}}
+// Fresh attribute gems come exclusively from the mine. Existing gems and sockets are preserved.
+function grantBattleGem(b){return false}
 const GEM_FUSION_SLOTS=5;
 // Preserve a running legacy job with its original output and deadlines.
 function gemLab(state=s){let lab=state.gemLab;if(!lab||typeof lab!=='object'||Array.isArray(lab))lab=state.gemLab={};const validJob=j=>!!j&&typeof j==='object'&&!Array.isArray(j)&&gemData(j.out)&&Number.isSafeInteger(j.start)&&j.start>=0&&Number.isSafeInteger(j.end)&&j.end>=j.start;if(!Array.isArray(lab.jobs)){lab.jobs=Array(GEM_FUSION_SLOTS).fill(null);if(validJob(lab.job))lab.jobs[0]=lab.job;}delete lab.job;if(lab.jobs.length>GEM_FUSION_SLOTS)lab.jobs.length=GEM_FUSION_SLOTS;for(let i=0;i<lab.jobs.length;i++)if(!validJob(lab.jobs[i]))lab.jobs[i]=null;while(lab.jobs.length<GEM_FUSION_SLOTS)lab.jobs.push(null);return lab}
@@ -119,7 +120,7 @@ function gemTransferCommit(k,mode,n){
  closeItem();save();render();return true;
 }
 function fusionRecipe(k,state=s,normalTime=false){let g=gemData(k);if(!g||g.tier>=100)return null;let t=g.tier,ms=Math.round(180000*t**1.15*(1-roomBonus(12,state.rooms[12])));return {req:{[k]:3,scrap:Math.ceil(t*1.5),bolts:t},cash:Math.ceil(250*t**1.7),duration:normalTime?ms:gmTime('fusion',ms),out:gemId(g.family.id,t+1)}}
-function canFuse(k){if(s.level<20)return false;let r=fusionRecipe(k);return !!r&&!battle?.running&&gemLab().jobs.some(j=>!j)&&s.gold>=r.cash&&Object.entries(r.req).every(([k,n])=>materialCount(k)>=n)}
+function canFuse(k){if(!kwFeatureAllowed('Edelsteinwerkbank'))return false;let r=fusionRecipe(k);return !!r&&!battle?.running&&gemLab().jobs.some(j=>!j)&&s.gold>=r.cash&&Object.entries(r.req).every(([k,n])=>materialCount(k)>=n)}
 function startFusion(k){if(!canFuse(k))return false;const r=fusionRecipe(k),jobs=gemLab().jobs,index=jobs.findIndex(j=>!j);if(index<0||!consumeMaterials(r.req))return false;s.gold-=r.cash;const now=Date.now();jobs[index]={out:r.out,start:now,end:now+r.duration};AudioGame.fx?.('fusionStart');save();render();return true}
 function collectFusion(index){if(s.level<20||!Number.isInteger(index)||index<0||index>=GEM_FUSION_SLOTS||battle?.running)return false;const jobs=gemLab().jobs,j=jobs[index];if(!j||Date.now()<j.end||addMaterial(j.out,1)!==1)return false;jobs[index]=null;AudioGame.fx?.('fusionCollect');save();render();return true}
 let selectedGem=null,gemLabFilter='all',gemLabStatusStamp='';
@@ -162,8 +163,8 @@ function updateGemLabClock(){
  }
  if($('kwFusionRecipes')&&$('modal').hidden&&gemLabStatus()!==gemLabStatusStamp)render();
 }
-const baseRoomsView=roomsView;roomsView=function(){return baseRoomsView()+`<button onclick="go('Edelsteinwerkbank')">◇ ${hubLabel('Edelsteinwerkbank','Gem workbench','Верстак самоцветов')}${s.level<20?' · '+kwLock54(20):''}</button>`};
-const baseRoomDetail=roomDetail;roomDetail=function(i){baseRoomDetail(i);if(i===12&&s.level>=20)$('modal').querySelector('.sheet')?.insertAdjacentHTML('beforeend',`<button onclick="go('Edelsteinwerkbank')">${hubLabel('Werkbank öffnen','Open workbench','Открыть верстак')}</button>`)};
+const baseRoomsView=roomsView;roomsView=function(){return baseRoomsView()+`<button onclick="go('Edelsteinwerkbank')">◇ ${hubLabel('Edelsteinwerkbank','Gem workbench','Верстак самоцветов')}${!kwFeatureAllowed('Edelsteinwerkbank')?' · '+kwLock54(50):''}</button>`};
+const baseRoomDetail=roomDetail;roomDetail=function(i){baseRoomDetail(i);if(i===12&&kwFeatureAllowed('Edelsteinwerkbank'))$('modal').querySelector('.sheet')?.insertAdjacentHTML('beforeend',`<button onclick="go('Edelsteinwerkbank')">${hubLabel('Werkbank öffnen','Open workbench','Открыть верстак')}</button>`)};
 
 const socketSlot=slot;slot=function(i,...args){let html=socketSlot(i,...args);if(i?.locked)html=html.replace('</button>',`<span class="invLockBadge" title="${hubLabel('Gesperrt','Locked','Заблокирован')}">🔒</span></button>`);if(s.level<20||!i||isMaterial(i)||!socketList(i).length)return html;return html.replace('</button>',`<span class="socketBadge" title="${hubLabel('Sockel','Sockets','Гнёзда')}">${socketList(i).map(k=>`<i style="background:${gemData(k)?.family.color||'transparent'}"></i>`).join('')}</span></button>`)};
 

@@ -1,0 +1,70 @@
+/* Mine UI: existing WebP artwork, opaque stone/metal surfaces, no icon font. */
+.kwMinePage{--mine-bg:#10171d;--mine-panel:#1c2932;--mine-ink:#e7e2d4;--mine-muted:#a5b6be;--mine-line:#665e49;--mine-gold:#e0b56c;--mine-cyan:#64e7fa;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;background:var(--mine-bg);color:var(--mine-ink);padding:10px;border:1px solid var(--mine-line);border-radius:5px;flex:1;scrollbar-width:thin}
+.kwMinePage *{box-sizing:border-box}
+.kwMinePage h2,.kwMinePage h3,.kwMinePage small{margin:0}
+.kwMinePage small{display:block;color:var(--mine-muted);font-size:11px;line-height:1.45}
+.kwMinePage button{min-width:0;min-height:36px;border-radius:3px;border:1px solid #6b7066;background:linear-gradient(#29363e,#172129);color:var(--mine-ink);padding:7px 10px;font-size:12px;line-height:1.3}
+.kwMinePage button.primary{background:linear-gradient(#b89352,#806335);border-color:#d0ad6c;color:#fff3d4}
+.kwMinePage button:disabled{opacity:.42}
+.kwMinePage button:focus-visible{outline:2px solid var(--mine-cyan);outline-offset:3px}
+.kwMineHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 12px;border-bottom:2px solid var(--mine-line);background:linear-gradient(100deg,#252c2e,#101b23 65%,#153b46)}
+.kwMineHeader h2{font:700 clamp(16px,2.4vw,23px)/1.2 Georgia,serif;color:#edcf97;letter-spacing:1.5px}
+.kwMineHeader>img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 9px #47d7ee66)}
+.kwMineStats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:5px 3px;font-size:12px}
+.kwMineStats>span:last-child{color:var(--mine-cyan)}
+.kwMineAlert{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#372822;border-left:2px solid #d88c62;padding:6px 9px;font-size:12px;color:#edaf92}
+.kwMineMapTools{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mine-muted);font-size:11px}
+.kwMineMapTools>div{display:flex;gap:5px}
+.kwMineMapTools button{font-size:11px;padding:5px 8px}
+.kwMineBoard{position:relative;min-height:310px;height:clamp(310px,43vh,440px);flex-shrink:0;border:2px solid #626051;border-radius:3px;overflow:hidden;isolation:isolate;background:#070e14;box-shadow:inset 0 0 30px #000;touch-action:none;user-select:none;cursor:grab}
+.kwMineBoard:active{cursor:grabbing}
+.kwMineRock,.kwMineMist{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-3;object-fit:cover}
+.kwMineRock{opacity:.55;filter:saturate(.6) brightness(.55) contrast(1.3)}
+.kwMineMist{z-index:-2;background:radial-gradient(ellipse at 50% 40%,#12607728,transparent 55%),linear-gradient(180deg,#07101840,#07101870 60%,#050a10 100%)}
+.kwMineRoutes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kwMineTunnel,.kwMineTunnelBase{fill:none;stroke:#85724f;stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.kwMineTunnelBase{stroke:#0a1015;stroke-width:14;filter:drop-shadow(0 1px 1px #8c806377)}
+.kwMineTunnel.isNext{stroke:var(--mine-cyan);stroke-width:3;filter:drop-shadow(0 0 5px #47d7ee99)}
+.kwMinePage button.kwMineNode{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:46px;height:46px;min-height:0;padding:3px;border:2px solid #727061;border-radius:5px;background:radial-gradient(ellipse at 50% 70%,#1d4b58,#111a21 75%);box-shadow:inset 0 0 0 2px #0a1116,0 3px 7px #0009;z-index:2;cursor:inherit}
+.kwMineNode>img{width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:2px}
+.kwMinePage button.kwMineNode.isCamp{width:52px;height:52px;padding:0;border-color:#94bfa6}
+.kwMinePage button.kwMineNode.isWall{padding:0}
+.kwMinePage button.kwMineNode.isHere{border-color:var(--mine-gold);box-shadow:0 0 0 3px #564531,0 0 16px #e0b56c44}
+.kwMinePage button.kwMineNode.isSelected{outline:2px solid var(--mine-cyan);outline-offset:3px;box-shadow:0 0 17px #47d7ee55}
+.kwMinePage button.kwMineNode.isCleared:not(.isCamp):not(.isHere){filter:saturate(.25);opacity:.7}
+.kwMinePage button.kwMineNode.isThreatened{border-color:#ee8d75;box-shadow:0 0 16px #d65b3355}
+.kwMineNode img.kwMinePlayer{position:absolute;right:-5px;bottom:-6px;width:24px;height:24px;border:1px solid var(--mine-gold);object-fit:cover;border-radius:50%;box-shadow:0 1px 4px #000}
+.kwMineNodeFlag{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);color:#ffc7a6;background:#3c1715;padding:1px 3px;font-size:9px;white-space:nowrap;pointer-events:none}
+.kwMineDeeper{position:absolute;bottom:5px;left:0;right:0;text-align:center;color:#8da6b6;letter-spacing:1.5px;font-size:9px;pointer-events:none}
+.kwMineMapNav{display:flex;gap:5px}
+.kwMineMapNav button{flex:1;font-size:11px;padding:5px}
+.kwMineDetails{border:1px solid #72644b;padding:12px;background:linear-gradient(135deg,#22313a,#151f27 75%);box-shadow:inset 0 1px #d5bd8a20}
+.kwMineDetailHead{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid #4f534a}
+.kwMineDetailHead>img{width:48px;height:48px;object-fit:contain;border-radius:3px;flex-shrink:0}
+.kwMineDetailHead h3{font-size:15px;color:#e6d7b8}
+.kwMineInfo,.kwMineCampSummary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;padding:5px 0}
+.kwMineInfo>span{color:var(--mine-muted)}
+.kwMineInfo>b{color:#e6d7b8}
+.kwMineActions{display:flex;gap:7px;margin-top:12px}
+.kwMineActions>button{flex:1;min-width:0}
+.kwMineProgress{height:6px;border-radius:3px;background:#36424b;overflow:hidden;margin:5px 0 10px}
+.kwMineProgress>i{display:block;height:100%;background:linear-gradient(90deg,#268bac,#6ce9f5)}
+.kwMineEncounter{display:grid;grid-template-columns:45px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #bb765c;background:#32241f}
+.kwMineEncounter>img{width:44px;height:44px;object-fit:cover;border-radius:3px}
+.kwMineEncounter b{font-size:12px;color:#eac99b}
+.kwMineEncounter>small{grid-column:1/-1}
+.kwMineCampSummary{padding-bottom:10px}
+.kwMineCampSummary strong{color:#91d6bb}
+.kwMineUpgrade{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #394b51}
+.kwMineUpgrade>img{width:32px;height:32px;object-fit:contain;border-radius:3px}
+.kwMineUpgrade b{font-size:12px;color:#e6d7b8}
+.kwMineUpgrade small{font-size:10px;overflow-wrap:anywhere}
+.kwMineFuture{border-top:1px solid #394b51;padding-top:8px}
+.kwMineEquipment{border:1px solid #475457;padding:8px;background:#16212a}
+.kwMineEquipment summary{font-size:11px;color:#c5b88e;cursor:pointer;min-height:24px}
+.kwMineLog{display:flex;flex-direction:column;gap:3px;padding:0 3px}
+.kwMineLog small{font-size:10px}
+.kwMineDanger{display:flex;flex-direction:column;gap:8px;color:#f1ad94}
+.kwMineFooter{text-align:center;padding:4px 0}
+@media(max-width:500px){.kwMinePage{padding:7px;gap:7px}.kwMineDetails{padding:10px}.kwMinePage button{min-height:40px;padding:7px}.kwMineMapTools button,.kwMineMapNav button{min-height:36px}.kwMineHeader h2{font-size:17px}.kwMineHeader{padding:8px 5px 10px}.kwMineEncounter{grid-template-columns:36px minmax(0,1fr)}.kwMineEncounter>img{width:36px;height:36px}.kwMineEncounter>button{grid-column:1/-1}.kwMinePage button.kwMineNode{width:44px;height:44px}.kwMinePage button.kwMineNode.isCamp{width:46px;height:46px}}
+@media(pointer:coarse){.kwMinePage button{min-height:44px}.kwMinePage button.kwMineNode{min-height:44px}}

@@ -246,7 +246,7 @@ function kwSimJobs(p,now,manage=false){
  if(q.shift&&q.shift.end<=now){q.gold+=q.shift.pay;kwSimCount(p,'cashEarned',q.shift.pay);kwSimCount(p,'shiftCash',q.shift.pay);q.shift=null;kwSimCount(p,'shifts')}
  if(q.hq){for(const [k,v] of Object.entries(q.hq.stock)){let n=Math.floor(v);if(!n)continue;let used=k==='cash'?(q.gold+=n,kwSimCount(p,'cashEarned',n),kwSimCount(p,'hqCashEarned',n),n):k==='xp'?(kwSimAward(p,0,n),n):kwSimMat(p,k,n);q.hq.stock[k]-=used;if(k!=='cash'&&k!=='xp')kwSimCount(p,'hqMaterial:'+k,used)}
   if(!q.hq.job&&typeof hqRecipe==='function'){let order=[0,1,2,3,5,4].sort((i,j)=>q.hq.lv[i]-q.hq.lv[j]);for(const i of order){let r=hqRecipe(i,q.hq.lv,true);if(q.gold>=r.cash*2&&kwSimConsume(p,r.mats)){q.gold-=r.cash;kwSimCount(p,'cashSpent',r.cash);kwSimCount(p,'hqCashSpent',r.cash);q.hq.job={i,end:now+r.duration};break}}}}
- if(q.level>=3&&!q.roomJob&&typeof roomCost==='function'){let order=[0,2,3,5,6,1,4,7,8,10,11,9,12].sort((i,j)=>q.rooms[i]-q.rooms[j]);for(const i of order){if((i===9&&q.level<10)||(i===12&&q.level<20))continue;let cost=roomCost(i,q);if(q.gold>=cost*2&&kwSimConsume(p,roomMaterials(i,q))){q.gold-=cost;kwSimCount(p,'cashSpent',cost);kwSimCount(p,'roomCash',cost);q.roomJob={i,end:now+roomDuration(i,q,true)};break}}}
+ if(q.level>=3&&!q.roomJob&&typeof roomCost==='function'){let order=[0,2,3,5,6,1,4,7,8,10,11,9,12].sort((i,j)=>q.rooms[i]-q.rooms[j]);for(const i of order){if((i===9&&q.level<10)||(i===12&&!kwFeatureAllowed('Edelsteinwerkbank',q.level)))continue;let cost=roomCost(i,q);if(q.gold>=cost*2&&kwSimConsume(p,roomMaterials(i,q))){q.gold-=cost;kwSimCount(p,'cashSpent',cost);kwSimCount(p,'roomCash',cost);q.roomJob={i,end:now+roomDuration(i,q,true)};break}}}
  return ride;
 }
 
@@ -268,7 +268,7 @@ function kwSimShrine(p,now,manage=false){
  }
 }
 function kwSimFusion(p,now){
- let q=p.state,a=kwSimModel(p);if(q.level<20||typeof fusionRecipe!=='function')return false;
+ let q=p.state,a=kwSimModel(p);if(!kwFeatureAllowed('Edelsteinwerkbank',q.level)||typeof fusionRecipe!=='function')return false;
  const lab=gemLab(q);for(let i=0;i<lab.jobs.length;i++){const j=lab.jobs[i];if(j&&j.end<=now&&kwSimMat(p,j.out,1)===1){lab.jobs[i]=null;kwSimCount(p,'fusions')}}
  const index=lab.jobs.findIndex(j=>!j);if(index<0)return false;
  let keys=Object.keys(a.material).filter(k=>a.material[k]>=3&&gemData(k)).sort((x,y)=>gemData(y).tier-gemData(x).tier);
@@ -390,7 +390,6 @@ function kwSimDrops(p,o,result){
  if(typeof materialPool==='function'&&roll(kwBattleMaterialChance(o)+(o.rideMaterialChance||0))){
   let pool=materialPool(o.l);if(pool.length){const m=pick(pool);if(kwMaterialDropAccepted(m.id)){let qty=o.d!==undefined?1+rand(3):o.cost===15?1+rand(2):1;if(o.rideMaterialDouble&&Math.random()<o.rideMaterialDouble)qty*=2;let n=kwSimMat(p,m.id,qty);kwSimCount(p,'materials',n)}}
  }
- if(q.level>=20&&typeof GEM_FAMILIES!=='undefined'&&roll(o.d!==undefined?.25:o.tower?.10:o.cost===15?.16:o.cost===10?.10:.06)){let k=gemId(pick(GEM_FAMILIES).id,gemDropTier(Math.min(o.l,result.level)));kwSimCount(p,'gemDrops',kwSimMat(p,k,1))}
 }
 function kwSimNextKey(p){
  if(typeof zones==='undefined')return;let q=p.state,k=zones.findIndex((z,i)=>dungeonKeyEligible(q,i));
@@ -417,11 +416,10 @@ function kwSimSideOffer(p,now){
 }
 function kwSimActivity(p,now){
  if(typeof KW_SCRAP_OPTIONS==='undefined'||typeof KW_MINE_DEPTHS==='undefined')return null;
- let q=p.state,a=kwSimModel(p),mine=q.level>=30&&Math.random()<.3;if(q.level<7)return null;
+ let q=p.state,a=kwSimModel(p),mine=kwFeatureAllowed('Kristallmine',q.level)&&(!!q.mine?.job||Math.random()<.3);if(q.level<7)return null;
  let index=0,find={},area=mine?'Kristallmine':'Schrottplatz';
- if(mine){let tool=a.tool||0,req=kwMinePrice(tool);if(tool<10&&q.gold>=req.gold*3&&kwSimConsume(p,req.req)){q.gold-=req.gold;kwSimCount(p,'cashSpent',req.gold);kwSimCount(p,'mineCash',req.gold);a.tool=++tool}
-  let options=KW_MINE_DEPTHS.map((v,i)=>[v,i]).filter(([v])=>tool>=v.tool&&q.energy>=v.cost);if(!options.length)return null;let [v,i]=options.at(-1);index=i;if(!kwSimSpend(p,v.cost,now))return null;kwSimCount(p,'excavations');let r=Math.random();if(r<kwMineChance(tool)+v.bonus)find.crystals=Math.random()<.10+.05*i?2:1;else if(r<.60+.04*i&&MATERIAL_GATES[v.material]<=q.level){find.key=v.material;find.qty=i===2&&Math.random()<.25?2:1}
- }else{let options=KW_SCRAP_OPTIONS.map((v,i)=>[v,i]).filter(([v])=>q.level>=(v.min||7)&&q.energy>=v.cost);if(!options.length)return null;let [v,i]=pick(options);index=i;if(!kwSimSpend(p,v.cost,now))return null;kwSimCount(p,'searches');let pool=materialPool(q.level).filter(m=>v.common?MATERIAL_GATES[m.id]===1:i===1?MATERIAL_GATES[m.id]>=8:true);if(!pool.length)pool=materialPool(q.level);if(v.bulk){let advanced=pool.filter(m=>MATERIAL_GATES[m.id]>=8);if(advanced.length&&Math.random()<.55)pool=advanced}if(pool.length&&Math.random()<v.chance){find.key=pick(pool).id;find.qty=v.bulk?3+rand(4):Math.random()<v.double?2:1}}
+ if(mine)return kwSimMineAction(p,now);
+ {let options=KW_SCRAP_OPTIONS.map((v,i)=>[v,i]).filter(([v])=>q.level>=(v.min||7)&&q.energy>=v.cost);if(!options.length)return null;let [v,i]=pick(options);index=i;if(!kwSimSpend(p,v.cost,now))return null;kwSimCount(p,'searches');let pool=materialPool(q.level).filter(m=>v.common?MATERIAL_GATES[m.id]===1:i===1?MATERIAL_GATES[m.id]>=8:true);if(!pool.length)pool=materialPool(q.level);if(v.bulk){let advanced=pool.filter(m=>MATERIAL_GATES[m.id]>=8);if(advanced.length&&Math.random()<.55)pool=advanced}if(pool.length&&Math.random()<v.chance){find.key=pick(pool).id;find.qty=v.bulk?3+rand(4):Math.random()<v.double?2:1}}
  if(Math.random()<KW_ACTIVITY_ENCOUNTER_CHANCE){let l=q.level,type=pick(KW_ACTIVITY_FOES[area]);return {activity:area,type,l,cost:[5,10,15][index],g:Math.round(26+13*l),x:Math.round(18+10*l),difficulty:.90+.06*index,variance:1,find}}
  kwSimFind(p,find);return {};
 }
@@ -449,6 +447,7 @@ function kwSimBoard(p,day){
 }
 function kwSimFinishFight(p,o,r,now){
  let q=p.state,a=kwSimModel(p);
+ if(o.mineBoard){const m=kwMineEnsure(q),j=m.job;if(j&&j.start===o.mineStart&&j.wave===o.mineWave){if(r.won)j.wave++;else m.job=null}return}
  if(o.expedition){if(r.won){let e=a.expedition;if(e){e.hpRatio=Math.max(.01,r.hpRatio);e.cash+=o.g;e.xp+=o.x;q.codex.foes[foeKey(o)]=true;if(e.danger>0&&Math.random()<.35)e.danger--;kwSimExpAdvance(p)}}else kwSimExpFinish(p,false);kwSimCount(p,r.won?'expeditionWins':'expeditionDefeats');return}
  let mission=o.d===undefined&&!o.tower&&!o.activity;
  if(mission){

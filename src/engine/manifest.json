@@ -47,6 +47,9 @@
     "src/engine/features/04-interface-updates.js",
     "src/engine/features/08-activities.js",
     "src/engine/features/activities/gathering.js",
+    "src/engine/features/activities/mine-model.js",
+    "src/engine/features/activities/mine-runtime.js",
+    "src/engine/features/activities/mine-view.js",
     "src/engine/features/activities/daily-board.js",
     "src/engine/features/activities/market-view-runtime.js",
     "src/engine/features/05-onboarding.js",
@@ -74,6 +77,7 @@
     "src/styles/engine/13-rank-simulation.css",
     "src/styles/engine/14-gm-shop.css",
     "src/styles/engine/15-cosmetics.css",
-    "src/styles/engine/16-player-portraits.css"
+    "src/styles/engine/16-player-portraits.css",
+    "src/styles/engine/17-mine-map.css"
   ]
 }
