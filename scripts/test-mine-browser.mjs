@@ -22,6 +22,7 @@ try{
  assert.equal(await page.locator('#modal').innerText().then(x=>x.includes('50')),true);
  await page.evaluate(()=>{closeItem();s.level=50;s.stats=[100000,100000,100000,100000,100000];s.energy=100;s.gold=1000000;addMaterial('scrap',500);addMaterial('bolts',500);save();go('Kristallmine')});
  await page.waitForSelector('#kwMineBoard');
+ assert.equal(await page.locator('.kwMineNodeOverlay').count(),0,'Initial view is the map without a permanently open detail section');
  assert(await page.evaluate(()=>JSON.parse(kwSavedRaw).mine.seed===s.mine.seed),'First map seed is saved before any movement');
  await page.evaluate(()=>{kwMineState().seed=1234;render()});
  trace('map ready');
@@ -29,6 +30,7 @@ try{
  assert.equal(await page.getByRole('heading',{name:/^Kristallmine$/i}).count(),1);assert.equal(await page.locator('.kwMineMapNav,.kwMineSupply,.kwMineLog,.kwMineFooter,.kwMineEquipment').count(),0);
  assert.equal(await page.locator('[data-mine-node="0:0"] img').first().getAttribute('src').then(x=>x.includes('kw_mine_camp.webp')),true);
  await page.locator('[data-mine-node="1:0"]').click();
+ assert(await page.getByRole('dialog',{name:'Knotendetails',exact:true}).isVisible(),'Node actions open on the map');
  await page.getByRole('button',{name:'Hierhin gehen · 2 Ausdauer',exact:true}).click();
  assert.equal(await page.evaluate(()=>s.mine.position),'1:0');
  const preview=await page.locator('.kwMineDetails').innerText();assert(preview.includes('Edelsteinchance'));assert(!/Rubin|Smaragd|Saphir|Amethyst|Topas/.test(preview),'Gem family is not predetermined by the map');
@@ -36,7 +38,7 @@ try{
  const job=await page.evaluate(()=>JSON.parse(JSON.stringify(s.mine.job)));assert.equal(job.end-job.start,180000);
  assert(!(await page.locator('.kwMineDetails').innerText()).includes('gem:'),'Random gem outcome stays sealed until collection');
  trace('job started');
- await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine')});assert.deepEqual(await page.evaluate(()=>s.mine.job),job);
+ await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine');kwMineFocus(s.mine.job.node)});assert.deepEqual(await page.evaluate(()=>s.mine.job),job);
  // Fast-forward the paid job, then use actual combat for every non-fleeing wave.
  await page.evaluate(()=>{const j=s.mine.job,delta=Date.now()-j.end-1;j.start+=delta;j.end+=delta;for(const w of j.waves)w.at+=delta;save();go('Held');kwMineClock()});assert(await page.evaluate(()=>!battle&&!!kwActivityState().encounter),'Inactive mine does not auto-start combat');
  await page.evaluate(()=>{go('Kristallmine');kwMineEquipmentOpen();kwMineClock()});assert(await page.evaluate(()=>!battle),'Equipment dialog pauses automatic combat');await page.evaluate(()=>closeItem());
@@ -82,21 +84,29 @@ try{
  await context.setOffline(false);
  trace('offline reload complete');
  // Camp attacks/occupation retain upgrades; recapture runs through the real combat path.
- await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.nextRaid=Date.now()-1900000;c.status='safe';kwMineSettle();render()});
+ await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.nextRaid=Date.now()-1900000;c.status='safe';kwMineSettle();kwMineFocus('1:0');render()});
  assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'occupied');
  await page.getByRole('button',{name:'Zurückerobern',exact:true}).click();await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
  // Panning changes the view only. Selection and traversal remain separate.
  trace('recapture complete');
  const position=await page.evaluate(()=>s.mine.position);await page.getByRole('button',{name:'Standort',exact:true}).click();
- const board=await page.locator('#kwMineBoard').boundingBox(),section=await page.locator('.kwMineMapTools>span').innerText();
+ const board=await page.locator('#kwMineBoard').boundingBox(),section=await page.locator('#kwMineMapDepth').innerText();
  trace('drag start');
- await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});assert(await page.locator('#kwMineMapLayer').evaluate(el=>!!el.style.transform),'Map moves before releasing the pointer');await page.mouse.up();assert.notEqual(await page.locator('.kwMineMapTools>span').innerText(),section,'Dragging pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());await page.locator('#kwMineBoard').hover();const camera=await page.evaluate(()=>kwMineCamera.depth);await page.mouse.wheel(0,50);assert(await page.evaluate(before=>kwMineCamera.depth>before,camera),'Wheel pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);
+ await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});assert(await page.locator('#kwMineMapLayer').evaluate(el=>!!el.style.transform),'Map moves before releasing the pointer');await page.mouse.up();assert.notEqual(await page.locator('#kwMineMapDepth').innerText(),section,'Dragging pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());await page.locator('#kwMineBoard').hover();const zoom=await page.evaluate(()=>kwMineZoom);await page.mouse.wheel(0,-100);assert(await page.evaluate(before=>kwMineZoom>before,zoom),'Wheel zooms the map');assert.equal(await page.evaluate(()=>s.mine.position),position);
+ const touch=await context.newCDPSession(page),touchBoard=await page.locator('#kwMineBoard').boundingBox(),cx=touchBoard.x+touchBoard.width/2,cy=touchBoard.y+touchBoard.height*.55,pinchBefore=await page.evaluate(()=>kwMineZoom);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-35,y:cy,id:1},{x:cx+35,y:cy,id:2}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-65,y:cy,id:1},{x:cx+65,y:cy,id:2}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert(await page.evaluate(before=>kwMineZoom>before&&!kwMineIsPanning(),pinchBefore),'Two-finger pinch zooms and releases the camera');assert.equal(await page.evaluate(()=>s.mine.position),position);await touch.detach();
  for(const width of [320,390,736,1280]){
   trace('layout '+width);
   await page.setViewportSize({width,height:900});await page.evaluate(()=>render());
-  const layout=await page.evaluate(()=>{const el=document.querySelector('.kwMinePage'),board=document.getElementById('kwMineBoard');return {overflow:el.scrollWidth>el.clientWidth+1,board:board.getBoundingClientRect().width,images:[...el.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth>0)}});
-  assert.equal(layout.overflow,false,`No horizontal overflow at ${width}px`);assert(layout.board>180);assert(layout.images);
+  const layout=await page.evaluate(()=>{const el=document.querySelector('.kwMinePage'),board=document.getElementById('kwMineBoard');return {overflow:el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1,board:board.getBoundingClientRect().width,filled:Math.abs(board.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom)<3,images:[...el.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth>0)}});
+  assert.equal(layout.overflow,false,`No horizontal overflow at ${width}px`);assert(layout.board>180);assert(layout.filled,'Map fills the available page to the bottom');assert(layout.images);
  }
+ await page.setViewportSize({width:320,height:640});await page.evaluate(()=>{kwMineFocus('1:0')});
+ assert(await page.locator('.kwMineNodeOverlay').evaluate(el=>{const panel=el.getBoundingClientRect(),map=document.querySelector('.kwMineMapStage').getBoundingClientRect(),root=document.querySelector('.kwMinePage');return panel.left>=map.left&&panel.right<=map.right+1&&panel.bottom<=map.bottom+1&&panel.top>=map.top&&root.scrollHeight<=root.clientHeight+1}),'Node card stays inside the full-height map on a short mobile screen');
+ await page.evaluate(()=>kwMineClosePanel());assert.equal(await page.locator('.kwMineNodeOverlay').count(),0);
  if(process.env.KW_MINE_SCREENSHOT_DIR){mkdirSync(process.env.KW_MINE_SCREENSHOT_DIR,{recursive:true});for(const width of [390,736]){await page.setViewportSize({width,height:1100});await page.evaluate(()=>{kwMineCenter();document.querySelector('.kwMinePage').scrollTop=0});await page.screenshot({path:join(process.env.KW_MINE_SCREENSHOT_DIR,`mine-game-${width}.png`)})}}
  const sources=await page.evaluate(()=>{const before=gemStashCount('gem:ruby:1');grantBattleGem({win:true,o:{},playerLevel:50});return {unchanged:gemStashCount('gem:ruby:1')===before,market:kwMarketOffers(kwActivityDay()).filter(o=>!o.retired).some(o=>gemData(o.key))}});assert(sources.unchanged);assert.equal(sources.market,false);
  const saved=await page.evaluate(()=>JSON.parse(JSON.stringify(s)));

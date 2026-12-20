@@ -37,13 +37,22 @@ function kwMineDetailMarkup(m){
 }
 function kwMineView(){
  if(!kwFeatureAllowed('Kristallmine'))return '<div class="panel stack"><b>'+hubLabel('Mine und Edelsteinwerkbank ab Level 50.','Mine and gem workbench unlock at level 50.','Шахта и верстак открываются с уровня 50.')+'</b>'+kwActivityPending()+'</div>';
- const firstVisit=!s.mine,m=kwMineState(),L=hubLabel,a=kwActivityState(),threat=Object.keys(m.camps).find(id=>m.camps[id].status!=='safe');
+ const firstVisit=!s.mine,m=kwMineState(),L=hubLabel;
  // Persist the seed before presenting its deposits, even if the player only
  // looks at the initial map and immediately reloads.
  if(firstVisit&&!save()){delete s.mine;return '<div class="panel stack"><b>'+L('Die Minenkarte konnte nicht gespeichert werden.','The mine map could not be saved.','Не удалось сохранить карту шахты.')+'</b>'+kwMineButton(L('Erneut versuchen','Try again','Повторить'),'render()')+'</div>'}
- return `<div class="kwMinePage"><header class="kwMineHeader"><div><h2>${L('KRISTALLMINE','CRYSTAL MINE','КРИСТАЛЬНАЯ ШАХТА')}</h2></div><img src="${KW_MINE_ART.crystal}" alt=""></header><div class="kwMineStats"><b>${L('Tiefe','Depth','Глубина')} ${kwMineCoords(m.position).depth}</b><span>${Object.keys(m.camps).length} ${L('Lager','Camps','Лагеря')}</span><span>+${Math.round(kwMineEfficiency(m)*100)} % ${L('Effizienz','Efficiency','Эффективность')}</span></div>${threat?'<div class="kwMineAlert"><span>'+L('Ein Lager braucht deine Hilfe.','A camp needs your help.','Лагерю нужна помощь.')+'</span>'+kwMineButton(L('Ansehen','Inspect','Осмотреть'),`kwMineFocus('${threat}')`)+'</div>':''}${kwActivityPending()}${a.encounter&&!a.encounter.enemy.mineBoard?kwActivityEncounterPanel('Kristallmine'):''}${kwMineBoardMarkup(m)}${kwMineEncounterMarkup(m)}<section class="kwMineDetails" aria-live="polite">${kwMineDetailMarkup(m)}</section>${m.job&&m.selected!==m.job.node?'<div class="kwMineAlert"><span>'+L('Förderung läuft','Mining active','Идёт добыча')+'</span>'+kwMineButton(L('Zum Abbau','To mining','К добыче'),`kwMineFocus('${m.job.node}')`)+'</div>':''}</div>`;
+ return `<div class="kwMinePage">${kwMineBoardMarkup(m)}</div>`;
 }
 function kwMineFocus(id){if(!kwActivityAccess('Kristallmine')||!kwMineState().nodes[id])return false;kwMineViewport=id;return kwMineSelect(id)}
+function kwMineClosePanel(){kwMinePanelOpen=false;document.querySelector('.kwMineNodeOverlay')?.remove();$('kwMineBoard')?.focus({preventScroll:true})}
+function kwMineNodeOverlayMarkup(m){
+ if(!kwMinePanelOpen)return '';
+ return `<section class="kwMineNodeOverlay" role="dialog" aria-modal="false" aria-label="${hubLabel('Knotendetails','Node details','Подробности узла')}"><button type="button" class="kwMineCloseNode" onclick="kwMineClosePanel()">${hubLabel('Schließen','Close','Закрыть')}</button><div class="kwMineDetails" aria-live="polite">${kwMineDetailMarkup(m)}</div></section>`;
+}
+function kwMineHudMarkup(m){
+ const L=hubLabel,a=kwActivityState(),threat=Object.keys(m.camps).find(id=>m.camps[id].status!=='safe'),j=m.job;
+ return `<div class="kwMineHud"><header class="kwMineHudHead"><h2>${L('KRISTALLMINE','CRYSTAL MINE','КРИСТАЛЬНАЯ ШАХТА')}</h2><div>${kwMineButton(L('Standort','Position','Позиция'),'kwMineCenter()')}${kwMineButton(L('Werkzeug','Equipment','Снаряжение'),'kwMineEquipmentOpen()')}</div></header><div class="kwMineStats"><span id="kwMineMapDepth"></span><span>${Object.keys(m.camps).length} ${L('Lager','Camps','Лагеря')}</span><span>+${Math.round(kwMineEfficiency(m)*100)} %</span><small id="kwMineZoomLabel">100 %</small></div>${j?'<button type="button" class="kwMineHudJob" id="kwMineHudJob" onclick="kwMineFocus(\''+j.node+'\')">'+L('Abbau','Mining','Добыча')+' · '+longTime(j.end-Date.now())+'</button>':''}${threat?'<button type="button" class="kwMineHudThreat" onclick="kwMineFocus(\''+threat+'\')">'+L('Lager unter Angriff','Camp under attack','Атака на лагерь')+'</button>':''}${a.pending?kwActivityPending():''}${a.encounter?(a.encounter.enemy.mineBoard?kwMineEncounterMarkup(m):kwActivityEncounterPanel('Kristallmine')):''}</div>`;
+}
 function kwMineBoardUpgradeTool(){return kwMineCommit(m=>{
  const a=kwActivityState(),p=kwMinePrice(a.tool);if(kwMineBusy()||m.job||a.tool>=10||!kwMineAffordable(p)||!consumeMaterials(p.req))return false;s.gold-=p.gold;a.tool++;
 })}

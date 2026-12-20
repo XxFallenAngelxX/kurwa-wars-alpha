@@ -1,6 +1,6 @@
 /* Player actions are transactional. A job has a fixed reward and three fixed
  * encounters; neither reloading nor opening another viewport rolls new loot. */
-let kwMineViewport=null,kwMineViewportState=null;
+let kwMineViewport=null,kwMineViewportState=null,kwMinePanelOpen=false;
 function kwMineState(){return kwMineEnsure(s)}
 function kwMineCommit(action,redraw=true){
  if(!kwFeatureAllowed('Kristallmine')||!kwActivityAccess('Kristallmine'))return false;
@@ -11,7 +11,7 @@ function kwMineCommit(action,redraw=true){
  if(redraw)render();return true;
 }
 function kwMineBusy(){const a=kwActivityState();return !!(a.pending||a.encounter||battle?.running)}
-function kwMineSelect(id){if(!kwActivityAccess('Kristallmine')||!kwMineCoords(id)||!Object.hasOwn(kwMineState().nodes,id))return false;return kwMineCommit(m=>{m.selected=id})}
+function kwMineSelect(id){if(!kwActivityAccess('Kristallmine')||!kwMineCoords(id)||!Object.hasOwn(kwMineState().nodes,id))return false;const ok=kwMineCommit(m=>{m.selected=id},false);if(ok){kwMinePanelOpen=true;if(typeof kwMineRevealSelection==='function')kwMineRevealSelection(id);render()}return ok}
 function kwMineMove(id){
  return kwMineCommit(m=>{
   if(kwMineBusy()||!kwMineCanMove(m,id)||!spendEnergy(KW_MINE_RULES.moveEnergy))return false;
@@ -110,7 +110,7 @@ function kwMineCompleteBattle(b){
  if(!save()){s=before;return false}return true;
 }
 function kwMinePan(depth,lane){kwMineShiftCamera(kwMineCamera.depth+depth,kwMineCamera.lane+lane)}
-function kwMineCenter(){kwMineViewport=kwMineState().position;kwMineCameraAnchor=null;render()}
+function kwMineCenter(){kwMinePanelOpen=false;kwMineViewport=kwMineState().position;kwMineCameraAnchor=null;render()}
 function kwMineAutoBattle(){
  if(document.hidden||onboard52||!$('modal').hidden)return false;
  if(page==='Kampf'&&battle?.o?.mineBoard&&battle.mineAuto&&!battle.running&&battle.win){
@@ -127,6 +127,7 @@ function kwMineClock(){
  const m=kwMineState(),j=m.job,clock=$('kwMineClock'),bar=$('kwMineProgress'),claim=$('kwMineClaim');
  if(clock&&j)clock.textContent=Date.now()>=j.end?hubLabel('Förderung fertig','Mining complete','Добыча завершена'):longTime(j.end-Date.now());
  if(bar&&j)bar.style.width=clamp((Date.now()-j.start)/(j.end-j.start)*100,0,100)+'%';
+ const hudJob=$('kwMineHudJob');if(hudJob&&j)hudJob.textContent=Date.now()>=j.end&&j.wave===3?hubLabel('Förderung abholen','Collect haul','Забрать добычу'):hubLabel('Abbau','Mining','Добыча')+' · '+longTime(j.end-Date.now());
  if(claim&&j)claim.disabled=Date.now()<j.end||j.wave!==3||kwMineBusy();
  const raid=$('kwMineRaidClock'),c=m.camps[m.selected];if(raid&&c?.status==='raid')raid.textContent=longTime(c.raidEnd-Date.now());
  if(typeof kwMineUpdateProduction==='function')kwMineUpdateProduction(m);

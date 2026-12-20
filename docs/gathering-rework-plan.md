@@ -25,9 +25,9 @@ Felswände sperren einzelne Wege, ohne alle drei Wege gleichzeitig zu blockieren
 
 ### Interaktive und erweiterbare Karte
 
-- Die Karte bewegt sich während des Ziehens kontinuierlich. Mausrad, Touch und Pfeiltasten verschieben den Kartenausschnitt; Richtungsbuttons entfallen. Standort zentriert die eigene Figur.
+- Die Karte bewegt sich während des Ziehens kontinuierlich. Ziehen, Touch, Shift+Mausrad und Pfeiltasten verschieben den Kartenausschnitt; das Mausrad zoomt; Richtungsbuttons entfallen. Standort zentriert die eigene Figur.
 - Koordinaten und ein gespeicherter Kartenseed bestimmen Lagerstätten und Wände. Reload, Sprachwechsel und erneutes Betrachten würfeln weder Gelände noch Beute neu aus.
-- Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt höchstens 81 Koordinaten einschließlich Bewegungsreserve ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
+- Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt eine begrenzte, an Zoom und Fenstergröße angepasste Zahl von Koordinaten einschließlich Bewegungsreserve ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
 - Getrennte Module: `mine-model.js` enthält Graph und Abbau; `mine-production.js` berechnet Lagerförderung, Geologie und Edelsteinqualität; `mine-runtime.js` verwaltet Transaktionen, Begegnungen und NPC-Anbindung; `mine-view.js` und `mine-stock-view.js` zeigen Karte, Details und Vorräte. `core/05-mine-materials.js` registriert die Rohstoffe im vorhandenen Materialsystem. Die Gestaltung liegt in `17-mine-map.css`.
 - Neue Ressourcenarten werden über die Ressourcen-/Geländeregeln und ihre Darstellung ergänzt. Stein, Erze, passive Lagerproduktion und Abholung sind umgesetzt. Die spätere Schmiede verarbeitet diese Rohstoffe zu Zwischenprodukten und bestehenden Komponenten.
 - Kartenversion, gespeicherte Knoten und Lager sind profilgebunden. Bestehende Werkzeugstufen 0–10, Abbauzähler und alte Aktivitätsfunde bleiben erhalten.
@@ -120,3 +120,11 @@ Nur eine Minenüberschrift, keine unteren Status-/Protokollzeilen und kein allge
 Die Kartengenerierung unterscheidet ungefähr 86 % normale Rohstoffknoten, 10 % Kristallknoten und 4 % seltene Edelsteinvorkommen. Normale Knoten zeigen die tatsächlichen Stein-/Erzbilder und geben bei einmaligem aktivem Abbau Rohstoffe; zusätzlich besteht eine durch Ausbau verbesserte Edelsteinchance (8 % bis maximal 20 %). Seltene Edelsteinknoten verwenden die bestehenden Edelsteinbilder und geben einmalig einen Edelstein zufälliger Familie und Tier. Laufende bezahlte Funde aus früheren Versionen bleiben unverändert. Kein Außenposten fördert passive Edelsteine.
 
 Minenbegegnungen starten automatisch, solange die Mine sichtbar geöffnet ist. Dialoge, laufende Kämpfe, volle Inventare und aktive Kartengesten verhindern einen konkurrierenden Start. Nach einem automatisch gestarteten Sieg geht es zurück zur Karte; Niederlagen bleiben sichtbar. Außerhalb der geöffneten Mine werden wartende Begegnungen nicht automatisch begonnen.
+
+## Vollflächige Karte und Zoom
+
+Die Mine verwendet eine feste Kartenfläche bis zum unteren Rand des Spielbereichs. Es gibt keinen darunter liegenden Detailbereich und keinen äußeren Seiten-Scrollbalken. Knotendetails, Lagerbau, Förderung und Ausbau erscheinen nach Antippen als schließbares Fenster über der Karte; nur längere Fensterinhalte können innerhalb dieser Karte gescrollt werden. Der Standort-Befehl schließt das Fenster und zentriert die Spielfigur.
+
+Mausrad und Zwei-Finger-Gesten zoomen zwischen 65 und 180 Prozent; zusätzliche Plus-/Minus-Schaltflächen gibt es nicht. Ein Finger oder Ziehen verschiebt die Karte, Shift+Mausrad und Pfeiltasten bleiben zum Verschieben verfügbar. Der Punkt unter Maus oder Fingermitte bleibt beim Zoomen soweit möglich an derselben Stelle. Der gerenderte Ausschnitt richtet sich nach Zoom und Fenstergröße und lädt eine begrenzte Bewegungsreserve, ohne den gesamten Kartengraphen ins DOM zu schreiben.
+
+HUD, Sammelblasen und Knotenfenster bleiben lesbar und skalieren nicht mit den Kartenabständen. Kontextfenster sind vom Karten-Gestenbereich getrennt, sodass ihre eigenen Inhalte bedienbar bleiben. Die vorhandenen Abbau-, Lager-, Inventar- und Kampfregeln ändern sich dadurch nicht. Browserprüfungen decken echten Mausrad-Zoom, Zwei-Finger-Pinch, Live-Verschieben, kleine Displays, Knotenfenster und eine bis unten ausgefüllte Kartenfläche ohne äußeres Scrollen ab.
