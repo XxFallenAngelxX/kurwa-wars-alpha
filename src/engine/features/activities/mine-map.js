@@ -1,10 +1,10 @@
 /* Continuous view camera. Drag/wheel/keyboard never move the character or save
  * game state. Overscan keeps the DOM bounded and refills while the map moves. */
-let kwMineCamera={depth:0,lane:0},kwMineCameraAnchor=null,kwMineMapFrame=null,kwMineDrag=null,kwMineSuppressClickUntil=0,kwMineZoom=1,kwMinePinch=null,kwMineResizeObserver=null;
+let kwMineCamera={depth:0,lane:0},kwMineCameraAnchor=null,kwMineMapFrame=null,kwMineDrag=null,kwMineSuppressClickUntil=0,kwMineZoom=1,kwMinePinch=null,kwMineResizeObserver=null,kwMinePaintRequest=0;
 const kwMinePointers=new Map();
 function kwMineMapMetrics(){
  const board=$('kwMineBoard'),screen=$('screen'),width=board?.clientWidth||Math.max(220,screen.clientWidth-16),height=board?.clientHeight||Math.max(220,screen.clientHeight-16);
- return {width,height,step:Math.max(72,Math.min(115,width/4))*kwMineZoom};
+ return {width,height,step:Math.max(Math.max(72,Math.min(115,width/4))*kwMineZoom,width/24,height/24)};
 }
 function kwMineWorldPoint(x,y){const board=$('kwMineBoard'),r=board.getBoundingClientRect(),v=kwMineMapMetrics();return {lane:kwMineCamera.lane+(x-r.left-v.width/2)/v.step,depth:kwMineCamera.depth+(y-r.top-v.height/2)/v.step}}
 function kwMineCameraSync(m){
@@ -12,7 +12,7 @@ function kwMineCameraSync(m){
  if(kwMineCameraAnchor!==kwMineViewport){const p=kwMineCoords(kwMineViewport)||kwMineCoords(m.position);kwMineCamera={...p};kwMineCameraAnchor=kwMineViewport}
 }
 function kwMineMapContent(m){
- const L=hubLabel,size=kwMineMapMetrics(),columns=Math.min(35,Math.ceil(size.width/size.step)+4)|1,rows=Math.min(35,Math.ceil(size.height/size.step)+4)|1,v=kwMineMapSlice(m,kwMineCamera,columns,rows),coords=p=>({x:50+(p.lane-kwMineCamera.lane)*size.step/size.width*100,y:50+(p.depth-kwMineCamera.depth)*size.step/size.height*100}),shown=new Map(v.nodes.map(n=>[n.id,coords(n)]));
+ const L=hubLabel,size=kwMineMapMetrics(),columns=Math.min(29,Math.ceil(size.width/size.step)+4)|1,rows=Math.min(29,Math.ceil(size.height/size.step)+4)|1,v=kwMineMapSlice(m,kwMineCamera,columns,rows),coords=p=>({x:50+(p.lane-kwMineCamera.lane)*size.step/size.width*100,y:50+(p.depth-kwMineCamera.depth)*size.step/size.height*100}),shown=new Map(v.nodes.map(n=>[n.id,coords(n)]));
  kwMineMapFrame={...kwMineCamera,step:size.step};
  const planned=kwMineRoute(m,m.selected),routeEdges=new Set([m.position,...planned].slice(0,-1).map((id,i)=>id+'>'+planned[i]));
  const routes=v.links.map(edge=>{const a=shown.get(edge.from),b=shown.get(edge.to);return `<path class="kwMineTunnel ${routeEdges.has(edge.from+'>'+edge.to)||routeEdges.has(edge.to+'>'+edge.from)?'isPlanned':edge.from===m.position?'isNext':''}" d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`}).join('');
@@ -31,8 +31,8 @@ function kwMineBoardMarkup(m){
  return `<div class="kwMineMapStage"><div class="kwMineBoard" id="kwMineBoard" role="group" tabindex="0" aria-label="${L('Minenkarte: ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen.','Mine map: drag to pan, mouse wheel or two fingers to zoom.','Карта шахты: перетаскивай для перемещения, колесо или два пальца для масштаба.')}"><img class="kwMineRock" src="${kwActivityArt('mine')}" alt="" draggable="false"><div class="kwMineMist"></div><div class="kwMineMapLayer" id="kwMineMapLayer">${kwMineMapContent(m)}</div></div>${kwMineHudMarkup(m)}${kwMineNodeOverlayMarkup(m)}</div>`;
 }
 function kwMineObserveBoard(){
- const board=$('kwMineBoard');if(!board)return;kwMineResizeObserver?.disconnect();
- if(typeof ResizeObserver==='function'){kwMineResizeObserver=new ResizeObserver(()=>{if(!kwMineIsPanning())kwMinePaintMap()});kwMineResizeObserver.observe(board)}
+ kwMineResizeObserver?.disconnect();const board=$('kwMineBoard');if(!board)return;
+ if(typeof ResizeObserver==='function'){kwMineResizeObserver=new ResizeObserver(()=>{if(!kwMineIsPanning())kwMineSchedulePaint()});kwMineResizeObserver.observe(board)}
  kwMinePaintMap();
 }
 function kwMineUpdateMapHud(){
@@ -40,25 +40,30 @@ function kwMineUpdateMapHud(){
  if(label)label.textContent=hubLabel('Tiefe','Depth','Глубина')+' '+Math.max(0,Math.floor(kwMineCamera.depth-half))+'–'+Math.ceil(kwMineCamera.depth+half);
  const zoom=$('kwMineZoomLabel');if(zoom)zoom.textContent=Math.round(kwMineZoom*100)+' %';
 }
+function kwMineRefreshSelection(){
+ const stage=document.querySelector('.kwMineMapStage');if(!stage)return;const m=kwMineState();kwMineCameraSync(m);
+ stage.querySelector('.kwMineNodeOverlay')?.remove();stage.insertAdjacentHTML('beforeend',kwMineNodeOverlayMarkup(m));kwMinePaintMap();
+}
+function kwMineSchedulePaint(){if(kwMinePaintRequest)return;kwMinePaintRequest=requestAnimationFrame(()=>{kwMinePaintRequest=0;kwMinePaintMap()})}
 function kwMinePaintMap(){
  const layer=$('kwMineMapLayer');if(!layer||page!=='Kristallmine')return;
  layer.innerHTML=kwMineMapContent(kwMineState());layer.style.transform='';
- const board=$('kwMineBoard');board.style.setProperty('--mine-node-size',Math.max(44,Math.round(46*kwMineZoom))+'px');board.style.setProperty('--mine-camp-size',Math.max(44,Math.round(52*kwMineZoom))+'px');board.style.setProperty('--mine-node-radius',Math.max(30,26*kwMineZoom+8)+'px');board.classList.toggle('isZoomedOut',kwMineZoom<.85);kwMineUpdateMapHud();
+ const board=$('kwMineBoard');board.style.setProperty('--mine-node-size',Math.max(24,Math.round(46*kwMineZoom))+'px');board.style.setProperty('--mine-camp-size',Math.max(24,Math.round(52*kwMineZoom))+'px');board.style.setProperty('--mine-node-radius',Math.max(18,26*kwMineZoom+8)+'px');board.classList.toggle('isZoomedOut',kwMineZoom<.85);board.classList.toggle('isFarZoom',kwMineZoom<.6);kwMineUpdateMapHud();
 }
 function kwMineShiftCamera(depth,lane){
  if(!kwActivityAccess('Kristallmine'))return;
  const m=kwMineState(),board=$('kwMineBoard'),layer=$('kwMineMapLayer');if(!board||!layer)return;
  kwMineCamera.depth=clamp(depth,0,m.deepest+2);kwMineCamera.lane=clamp(lane,-m.deepest-2,m.deepest+2);
- const size=kwMineMapMetrics();if(!kwMineMapFrame||kwMineMapFrame.step!==size.step||Math.abs(kwMineCamera.depth-kwMineMapFrame.depth)>=1.5||Math.abs(kwMineCamera.lane-kwMineMapFrame.lane)>=1.5)kwMinePaintMap();
- else layer.style.transform=`translate(${(kwMineMapFrame.lane-kwMineCamera.lane)*size.step}px,${(kwMineMapFrame.depth-kwMineCamera.depth)*size.step}px)`;
+ const size=kwMineMapMetrics();if(!kwMineMapFrame||kwMineMapFrame.step!==size.step||Math.abs(kwMineCamera.depth-kwMineMapFrame.depth)>=1.5||Math.abs(kwMineCamera.lane-kwMineMapFrame.lane)>=1.5)kwMineSchedulePaint();
+ layer.style.transform=`translate(${(kwMineMapFrame.lane-kwMineCamera.lane)*size.step}px,${(kwMineMapFrame.depth-kwMineCamera.depth)*size.step}px)`;
  kwMineUpdateMapHud();
 }
 function kwMineRevealSelection(id){const p=kwMineCoords(id);if(!p)return;kwMineCameraSync(kwMineState());const size=kwMineMapMetrics();kwMineCamera={lane:p.lane,depth:Math.min(kwMineState().deepest+2,p.depth+size.height*.16/size.step)}}
 function kwMineIsPanning(){return !!kwMineDrag?.moved||!!kwMinePinch}
 function kwMineApplyZoom(value,x,y,anchor=kwMineWorldPoint(x,y)){
  if(!kwActivityAccess('Kristallmine'))return;const board=$('kwMineBoard');if(!board)return;
- kwMineZoom=clamp(value,.65,1.8);const r=board.getBoundingClientRect(),size=kwMineMapMetrics(),m=kwMineState();
- kwMineCamera.lane=clamp(anchor.lane-(x-r.left-size.width/2)/size.step,-m.deepest-2,m.deepest+2);kwMineCamera.depth=clamp(anchor.depth-(y-r.top-size.height/2)/size.step,0,m.deepest+2);kwMinePaintMap();
+ kwMineZoom=clamp(value,.35,1.8);const r=board.getBoundingClientRect(),size=kwMineMapMetrics(),m=kwMineState();
+ kwMineCamera.lane=clamp(anchor.lane-(x-r.left-size.width/2)/size.step,-m.deepest-2,m.deepest+2);kwMineCamera.depth=clamp(anchor.depth-(y-r.top-size.height/2)/size.step,0,m.deepest+2);kwMineSchedulePaint();
 }
 document.addEventListener('pointerdown',event=>{
  const board=event.target.closest('#kwMineBoard');if(!board||event.button!==0)return;

@@ -3,7 +3,7 @@
 function kwMineInfluenceMarkup(m,nodes,coords){
  const regions=new Map();for(const n of nodes)if(n.influence)regions.set(n.influence.id,n.influence);
  if(!regions.size)return '';
- const flow=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'':'<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="13 13" dur="14s" repeatCount="indefinite"/>';
+ const flow=(typeof kwMineZoom==='number'&&kwMineZoom<.6)||typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'':'<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="13 13" dur="14s" repeatCount="indefinite"/>';
  const shapes=[...regions.values()].map(z=>{
   const a=coords({depth:z.row*4-.65,lane:z.col*4-2.65}),b=coords({depth:z.row*4+3.65,lane:z.col*4+1.65}),w=b.x-a.x,h=b.y-a.y,x=a.x,y=a.y;
   const d=`M${x+w*.15} ${y+h*.04} Q${x+w*.45} ${y-h*.06} ${x+w*.72} ${y+h*.05} Q${x+w*1.04} ${y+h*.02} ${x+w*.95} ${y+h*.38} Q${x+w*1.08} ${y+h*.70} ${x+w*.83} ${y+h*.92} Q${x+w*.54} ${y+h*1.05} ${x+w*.29} ${y+h*.94} Q${x-w*.06} ${y+h*.99} ${x+w*.04} ${y+h*.61} Q${x-w*.08} ${y+h*.24} ${x+w*.15} ${y+h*.04} Z`;

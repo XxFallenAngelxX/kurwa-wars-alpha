@@ -42,7 +42,7 @@ function kwMineAccrue(m,until,resolveRaid=null){
    if(c.status==='safe'&&until>=c.nextRaid){c.status='raid';c.raidEnd=raidEnd;changed=true}
    if(c.status==='raid'&&until>=c.raidEnd){
     const won=resolveRaid?resolveRaid(id,c,c.raidEnd):false;if(won===null)break;
-    c.status=won?'safe':'occupied';if(won){c.nextRaid=c.raidEnd+kwMineRaidInterval(c);c.raidEnd=0}changed=true;continue;
+    c.status=won?'safe':'occupied';if(won){c.nextRaid=c.raidEnd+kwMineRaidInterval(c,kwMineCoords(id).depth);c.raidEnd=0}changed=true;continue;
    }
    break;
   }

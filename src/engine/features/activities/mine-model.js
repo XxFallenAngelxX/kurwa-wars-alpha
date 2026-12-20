@@ -4,6 +4,13 @@
 const KW_MINE_RULES=Object.freeze({version:1,maxDepth:1000000,digMs:180000,digEnergy:10,moveEnergy:2,raidMs:21600000,raidWindowMs:1800000,campMax:10,toolMax:20});
 const KW_MINE_RESOURCES=Object.freeze(['ruby','emerald','sapphire','amethyst','topaz','crystal']);
 const KW_MINE_VERIFIED=new WeakSet();
+const KW_MINE_CACHES=new WeakMap();
+function kwMineCache(m){
+ let c=KW_MINE_CACHES.get(m);if(!c||c.seed!==m.seed||c.version!==m.terrainVersion){c={seed:m.seed,version:m.terrainVersion,terrain:new Map(),regions:new Map(),route:null,hauls:null,stats:{terrainMisses:0,routeSearches:0}};KW_MINE_CACHES.set(m,c)}return c;
+}
+function kwMineCachePut(map,key,value,limit){if(map.size>=limit&&!map.has(key))map.delete(map.keys().next().value);map.set(key,value);return value}
+function kwMineGraphChanged(m,cleared=false){const c=kwMineCache(m);c.route=null;if(cleared)c.hauls=null}
+
 function kwMineHash(seed,depth,lane,salt=0){
  let n=(seed^Math.imul(depth+1,374761393)^Math.imul(lane+17,668265263)^Math.imul(salt+1,1274126177))>>>0;
  n=Math.imul(n^(n>>>13),1274126177)>>>0;return (n^(n>>>16))>>>0;
@@ -16,17 +23,17 @@ function kwMineCoords(id){
 }
 function kwMineInfluence(m,id){
  const p=kwMineCoords(id);if(!p||p.depth<4||m.terrainVersion!==2||m.nodes[id]?.legacy)return null;
- const row=Math.floor(p.depth/4),col=Math.floor((p.lane+2)/4);
- if(kwMineHash(m.seed,row,col,241)%9!==0)return null;
+ const row=Math.floor(p.depth/4),col=Math.floor((p.lane+2)/4),regions=kwMineCache(m).regions,key=row+':'+col;if(regions.has(key))return regions.get(key);
+ if(kwMineHash(m.seed,row,col,241)%9!==0)return kwMineCachePut(regions,key,null,128);
  // A previously explored legacy region keeps its old deposits and production.
- for(let depth=row*4;depth<row*4+4;depth++)for(let lane=col*4-2;lane<col*4+2;lane++)if(m.nodes[kwMineId(depth,lane)]?.legacy)return null;
- return {id:row+':'+col,row,col};
+ for(let depth=row*4;depth<row*4+4;depth++)for(let lane=col*4-2;lane<col*4+2;lane++)if(m.nodes[kwMineId(depth,lane)]?.legacy)return kwMineCachePut(regions,key,null,128);
+ return kwMineCachePut(regions,key,{id:key,row,col},128);
 }
 function kwMineTerrain(m,id){
- const p=kwMineCoords(id);if(!p)return null;
+ const cache=kwMineCache(m);if(cache.terrain.has(id))return cache.terrain.get(id);const p=kwMineCoords(id);if(!p)return null;cache.stats.terrainMisses++;
  const n=kwMineHash(m.seed,p.depth,p.lane),roll=kwMineHash(m.seed,p.depth,p.lane,130)%100,deposits=kwMineDeposits(m,id),rare=deposits.slice(2),ore=n%100<30?'stone':n%100<60?'iron_ore':rare.length?rare[n%rare.length].id:'iron_ore';
  const legacy=m.terrainVersion!==2||m.nodes[id]?.legacy,kind=p.depth===0?'entrance':legacy?(roll<4?'gem':roll<14?'crystal':ore):p.depth>2&&roll>=90?'outpost':roll<4?'gem':roll<12?'crystal':p.depth>1&&roll<40?'empty':ore;
- return {...p,id,kind,influence:kwMineInfluence(m,id),wall:p.depth>1&&p.lane%3!==0&&n%5===0};
+ return kwMineCachePut(cache.terrain,id,{...p,id,kind,influence:kwMineInfluence(m,id),wall:p.depth>1&&p.lane%3!==0&&n%5===0},2048);
 }
 function kwMineValidReward(r){
  if(!r||!Number.isSafeInteger(r.qty)||r.qty<1)return false;
@@ -73,7 +80,7 @@ function kwMineNeighbours(m,id=m.position){
  const back=p.depth?[-1,0,1].map(offset=>kwMineId(p.depth-1,p.lane+offset)).filter(k=>kwMineCoords(k)&&m.nodes[k]?.visited):[];
  return [...forward,...back];
 }
-function kwMineReveal(m){for(const id of kwMineNeighbours(m))m.nodes[id]??={visited:false,cleared:false,opened:false}}
+function kwMineReveal(m){let added=false;for(const id of kwMineNeighbours(m))if(!m.nodes[id]){m.nodes[id]={visited:false,cleared:false,opened:false};added=true}if(added)kwMineGraphChanged(m)}
 function kwMineCanMove(m,id){
  if(m.job||!m.nodes[id]||id===m.position||!kwMineNeighbours(m).includes(id))return false;
  const p=kwMineTerrain(m,id),from=kwMineCoords(m.position);
@@ -96,10 +103,17 @@ function kwMineCreateJob(m,id,level,tool,now,foes){
  return {node:id,start:now,end:now+duration,wave:0,reward,sealed:true,waves:[.18,.48,.78].map((at,i)=>({at:now+Math.round(duration*at),type:foes[kwMineHash(m.seed,p.depth,p.lane,i+20)%foes.length],flees:kwMineHash(m.seed,p.depth,p.lane,i+30)%3===0}))};
 }
 function kwMineCampPrice(m,id,part){
- const c=m.camps[id],l=part&&c?c[part]:0,n=Object.keys(m.camps).length;
- return part?{gold:Math.round(1500*(l+1)**1.5),req:{scrap:5+3*l,bolts:3+2*l}}:{gold:5000*(n+1),req:{scrap:15+5*n,bolts:8+3*n}};
+ const c=m.camps[id],l=part&&c?c[part]:0,n=Object.keys(m.camps).length,depth=kwMineCoords(id)?.depth||0,location=Math.pow(1+depth/30,.7),empire=Math.pow(n+1,1.55);
+ const req=part?{scrap:Math.ceil((5+3*l)*(1+depth/100)),bolts:Math.ceil((3+2*l)*(1+Math.max(0,n-1)*.08))}:{scrap:Math.ceil((15+5*n)*Math.pow(1+depth/40,.4)),bolts:Math.ceil((8+3*n)*Math.pow(n+1,.25))};
+ if((part&&l>=3)||(!part&&n>=1)){req.stone=10+(part?l*5:n*10)+Math.floor(depth/4);req.iron_ore=5+(part?l*3:n*5)+Math.floor(depth/10)}
+ if(depth>=20&&((part&&l>=5)||(!part&&n>=2)))req.copper_ore=5+(part?l:n)*2;
+ return {gold:Math.round((part?1500*(l+1)**1.65*(1+Math.max(0,n-1)*.07):5000*empire)*location/100)*100,req};
 }
-function kwMineRaidInterval(c){return KW_MINE_RULES.raidMs*(1+c.defence*.15)}
+function kwMineRaidInterval(c,depth=0){return Math.round(Math.max(2700000,KW_MINE_RULES.raidMs*(1+c.defence*.15)/(1+Math.sqrt(Math.max(0,depth)/50))))}
+function kwMineCombatProfile(m,id,level,kind='wave',defence=0){
+ const depth=kwMineCoords(id)?.depth||0,pressure=depth*.006+.12*Math.log1p(depth/20),base=kind==='camp'?Math.max(.65,1.05-defence*.025):kind==='outpost'?1.15:.82;
+ return {l:level+Math.floor(depth/6),difficulty:base+pressure+(kwMineInfluence(m,id)? .25:0)};
+}
 function kwMineLog(m,text,now=Date.now()){m.log.push({at:now,text});m.log=m.log.slice(-5)}
 function kwMineMapSlice(m,center,columns=5,rows=5){
  const p=center&&Number.isFinite(center.depth)&&Number.isFinite(center.lane)?center:kwMineCoords(center)||kwMineCoords(m.position),top=Math.max(0,Math.floor(p.depth)-Math.floor(rows/2)),left=Math.floor(p.lane)-Math.floor(columns/2);

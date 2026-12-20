@@ -143,3 +143,9 @@
 .kwMinePage button.kwMineNode.isRoute{border-color:#e4cf97}.kwMineTunnel.isPlanned{stroke:#f6d995;stroke-width:.55;stroke-dasharray:1.4 .7}
 .kwMineToolRequirements{display:grid;gap:7px;padding:12px;border:1px solid #77674a66;border-radius:5px;font-size:13px}
 @media(prefers-reduced-motion:reduce){.kwMineInfluenceFlow,.kwMineInfluenceEdge{animation:none}}
+
+.kwMineMapStage>.kwMineBoard{contain:layout paint style}.kwMineMapLayer{will-change:transform}
+.kwMineBoard.isFarZoom .kwMineInfluenceFlow{display:none}.kwMineBoard.isFarZoom .kwMineInfluenceBody,.kwMineBoard.isFarZoom .kwMineInfluenceEdge{filter:none;animation:none}
+.kwMineBoard.isFarZoom .kwMineNodeFlag,.kwMineBoard.isFarZoom .kwMineGarrison{display:none}
+.kwMineBoard.isFarZoom .kwMineCollectBubble{min-width:24px;min-height:24px;max-width:36px;padding:2px;gap:0;font-size:10px}
+.kwMineBoard.isFarZoom .kwMineCollectBubble.isAttack b{display:none}.kwMineBoard.isFarZoom .kwMineCollectBubble.isAttack .kwMineBubbleArt{display:flex}.kwMineBoard.isFarZoom .kwMineBubbleArt img{width:18px;height:18px}
