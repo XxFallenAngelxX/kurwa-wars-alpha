@@ -1,6 +1,6 @@
 /* Player actions are transactional. A job has a fixed reward and three fixed
  * encounters; neither reloading nor opening another viewport rolls new loot. */
-let kwMineViewport=null,kwMineViewportState=null,kwMineZoom=5;
+let kwMineViewport=null,kwMineViewportState=null;
 function kwMineState(){return kwMineEnsure(s)}
 function kwMineCommit(action,redraw=true){
  if(!kwFeatureAllowed('Kristallmine')||!kwActivityAccess('Kristallmine'))return false;
@@ -31,9 +31,10 @@ function kwMineClaim(){
   const j=m.job;if(!j||Date.now()<j.end||j.wave!==3||kwMineBusy()||j.claimed)return false;
   if(j.reward.kind==='crystal')s.premium+=j.reward.qty;
   else if(addMaterial(j.reward.key,j.reward.qty)!==j.reward.qty)return false;
+  if(j.reward.gem&&addMaterial(j.reward.gem,1)!==1)return false;
   m.nodes[j.node].cleared=true;
   const name=j.reward.kind==='crystal'?hubLabel('Kristalle','Crystals','Кристаллы'):materialName(j.reward.key);
-  kwMineLog(m,name+' ×'+j.reward.qty+' · '+hubLabel('Ader gesichert','Vein secured','Жила зачищена'));m.job=null;
+  kwMineLog(m,name+' ×'+j.reward.qty+(j.reward.gem?' + '+materialName(j.reward.gem):''));m.job=null;
  });
 }
 function kwMineCancel(){return kwMineCommit(m=>{
@@ -108,15 +109,20 @@ function kwMineCompleteBattle(b){
  kwMineLog(m,message);b.activityReward=message;
  if(!save()){s=before;return false}return true;
 }
-function kwMinePan(depth,lane){
- if(!kwActivityAccess('Kristallmine'))return;
- const m=kwMineState(),p=kwMineCoords(kwMineViewport)||kwMineCoords(m.position),d=Math.max(0,Math.min(m.deepest+2,p.depth+depth));
- kwMineViewport=kwMineId(d,Math.max(-d,Math.min(d,p.lane+lane)));render();
+function kwMinePan(depth,lane){kwMineShiftCamera(kwMineCamera.depth+depth,kwMineCamera.lane+lane)}
+function kwMineCenter(){kwMineViewport=kwMineState().position;kwMineCameraAnchor=null;render()}
+function kwMineAutoBattle(){
+ if(document.hidden||onboard52||!$('modal').hidden)return false;
+ if(page==='Kampf'&&battle?.o?.mineBoard&&battle.mineAuto&&!battle.running&&battle.win){
+  battle.mineAutoFinishedAt??=Date.now();if(Date.now()-battle.mineAutoFinishedAt>=1500){leave();return true}return false;
+ }
+ if(page!=='Kristallmine'||battle?.running||bagFull()||(typeof kwMineIsPanning==='function'&&kwMineIsPanning()))return false;
+ const e=kwActivityState().encounter;if(e?.status!=='ready'||!e.enemy.mineBoard)return false;
+ start('activity');if(battle?.running&&battle.o.mineBoard)battle.mineAuto=true;return !!battle?.running;
 }
-function kwMineCenter(){kwMineViewport=kwMineState().position;render()}
-function kwMineToggleZoom(){kwMineZoom=kwMineZoom===5?7:5;render()}
 function kwMineClock(){
- if(kwMineSettle()&&page==='Kristallmine'&&!battle?.running&&$('modal').hidden){render();return}
+ const changed=kwMineSettle();if(kwMineAutoBattle())return;
+ if(changed&&page==='Kristallmine'&&!battle?.running&&$('modal').hidden&&!(typeof kwMineIsPanning==='function'&&kwMineIsPanning())){render();return}
  if(page!=='Kristallmine'||!s.mine)return;
  const m=kwMineState(),j=m.job,clock=$('kwMineClock'),bar=$('kwMineProgress'),claim=$('kwMineClaim');
  if(clock&&j)clock.textContent=Date.now()>=j.end?hubLabel('Förderung fertig','Mining complete','Добыча завершена'):longTime(j.end-Date.now());
@@ -138,7 +144,7 @@ function kwSimMineAction(p,now){
   while(j.wave<3&&now>=j.waves[j.wave].at){const w=j.waves[j.wave];if(w.flees){j.wave++;continue}
    const pos=kwMineCoords(j.node);return {activity:'Kristallmine',mineBoard:true,mineStart:j.start,mineWave:j.wave,node:j.node,type:w.type,l:q.level+Math.min(15,Math.floor(pos.depth/8)),cost:0,g:0,x:0,difficulty:.82+Math.min(.3,pos.depth*.005),variance:1};
   }
-  if(now>=j.end&&j.wave===3){if(j.reward.kind==='crystal')q.premium+=j.reward.qty;else kwSimMat(p,j.reward.key,j.reward.qty);m.nodes[j.node].cleared=true;m.job=null;kwSimCount(p,'mineHauls')}
+  if(now>=j.end&&j.wave===3){if(j.reward.kind==='crystal')q.premium+=j.reward.qty;else kwSimMat(p,j.reward.key,j.reward.qty);if(j.reward.gem)kwSimMat(p,j.reward.gem,1);m.nodes[j.node].cleared=true;m.job=null;kwSimCount(p,'mineHauls')}
   return {};
  }
  const n=m.nodes[m.position];

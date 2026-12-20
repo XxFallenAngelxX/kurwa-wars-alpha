@@ -26,40 +26,42 @@ try{
  await page.evaluate(()=>{kwMineState().seed=1234;render()});
  trace('map ready');
  assert.equal(await page.locator('[data-mine-node]').count(),4);
+ assert.equal(await page.getByRole('heading',{name:/^Kristallmine$/i}).count(),1);assert.equal(await page.locator('.kwMineMapNav,.kwMineSupply,.kwMineLog,.kwMineFooter,.kwMineEquipment').count(),0);
  assert.equal(await page.locator('[data-mine-node="0:0"] img').first().getAttribute('src').then(x=>x.includes('kw_mine_camp.webp')),true);
  await page.locator('[data-mine-node="1:0"]').click();
  await page.getByRole('button',{name:'Hierhin gehen · 2 Ausdauer',exact:true}).click();
  assert.equal(await page.evaluate(()=>s.mine.position),'1:0');
- const preview=await page.locator('.kwMineDetails').innerText();assert(preview.includes('Zufälliger Attribut-Edelstein'));assert(!/Rubin|Smaragd|Saphir|Amethyst|Topas/.test(preview),'Gem family is not predetermined by the map');
+ const preview=await page.locator('.kwMineDetails').innerText();assert(preview.includes('Edelsteinchance'));assert(!/Rubin|Smaragd|Saphir|Amethyst|Topas/.test(preview),'Gem family is not predetermined by the map');
  await page.getByRole('button',{name:'Abbauen · 10 Ausdauer',exact:true}).click();
  const job=await page.evaluate(()=>JSON.parse(JSON.stringify(s.mine.job)));assert.equal(job.end-job.start,180000);
- assert(!(await page.locator('.kwMineDetails').innerText()).includes(await page.evaluate(()=>materialName(s.mine.job.reward.key))),'Paid random outcome stays sealed until collection');
+ assert(!(await page.locator('.kwMineDetails').innerText()).includes('gem:'),'Random gem outcome stays sealed until collection');
  trace('job started');
  await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine')});assert.deepEqual(await page.evaluate(()=>s.mine.job),job);
  // Fast-forward the paid job, then use actual combat for every non-fleeing wave.
- await page.evaluate(()=>{const j=s.mine.job,delta=Date.now()-j.end-1;j.start+=delta;j.end+=delta;for(const w of j.waves)w.at+=delta;save()});
+ await page.evaluate(()=>{const j=s.mine.job,delta=Date.now()-j.end-1;j.start+=delta;j.end+=delta;for(const w of j.waves)w.at+=delta;save();go('Held');kwMineClock()});assert(await page.evaluate(()=>!battle&&!!kwActivityState().encounter),'Inactive mine does not auto-start combat');
+ await page.evaluate(()=>{go('Kristallmine');kwMineEquipmentOpen();kwMineClock()});assert(await page.evaluate(()=>!battle),'Equipment dialog pauses automatic combat');await page.evaluate(()=>closeItem());
  let fights=0;
  trace('job reloaded');
  for(let i=0;i<4;i++){
   const encounter=await page.evaluate(()=>{kwMineSettle();render();return !!kwActivityState().encounter});
   if(!encounter)break;
   const before=await page.evaluate(()=>({gold:s.gold,xp:s.xp,premium:s.premium}));
-  await page.getByRole('button',{name:'Verteidigen',exact:true}).click();
-  await page.waitForFunction(()=>battle?.running===true);await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});
+  await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});assert(await page.evaluate(()=>battle.mineAuto),'Mine fights start automatically');await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});
   assert(await page.evaluate(()=>battle.win),'The test build must win the actual mine fight');
   assert.deepEqual(await page.evaluate(()=>({gold:s.gold,xp:s.xp,premium:s.premium})),before,'Mine defence cannot farm ordinary battle loot');
-  fights++;await page.evaluate(()=>leave());
+  fights++;if(fights===1)await page.waitForFunction(()=>page==='Kristallmine'&&!battle,{},{timeout:10000});else await page.evaluate(()=>leave());
  }
  assert.equal(await page.evaluate(()=>s.mine.job.wave),3);await page.evaluate(()=>kwMineClock());
  trace('waves complete');
  await page.getByRole('button',{name:'Förderung einsammeln',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.job),null);
  assert.equal(await page.evaluate(()=>s.mine.nodes['1:0'].cleared),true);
  await page.getByRole('button',{name:'Lager errichten',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),1);
+ assert((await page.locator('[data-mine-node="1:0"]>img').first().getAttribute('src')).includes('kw_mine_camp.webp'),'Building changes the node to an outpost');
  await page.evaluate(()=>kwMineUpgradeCamp('miners'));assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
  // Produce an hour at the real upgraded rate and collect through the actual bag adapter.
  const amount=await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.productionLast=Date.now()-3600000;c.nextRaid=Date.now()+36000000;c.stock={};kwMineSettle();render();return {stone:Math.floor(c.stock.stone),iron:Math.floor(c.stock.iron_ore),beforeStone:materialCount('stone'),beforeIron:materialCount('iron_ore')}});
  if(process.env.KW_MINE_SCREENSHOT_DIR){mkdirSync(process.env.KW_MINE_SCREENSHOT_DIR,{recursive:true});await page.locator('.kwMineProduction').screenshot({path:join(process.env.KW_MINE_SCREENSHOT_DIR,'mine-raw-production.png')})}
- assert(amount.stone>8&&amount.iron>4);await page.getByRole('button',{name:'Rohstoffe einsammeln',exact:true}).click();
+ assert(amount.stone>8&&amount.iron>4);await page.locator('#kwMineBoard').scrollIntoViewIfNeeded();await page.locator('[data-mine-collect="1:0"]').click();assert.equal(await page.locator('[data-mine-collect="1:0"]').isVisible(),false,'Collection bubble disappears after collecting');
  assert.equal(await page.evaluate(()=>materialCount('stone')),amount.beforeStone+amount.stone);assert.equal(await page.evaluate(()=>materialCount('iron_ore')),amount.beforeIron+amount.iron);assert.equal(await page.evaluate(()=>kwMineCollect()),false,'No duplicate raw-material payout');
  const afterCollect=await page.evaluate(()=>JSON.parse(JSON.stringify(s)));
  const partial=await page.evaluate(()=>{
@@ -68,6 +70,12 @@ try{
   s.bag.pop();const ok=kwMineCollect('1:0');return {blocked,ok,stone:s.mine.camps['1:0'].stock.stone,iron:s.mine.camps['1:0'].stock.iron_ore};
  });assert(partial.blocked&&partial.ok);assert(partial.stone>=.75&&partial.stone<1);assert(partial.iron>=6.5&&partial.iron<7);
  await page.evaluate(backup=>{s=backup;save();render()},afterCollect);
+ const itemActions=await page.evaluate(()=>{
+  const backup=JSON.parse(JSON.stringify(s)),raw=s.bag.find(i=>['stone','iron_ore'].includes(i.material));if(!raw)return {sold:false,stored:false};
+  const gold=s.gold,key=raw.material,unit=inventoryUnitPrice(raw);inventoryQuantity(raw.id,'sell');inventorySetQuantity(1);const sold=inventoryConfirmQuantity()&&s.gold===gold+unit;
+  const next=s.bag.find(i=>i.material===key),before=materialCount(key),stored=!!next&&inventoryTransfer(next.id,1)&&hqState().warehouse.some(i=>i.material===key)&&materialCount(key)===before;
+  s=backup;closeItem();save();render();return {sold,stored};
+ });assert.deepEqual(itemActions,{sold:true,stored:true},'Raw materials use regular sell/store/crafting inventory paths');
  const checked=await page.evaluate(()=>({mine:JSON.parse(JSON.stringify(s.mine)),tool:kwActivityState().tool,excavations:kwActivityState().excavations}));
  trace('camp built');
  await context.setOffline(true);await page.reload();await ready();await page.evaluate(()=>{closeItem();go('Kristallmine')});assert.deepEqual(await page.evaluate(()=>({mine:JSON.parse(JSON.stringify(s.mine)),tool:kwActivityState().tool,excavations:kwActivityState().excavations})),checked);
@@ -76,13 +84,13 @@ try{
  // Camp attacks/occupation retain upgrades; recapture runs through the real combat path.
  await page.evaluate(()=>{const c=s.mine.camps['1:0'];c.nextRaid=Date.now()-1900000;c.status='safe';kwMineSettle();render()});
  assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'occupied');
- await page.getByRole('button',{name:'Zurückerobern',exact:true}).click();await page.getByRole('button',{name:'Verteidigen',exact:true}).click();await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
+ await page.getByRole('button',{name:'Zurückerobern',exact:true}).click();await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
  // Panning changes the view only. Selection and traversal remain separate.
  trace('recapture complete');
- const position=await page.evaluate(()=>s.mine.position);await page.getByRole('button',{name:'Tiefer',exact:true}).click();assert.equal(await page.evaluate(()=>s.mine.position),position);await page.getByRole('button',{name:'Standort',exact:true}).click();
+ const position=await page.evaluate(()=>s.mine.position);await page.getByRole('button',{name:'Standort',exact:true}).click();
  const board=await page.locator('#kwMineBoard').boundingBox(),section=await page.locator('.kwMineMapTools>span').innerText();
  trace('drag start');
- await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});await page.mouse.up();assert.notEqual(await page.locator('.kwMineMapTools>span').innerText(),section,'Dragging pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());
+ await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});assert(await page.locator('#kwMineMapLayer').evaluate(el=>!!el.style.transform),'Map moves before releasing the pointer');await page.mouse.up();assert.notEqual(await page.locator('.kwMineMapTools>span').innerText(),section,'Dragging pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());await page.locator('#kwMineBoard').hover();const camera=await page.evaluate(()=>kwMineCamera.depth);await page.mouse.wheel(0,50);assert(await page.evaluate(before=>kwMineCamera.depth>before,camera),'Wheel pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);
  for(const width of [320,390,736,1280]){
   trace('layout '+width);
   await page.setViewportSize({width,height:900});await page.evaluate(()=>render());
@@ -97,5 +105,5 @@ try{
  await page.evaluate(()=>start('activity'));await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert.equal(await page.evaluate(()=>battle.activityLoot.crystals),2);await page.evaluate(()=>leave());assert.equal(await page.locator('#kwMineBoard').count(),0,'Resolving a legacy find cannot unlock new mining early');
  await page.evaluate(backup=>{s=backup;battle=null;page='Kristallmine';save();render()},saved);
  assert.deepEqual(errors,[]);
- console.log(`OK: level gates, WebP map artwork, movement, 3-minute job/reload, ${fights} real wave fights, no battle loot, collection, camp upgrade, offline reload, occupation/recapture, map navigation, 320–1280px layouts, exclusive gem sources and grandfathered legacy finds`);
+ console.log(`OK: level gates, WebP map artwork, movement, 3-minute job/reload, ${fights} real wave fights, no battle loot, collection, camp upgrade, offline reload, occupation/recapture, live drag/wheel, collection bubbles, separate equipment, automatic fights, 320–1280px layouts, exclusive gem sources and grandfathered legacy finds`);
 }finally{await browser?.close();server.kill()}

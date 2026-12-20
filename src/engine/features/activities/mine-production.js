@@ -61,5 +61,5 @@ function kwMineGemProfile(m,id,level,tool){
  const quality=Object.values(m.camps).filter(c=>c.status==='safe').reduce((best,c)=>Math.max(best,c.miners+c.processing-2),0);
  const maxTier=Math.min(100,1+Math.floor((Math.max(1,level)-1)/20),1+Math.floor(depth/8)+Math.floor(tools/2)+Math.floor(quality/4));
  const exponent=Math.max(.5,2-tools*.08-quality*.035);
- return {maxTier,exponent,quality,topChance:1-Math.pow((maxTier-1)/maxTier,1/exponent)};
+ return {maxTier,exponent,quality,gemChance:Math.min(.2,.08+tools*.007+quality*.0025),topChance:1-Math.pow((maxTier-1)/maxTier,1/exponent)};
 }

@@ -1,4 +1,12 @@
 function kwMineNumber(n,decimals=0){return Number(n||0).toLocaleString(s.lang==='en'?'en-US':s.lang==='ru'?'ru-RU':'de-DE',{minimumFractionDigits:0,maximumFractionDigits:decimals})}
+function kwMineBubbleState(m,id){
+ const c=kwMineProjectedCamp(m,id),items=c?KW_MINE_MINERALS.map(r=>({key:r.id,qty:Math.floor(c.stock[r.id]||0)})).filter(r=>r.qty>0):[];
+ return {items,total:items.reduce((sum,r)=>sum+r.qty,0),ready:!!c&&c.status!=='occupied'&&items.length>0};
+}
+function kwMineBubbleMarkup(m,id,x,y){
+ const L=hubLabel,b=kwMineBubbleState(m,id),art=b.items.length?b.items:kwMineDeposits(m,id).map(r=>({key:r.id}));
+ return `<button type="button" class="kwMineCollectBubble" data-mine-collect="${id}" style="left:${x}%;top:${y}%" onclick="event.stopPropagation();kwMineCollect('${id}')" aria-label="${L('Vorräte einsammeln','Collect supplies','Забрать запасы')} · ${logEscape(kwMineNodeName(m,id))}" ${b.ready?'':'hidden'}><span class="kwMineBubbleArt">${art.slice(0,2).map(r=>'<img src="'+materialArt(r.key)+'" alt="'+logEscape(materialName(r.key))+'">').join('')}</span><b data-bubble-count>${kwMineNumber(b.total)}</b><small>${L('Einsammeln','Collect','Забрать')}</small></button>`;
+}
 function kwMineProductionMarkup(m,id){
  const L=hubLabel,c=kwMineProjectedCamp(m,id),preview={...m,camps:{[id]:c}},rates=kwMineProductionRates(preview,id),deposits=kwMineDeposits(m,id),available=Object.values(c.stock).reduce((sum,n)=>sum+Math.floor(n),0),blocked=c.status==='occupied';
  return `<section class="kwMineProduction" data-mine-production="${id}"><div class="kwMineInfo"><b>${L('Automatische Förderung','Automatic extraction','Автоматическая добыча')}</b><small>${kwMineStorageHours(c)} h ${L('Kapazität','capacity','ёмкость')}</small></div>${deposits.map(r=>{
@@ -19,8 +27,8 @@ function kwMineGeologyMarkup(m,id){
  return `<div class="kwMineGeology"><small>${L('Vorkommen für ein künftiges Lager','Deposits for a future camp','Залежи для будущего лагеря')}</small><div>${deposits.map(r=>`<span><img src="${materialArt(r.id)}" alt="">${logEscape(materialName(r.id))}${r.miners>1?' · '+L('Miner','Miners','Шахтёры')+' '+r.miners:''}</span>`).join('')}</div></div>`;
 }
 function kwMineGemPreview(m,id){
- const p=kwMineGemProfile(m,id,s.level,kwActivityState().tool),L=hubLabel;
- return `<div class="kwMineInfo"><span>${L('Mögliche Tiers','Possible tiers','Возможные уровни')}</span><b>T1${p.maxTier>1?'–T'+p.maxTier:''}</b></div><div class="kwMineInfo"><span>${L('Chance auf T','Chance of T','Шанс T')}${p.maxTier}</span><b>${kwMineNumber(p.topChance*100,1)} %</b></div><small>${L('Edelsteinfamilie und Tier werden beim bezahlten Abbau zufällig bestimmt. Werkzeug, Tiefe sowie Miner und Verarbeitung verbessern die Fundqualität.','Gem family and tier are rolled when paid mining starts. Tools, depth, miners and processing improve find quality.','Тип и уровень самоцвета выбираются случайно при оплате добычи. Инструмент, глубина, шахтёры и переработка улучшают качество находок.')}</small>`;
+ const p=kwMineGemProfile(m,id,s.level,kwActivityState().tool),L=hubLabel,chance=kwMineTerrain(m,id).kind==='gem'?1:p.gemChance;
+ return `<div class="kwMineInfo"><span>${L('Edelsteinchance','Gem chance','Шанс самоцвета')}</span><b>${kwMineNumber(chance*100,1)} %</b></div><div class="kwMineInfo"><span>${L('Mögliche Tiers','Possible tiers','Возможные уровни')}</span><b>T1${p.maxTier>1?'–T'+p.maxTier:''}</b></div><div class="kwMineInfo"><span>${L('Chance auf T','Chance of T','Шанс T')}${p.maxTier}</span><b>${kwMineNumber(p.topChance*chance*100,1)} %</b></div><small>${L('Edelsteine sind einmalige Funde beim Abbau. Familie und Tier sind zufällig; die Lager fördern ausschließlich Rohstoffe. Werkzeug, Tiefe sowie Miner und Verarbeitung verbessern die Fundqualität.','Gems are one-time extraction finds. Family and tier are random; camps extract only raw materials. Tools, depth, miners and processing improve find quality.','Самоцветы — разовые находки при добыче. Тип и уровень случайны; лагерь добывает только сырьё. Инструмент, глубина, шахтёры и переработка улучшают качество находок.')}</small>`;
 }
 function kwMineUpdateProduction(m){
  const now=Date.now();
@@ -32,4 +40,5 @@ function kwMineUpdateProduction(m){
   const button=section.querySelector('[data-stock-collect]');if(button)button.disabled=c.status==='occupied'||!Object.values(c.stock).some(n=>n>=1);
  }
  const all=$('kwMineCollectAll');if(all){const total=kwMineAllStock(m,now);all.disabled=total<1;all.querySelector('span').textContent=kwMineNumber(total)}
+ for(const button of document.querySelectorAll('[data-mine-collect]')){const b=kwMineBubbleState(m,button.dataset.mineCollect);button.hidden=!b.ready;button.querySelector('[data-bubble-count]').textContent=kwMineNumber(b.total)}
 }

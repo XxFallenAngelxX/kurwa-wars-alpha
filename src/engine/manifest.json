@@ -53,6 +53,8 @@
     "src/engine/features/activities/mine-runtime.js",
     "src/engine/features/activities/mine-stock-view.js",
     "src/engine/features/activities/mine-view.js",
+    "src/engine/features/activities/mine-map.js",
+    "src/engine/features/activities/mine-equipment.js",
     "src/engine/features/activities/daily-board.js",
     "src/engine/features/activities/market-view-runtime.js",
     "src/engine/features/05-onboarding.js",

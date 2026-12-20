@@ -25,9 +25,9 @@ Felswände sperren einzelne Wege, ohne alle drei Wege gleichzeitig zu blockieren
 
 ### Interaktive und erweiterbare Karte
 
-- Ziehen, Richtungsbuttons, Übersicht und Standortansicht verschieben nur den Kartenausschnitt.
+- Die Karte bewegt sich während des Ziehens kontinuierlich. Mausrad, Touch und Pfeiltasten verschieben den Kartenausschnitt; Richtungsbuttons entfallen. Standort zentriert die eigene Figur.
 - Koordinaten und ein gespeicherter Kartenseed bestimmen Lagerstätten und Wände. Reload, Sprachwechsel und erneutes Betrachten würfeln weder Gelände noch Beute neu aus.
-- Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt höchstens 25 beziehungsweise 35 Koordinaten ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
+- Gespeichert werden entdeckte Knoten und ihre Veränderungen. Der sichtbare Ausschnitt fragt höchstens 81 Koordinaten einschließlich Bewegungsreserve ab, auch wenn bereits Tausende Knoten erkundet wurden. Die Karte wird nicht als riesiges DOM erzeugt.
 - Getrennte Module: `mine-model.js` enthält Graph und Abbau; `mine-production.js` berechnet Lagerförderung, Geologie und Edelsteinqualität; `mine-runtime.js` verwaltet Transaktionen, Begegnungen und NPC-Anbindung; `mine-view.js` und `mine-stock-view.js` zeigen Karte, Details und Vorräte. `core/05-mine-materials.js` registriert die Rohstoffe im vorhandenen Materialsystem. Die Gestaltung liegt in `17-mine-map.css`.
 - Neue Ressourcenarten werden über die Ressourcen-/Geländeregeln und ihre Darstellung ergänzt. Stein, Erze, passive Lagerproduktion und Abholung sind umgesetzt. Die spätere Schmiede verarbeitet diese Rohstoffe zu Zwischenprodukten und bestehenden Komponenten.
 - Kartenversion, gespeicherte Knoten und Lager sind profilgebunden. Bestehende Werkzeugstufen 0–10, Abbauzähler und alte Aktivitätsfunde bleiben erhalten.
@@ -112,3 +112,11 @@ Vor Ausbau, Abholung und Rückeroberung wird die alte Zeitspanne abgerechnet. Ne
 Zusätzlicher Test `npm run test:mine-production`: geteilte Zeitintervalle, alte/neue Raten, Puffergrenzen, Überfall-Fristen, Rückeroberung, Teilzustellung, Save-Rollback, Migration alter Lager, NPC-Förderung und zufällige Familien/Tiers samt Upgrade-Wirkung. Der Browserdurchlauf prüft echte Abholung und volle Inventare.
 
 Die neun zusätzlichen Grafiken sind eigene, mit dem eingebauten Bildwerkzeug erzeugte WebP-Dateien (384 × 384). Dateipfade und vollständige Produktionsprompts stehen in [mine-resource-assets.json](mine-resource-assets.json).
+
+## Vereinfachte Kartenbedienung und Knotentypen
+
+Nur eine Minenüberschrift, keine unteren Status-/Protokollzeilen und kein allgemeiner Vorräte-Block. Werkzeug und Sprengladungen haben ein eigenes Fenster. Am Außenposten stehen Förderung und genaue Rohstoffraten zuerst; der Lagerausbau ist separat aufklappbar. Sobald ganze Vorräte vorliegen, erscheint direkt über dem Lager eine antippbare Sammelblase mit Rohstoffbildern und Menge. Die Lagerknoten selbst zeigen Außenpostengrafik und produzierte Stoffe.
+
+Die Kartengenerierung unterscheidet ungefähr 86 % normale Rohstoffknoten, 10 % Kristallknoten und 4 % seltene Edelsteinvorkommen. Normale Knoten zeigen die tatsächlichen Stein-/Erzbilder und geben bei einmaligem aktivem Abbau Rohstoffe; zusätzlich besteht eine durch Ausbau verbesserte Edelsteinchance (8 % bis maximal 20 %). Seltene Edelsteinknoten verwenden die bestehenden Edelsteinbilder und geben einmalig einen Edelstein zufälliger Familie und Tier. Laufende bezahlte Funde aus früheren Versionen bleiben unverändert. Kein Außenposten fördert passive Edelsteine.
+
+Minenbegegnungen starten automatisch, solange die Mine sichtbar geöffnet ist. Dialoge, laufende Kämpfe, volle Inventare und aktive Kartengesten verhindern einen konkurrierenden Start. Nach einem automatisch gestarteten Sieg geht es zurück zur Karte; Niederlagen bleiben sichtbar. Außerhalb der geöffneten Mine werden wartende Begegnungen nicht automatisch begonnen.

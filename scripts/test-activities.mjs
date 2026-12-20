@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const curves=read('src/engine/core/02-progression-curves.js');
-const activity=JSON.parse(read('src/engine/manifest.json'))['@@KW_BLOCK_08@@'].filter(p=>p==='src/engine/features/08-activities.js'||p.startsWith('src/engine/features/activities/')&&!p.endsWith('mine-view.js')).map(read).join('\n');
+const activity=JSON.parse(read('src/engine/manifest.json'))['@@KW_BLOCK_08@@'].filter(p=>p==='src/engine/features/08-activities.js'||p.startsWith('src/engine/features/activities/')&&!['mine-view.js','mine-map.js','mine-equipment.js'].some(name=>p.endsWith(name))).map(read).join('\n');
 const expedition=read('src/engine/core/11-expeditions.js');
 const core=read('src/engine/core/04-progression.js');
 const gate=core.split('// Central character-level gates; vehicle contracts deliberately remain currency-only.')[1].split('function kwCombatFeature')[0];
