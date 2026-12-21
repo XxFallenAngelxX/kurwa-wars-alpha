@@ -15,7 +15,7 @@ const c={MATERIALS:[],s:{level:50,gold:1000000,premium:0,energy:100,mats:{scrap:
 runInNewContext(read('src/engine/core/05-mine-materials.js')+'\n'+read('src/engine/features/activities/mine-model.js')+'\n'+read('src/engine/features/activities/mine-production.js')+'\n'+read('src/engine/features/activities/gathering.js').split('\n').find(l=>l.startsWith('function kwMinePrice('))+'\n'+read('src/engine/features/activities/mine-routes.js')+'\n'+read('src/engine/features/activities/mine-background.js')+'\n'+read('src/engine/features/activities/mine-runtime.js'),c);
 const json=x=>JSON.parse(JSON.stringify(x));
 let m=c.kwMineState();m.seed=1234;
-assert.deepEqual(json(c.kwMineNeighbours(m)),['1:-1','1:0','1:1']);
+assert.deepEqual(json(c.kwMineNeighbours(m)),['1:0']);
 for(const bad of ['__proto__','toString','1:99','-1:0','1:01','999999999999:0',null])assert.equal(c.kwMineCoords(bad),null);
 const terrain=json(c.kwMineTerrain(m,'55:-19'));assert.deepEqual(json(c.kwMineTerrain(JSON.parse(JSON.stringify(m)),'55:-19')),terrain);
 assert.equal(c.kwMineMove('2:0'),false,'No teleport to undiscovered depths');
@@ -44,7 +44,7 @@ assert(c.kwMineDefend());c.s.activities62.encounter.status='fighting';assert(c.k
 assert(c.kwMineMove('0:0'));assert(c.kwMineMove('1:0'));
 // Force a real generated wall into the frontier, then verify spend-once opening.
 m=c.kwMineState();let wall;
-for(let d=2;d<100&&!wall;d++)for(let lane=1-d;lane<d;lane++){const id=c.kwMineId(d,lane);if(c.kwMineTerrain(m,id).wall&&!['empty','outpost'].includes(c.kwMineTerrain(m,id).kind)){wall=id;break}}
+for(let d=2;d<100&&!wall;d++)for(let lane=1-d;lane<d;lane++){const id=c.kwMineId(d,lane);if(c.kwMineTerrain(m,id).wall&&!['empty','outpost'].includes(c.kwMineTerrain(m,id).kind)&&c.kwMineLinked(m,id,(d-1)+':'+lane)){wall=id;break}}
 const pos=c.kwMineCoords(wall);m.position=c.kwMineId(pos.depth-1,Math.max(1-pos.depth,Math.min(pos.depth-1,pos.lane)));m.nodes[m.position]={visited:true,cleared:true};c.kwMineReveal(m);m.selected=wall;
 const charges=m.charges;assert(c.kwMineBlast());assert.equal(c.kwMineState().charges,charges-1);assert.equal(c.kwMineBlast(),false);assert(c.kwMineMove(wall));
 assert(c.kwMineStart());m=c.kwMineState();m.job.waves[0].flees=false;now=m.job.waves[0].at;runInNewContext('kwMineServiceAt=Date.now();kwMineServicePage="Kristallmine";kwMineServiceState=s.mine',c);c.kwMineSettle(now);let enemy=c.s.activities62.encounter;enemy.status='fighting';assert(c.kwMineCompleteBattle({o:json(enemy.enemy),win:false}));assert.equal(c.s.mine.job,null,'Defeat loses only current haul');assert(c.s.mine.camps['1:0']);
@@ -89,7 +89,7 @@ console.log('OK: bounded multi-week catch-up, safe deferred actions, bounded rep
 // Expanded geology keeps old saves stable while adding empty/hostile passages.
 const migrationState={mine:{version:1,seed:1234,position:'1:0',selected:'1:0',nodes:{'0:0':{visited:true,cleared:true},'1:0':{visited:true,cleared:true},'4:0':{visited:false,cleared:false}},camps:{},charges:2,log:[],job:null}};
 const oldKinds=Object.fromEntries(Object.keys(migrationState.mine.nodes).map(id=>[id,c.kwMineTerrain(migrationState.mine,id).kind]));const migrated=c.kwMineEnsure(migrationState);for(const [id,kind] of Object.entries(oldKinds)){assert.equal(c.kwMineTerrain(migrated,id).kind,kind);assert.equal(c.kwMineInfluence(migrated,id),null)}
-let geology=freshMine(),types={};for(let depth=4;depth<60;depth++)for(let lane=-depth;lane<=depth;lane++){const id=depth+':'+lane,t=c.kwMineTerrain(geology,id);if(!types[t.kind]&&!t.wall&&Math.abs(lane)<depth)types[t.kind]=id}assert(types.empty&&types.outpost&&types.iron_ore&&types.crystal&&types.gem);
+let geology=freshMine(),types={};for(let depth=4;depth<60;depth++)for(let lane=-depth;lane<=depth;lane++){const id=depth+':'+lane,t=c.kwMineTerrain(geology,id);if(!types[t.kind]&&!t.wall&&Math.abs(lane)<depth&&c.kwMineLinked(geology,id,(depth-1)+':'+lane)&&c.kwMinePassageCandidates(id).some(to=>c.kwMineCoords(to).depth===depth+1&&c.kwMineLinked(geology,id,to)&&!c.kwMineTerrain(geology,to).wall))types[t.kind]=id}assert(types.empty&&types.outpost&&types.iron_ore&&types.crystal&&types.gem);
 for(const kind of ['empty','outpost'])assert.equal(c.kwMineReward(geology,types[kind],100,20),null,'No ore or gems from non-deposit nodes');
 // Multi-node travel pays for every step and cannot skip a blocking vein or post.
 geology=freshMine();for(let d=1;d<=4;d++)geology.nodes[d+':0']={visited:true,cleared:true,opened:true};geology.deepest=4;c.page='Kristallmine';geology.position='4:0';geology.selected='0:0';const path=json(c.kwMineRoute(geology,'0:0'));assert.equal(path.length,4);const energy=c.s.energy;assert(c.kwMineTravel('0:0'));assert.equal(c.s.energy,energy-8);assert.equal(c.s.mine.position,'0:0');
@@ -118,8 +118,36 @@ const guard={defence:1};assert(c.kwMineRaidInterval(guard,120)<c.kwMineRaidInter
 let passive=freshMine();passive.nodes['1:0'].cleared=true;passive.camps['1:0']={miners:1,processing:1,defence:1,status:'safe',stock:{},productionLast:now,nextRaid:now+1000,raidEnd:0};c.kwSimBattle=()=>({won:true});const passiveBefore=json(c.s),graph=passive.nodes;now+=3600000;write=false;assert.equal(c.kwMineSettle(now),false);assert.equal(c.s.mine.nodes,graph);assert.deepEqual(json(c.s),passiveBefore);write=true;c.kwMineSettle(now);assert(c.s.mine.reports.some(r=>r.kind==='camp'&&r.won));
 console.log('OK: 50k-node bounded caches and route reuse, safe passive snapshots, progressive empire/depth prices, uncapped combat depth and defence-aware raid pressure');
 
-// Sparse passages: one primary exit, occasional side branch, no all-to-all mesh.
-const sparse=freshMine();let exits=0;for(let depth=1;depth<100;depth++)for(let lane=1-depth;lane<depth;lane++){const id=depth+':'+lane,forward=c.kwMineNeighbours(sparse,id).filter(n=>c.kwMineCoords(n).depth===depth+1);assert(forward.length>=1&&forward.length<=2);exits+=forward.length;for(const to of forward)assert(c.kwMineLinked(sparse,to,id));}assert(exits<15000);
+// The new maze has orthogonal, symmetric passages, dead ends, branches and
+// loops. Every generated node has a finite route back to the entrance.
+const sparse=freshMine();let horizontal=0,junctions=0,deadEnds=0,empty=0,total=0;
+for(let depth=2;depth<60;depth++)for(let lane=-depth;lane<=depth;lane++){
+ const id=depth+':'+lane,edges=c.kwMinePassageCandidates(id).filter(to=>c.kwMineLinked(sparse,id,to));
+ assert(edges.length>=1&&edges.length<=4);if(edges.length===1)deadEnds++;if(edges.length>=3)junctions++;
+ for(const to of edges){const p=c.kwMineCoords(to);assert.equal(Math.abs(p.depth-depth)+Math.abs(p.lane-lane),1);assert(c.kwMineLinked(sparse,to,id));if(p.depth===depth)horizontal++}
+ let node=id;for(let steps=0;node!=='0:0';steps++){assert(steps<depth*2+1);const parent=c.kwMineMazeParent(sparse,node);assert(c.kwMineLinked(sparse,node,parent));node=parent}
+ if(c.kwMineTerrain(sparse,id).kind==='empty')empty++;total++;
+}
+assert(horizontal>100&&junctions>100&&deadEnds>100);assert(empty/total>.55&&empty/total<.65);
+// Sideways passage costs are the same as vertical travel and cannot bypass a vein.
+const side=freshMine();c.page='Kristallmine';side.position='1:0';side.nodes['1:0']={visited:true,cleared:true,opened:true};c.kwMineReveal(side);assert(c.kwMineNeighbours(side).includes('1:1'));const sideEnergy=c.s.energy;assert(c.kwMineMove('1:1'));assert.equal(c.s.energy,sideEnergy-2);assert(c.kwMineCanMove(c.s.mine,'1:0'),'An uncleared side vein always allows retreat along its parent passage');assert.equal(c.kwMineRoute(c.s.mine,'1:0').length,1);assert(c.kwMineMove('1:0'));assert.equal(c.s.energy,sideEnergy-4);
 // Legacy explored networks become a tree, retaining all original reachable sites.
 const oldGraph={version:1,terrainVersion:2,seed:1234,position:'9:0',selected:'9:0',nodes:{},camps:{},log:[],job:null,charges:2};for(let depth=0;depth<10;depth++)for(let lane=-depth;lane<=depth;lane++)oldGraph.nodes[depth+':'+lane]={visited:true,cleared:true,opened:true};const oldState={mine:oldGraph},converted=c.kwMineEnsure(oldState),frontier=['0:0'],reachable=new Set(frontier);for(let i=0;i<frontier.length;i++)for(const id of c.kwMineNeighbours(converted,frontier[i]))if(converted.nodes[id]?.visited&&!reachable.has(id)){reachable.add(id);frontier.push(id)}assert.equal(reachable.size,100);let legacyEdges=0;for(const id of reachable)legacyEdges+=c.kwMineNeighbours(converted,id).filter(n=>reachable.has(n)).length;assert.equal(legacyEdges/2,99);const linksBefore=json(converted.nodes);c.kwMineEnsure({mine:json(converted)});assert.deepEqual(json(converted.nodes),linksBefore);
-console.log('OK: sparse deterministic branches, symmetric passage rules and cycle-free legacy migration preserving all 100 visited nodes');
+console.log('OK: orthogonal connected maze, sideways travel, dead ends and branches, 60% empty passages and legacy migration preserving all 100 visited nodes');
+
+// The current pre-redesign save format keeps every discovered terrain and edge,
+// including unvisited frontier nodes, camps and a sealed extraction in progress.
+const previous={version:1,terrainVersion:2,graphVersion:2,seed:1234,position:'7:0',selected:'7:0',nodes:{},camps:{},log:[],reports:[],job:null,charges:5};
+for(let depth=0;depth<=12;depth++)for(let lane=-depth;lane<=depth;lane++)previous.nodes[depth+':'+lane]={visited:depth<12,cleared:depth<12,opened:true};
+const depositsBefore=Object.fromEntries(Object.keys(previous.nodes).map(id=>[id,json(c.kwMineTerrain(previous,id))]));
+const extraction=Object.keys(previous.nodes).find(id=>previous.nodes[id].visited&&!['empty','outpost','entrance'].includes(depositsBefore[id].kind));
+previous.nodes[extraction].cleared=false;previous.position=extraction;previous.selected=extraction;
+previous.job=c.kwMineCreateJob(previous,extraction,80,2,now,c.KW_ACTIVITY_FOES.Kristallmine);
+const sealed=json(previous.job);previous.camps['7:0']={miners:3,processing:2,defence:4,status:'safe',stock:{stone:12.5,iron_ore:6.25},productionLast:now,nextRaid:now+100000,raidEnd:0};
+const oldEdges=Object.fromEntries(Object.keys(previous.nodes).map(id=>[id,json(c.kwMineNeighbours(previous,id))]));
+const current=c.kwMineEnsure({mine:previous});
+for(const [id,t] of Object.entries(depositsBefore))assert.deepEqual(json(c.kwMineTerrain(current,id)),t,'Existing terrain must never reroll: '+id);
+for(const [id,edges] of Object.entries(oldEdges))assert.deepEqual(json(c.kwMineNeighbours(current,id).filter(to=>Object.hasOwn(depositsBefore,to))),edges.filter(to=>Object.hasOwn(depositsBefore,to)),'Previously discovered passages stay connected: '+id);
+assert.equal(current.position,extraction);assert.deepEqual(json(current.job),sealed);assert.equal(current.charges,5);assert.equal(current.camps['7:0'].miners,3);assert.equal(current.camps['7:0'].stock.stone,12.5);
+const reloaded=c.kwMineEnsure({mine:json(current)});assert.deepEqual(json(reloaded),json(current),'New metadata is stable across reload');
+console.log('OK: current-save migration retains all 169 discovered sites, passage edges, sealed job, camp upgrades, fractional stock, position and charges');

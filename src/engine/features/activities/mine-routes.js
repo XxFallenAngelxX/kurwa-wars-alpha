@@ -10,7 +10,7 @@ function kwMineFindRoute(m,target){
   const from=queue[i],p=kwMineCoords(from),clear=m.nodes[from].cleared||kwMineTerrain(m,from).kind==='empty';
   for(const id of kwMineNeighbours(m,from)){
    if(previous.has(id)||!Object.hasOwn(m.nodes,id))continue;
-   const terrain=kwMineTerrain(m,id);if((terrain.wall&&!m.nodes[id].opened)||(!clear&&terrain.depth>=p.depth))continue;
+   const terrain=kwMineTerrain(m,id);if((terrain.wall&&!m.nodes[id].opened)||(!clear&&terrain.depth>=p.depth&&kwMineMazeParent(m,from)!==id))continue;
    previous.set(id,from);
    if(id===target){const path=[];for(let n=id;n!==m.position;n=previous.get(n))path.unshift(n);return path.length<=100?path:[]}
    // Never retreat through an uncleared vein to bypass its forward gate.

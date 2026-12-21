@@ -1,4 +1,4 @@
-/* Mine UI: existing WebP artwork, opaque stone/metal surfaces, no icon font. */
+/* Mine UI: existing WebP artwork, compact controls and an open tunnel map. */
 .kwMinePage{--mine-bg:#10171d;--mine-panel:#1c2932;--mine-ink:#e7e2d4;--mine-muted:#a5b6be;--mine-line:#665e49;--mine-gold:#e0b56c;--mine-cyan:#64e7fa;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overflow-x:hidden;background:var(--mine-bg);color:var(--mine-ink);padding:10px;border:1px solid var(--mine-line);border-radius:5px;flex:1;scrollbar-width:thin}
 .kwMinePage *{box-sizing:border-box}
 .kwMinePage h2,.kwMinePage h3,.kwMinePage small{margin:0}
@@ -149,3 +149,54 @@
 .kwMineBoard.isFarZoom .kwMineNodeFlag,.kwMineBoard.isFarZoom .kwMineGarrison{display:none}
 .kwMineBoard.isFarZoom .kwMineCollectBubble{min-width:24px;min-height:24px;max-width:36px;padding:2px;gap:0;font-size:10px}
 .kwMineBoard.isFarZoom .kwMineCollectBubble.isAttack b{display:none}.kwMineBoard.isFarZoom .kwMineCollectBubble.isAttack .kwMineBubbleArt{display:flex}.kwMineBoard.isFarZoom .kwMineBubbleArt img{width:18px;height:18px}
+
+/* The HUD owns its space; nodes never disappear behind a floating panel. */
+.kwMineMapStage{display:flex;flex-direction:column;background:linear-gradient(#050c12bb,#050c12cc),var(--mine-scene) center/cover no-repeat}
+.kwMineHud{position:relative;order:-1;flex:0 0 auto;inset:auto;max-height:35%;padding:10px 12px;overflow:auto;background:linear-gradient(90deg,#081017b8,#08101773,#081017b8);border:0;border-bottom:1px solid #ba965b55;border-radius:0;box-shadow:none}
+.kwMineHudHead{display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
+.kwMineHudHead .kwMineHudTitle{display:block;min-width:0;flex:1}
+.kwMineHudHead h2{font:700 clamp(12px,2.4vw,19px)/1.25 Georgia,serif;letter-spacing:.7px;overflow-wrap:anywhere}
+.kwMineHudTitle small{margin-top:4px;color:#c4c6bf;font-size:11px}
+.kwMineHudHead .kwMineHudActions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.kwMineHudHead button{min-height:40px;padding:6px 9px;border-color:#a78a56;border-radius:7px;background:linear-gradient(#2c2a25aa,#111c24aa);color:#e7cd99;font-size:11px}
+.kwMineHudHead button.kwMineHudIcon{display:grid;place-items:center;width:40px;height:40px;padding:8px}
+.kwMineHudIcon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kwMineHudJob{display:block;margin:6px 0 0;padding:4px 8px!important;background:#10242c99!important}
+.kwMineMapStage>.kwMineBoard{position:relative;inset:auto;flex:1;min-height:0;height:auto;background:transparent}
+.kwMineRock{opacity:.22;filter:saturate(.6) brightness(.4)}
+.kwMineMist{background:linear-gradient(#07101822,#07101855 75%,#050a1088)}
+.kwMineInfluence{opacity:.3}
+.kwMineTunnel{stroke:#ad9564;stroke-width:1.6;opacity:.7}
+.kwMineTunnelBase{stroke:#101719;stroke-width:4;filter:none}
+.kwMineTunnel.isNext,.kwMineTunnel.isPlanned{stroke:#e2c47c;stroke-width:2;stroke-dasharray:none;opacity:1;filter:none}
+/* Explicit minimums override touch/global button rules at every zoom level. */
+.kwMinePage button.kwMineNode,.kwMinePage button.kwMineNode.isCamp{width:var(--mine-node-size,54px);height:var(--mine-node-size,54px);min-width:0;min-height:0;max-width:none;max-height:none;aspect-ratio:1;flex:none;padding:3px;border-width:1px;border-radius:6px;background:linear-gradient(#1b2529ee,#101a21ee)}
+.kwMinePage button.kwMineNode.isEmpty{background:linear-gradient(140deg,#252827d9,#151d20e8);border-color:#76796a99;box-shadow:0 2px 6px #0006}
+.kwMineFloor{display:block;width:100%;height:100%;opacity:.5;background-size:230% auto;background-position:50% 100%;filter:grayscale(1);border-radius:3px}
+.kwMinePage button.kwMineNode.isCleared:not(.isCamp):not(.isHere){filter:none;opacity:.8}
+.kwMinePage button.kwMineNode.isNext{border-color:#d6b66e;box-shadow:0 0 8px #dbb25e33}
+.kwMinePage button.kwMineNode.isHere{border:2px solid #65e9f2;box-shadow:0 0 0 2px #1a586866,0 0 17px #42deef88;background:#0d3542}
+.kwMinePage button.kwMineNode.isSelected{outline:1px solid #f3d394;outline-offset:3px}
+.kwMinePage button.kwMineNode.isHere.isSelected{outline-color:#65e9f2}
+.kwMinePosition{position:absolute;inset:17%;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 1px 5px #000)}
+.kwMinePosition svg{width:100%;height:100%;fill:#65e9f2;stroke:#0c3945;stroke-width:1.5}
+.kwMinePosition svg circle{fill:#0c3945}
+.kwMineNode.isHere>img,.kwMineNode.isHere>.kwMineRareGems{opacity:.25}
+.kwMinePage button.kwMineNodeBadge{position:absolute;z-index:4;display:grid;place-items:center;transform:translate(calc(var(--mine-node-size,54px)*.25),calc(var(--mine-node-size,54px)*-.75));width:20px;height:20px;min-width:0;min-height:0;padding:0;border:1px solid #f1ce85;border-radius:50%;font:bold 12px/1 sans-serif;box-shadow:0 2px 5px #000a}
+.kwMinePage button.kwMineNodeBadge[hidden]{display:none}
+.kwMineNodeBadge.isAttack{background:#9e3325;color:#fff4d5}
+.kwMineNodeBadge.isStock{background:#b18a47;color:#132126}
+.kwMineSrOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kwMineBoard.isFarZoom .kwMineGarrison{display:none}
+.kwMineBoard.isFarZoom .kwMineRareGems>img:not(:first-child){display:none}
+.kwMineBoard.isFarZoom .kwMineRareGems>img:first-child{width:100%;height:100%;inset:0}
+.kwMineBoard.isFarZoom button.kwMineNodeBadge{width:14px;height:14px;font-size:9px}
+.kwMineForgeSheet{background:linear-gradient(145deg,#293037,#121d25);border:1px solid #a68b59;color:#e8dfca}
+.kwMineForgeSheet h3{margin:0;color:#e9c78e;font-family:Georgia,serif}
+.kwMineForgeSheet p{color:#c6c5b9;text-align:center}
+.kwMineForgeEmblem{display:grid;place-items:center;margin:24px auto 16px;width:86px;height:86px;border:1px solid #b3985c77;border-radius:50%;background:#c2954414;box-shadow:0 0 30px #dc8e2314}
+.kwMineForgeEmblem svg{width:60px;height:48px;fill:#d7b573}
+.kwMineForgeOptions{display:grid;gap:8px;margin:20px 0 8px}
+.kwMineForgeOptions button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid #7d765b66;background:#0f1b2388;color:#d4c7aa;text-align:left;opacity:.65}
+.kwMineForgeOptions small{font-size:11px;color:#a6b0ad}
+@media(max-width:500px){.kwMineHud{padding:9px 8px}.kwMineHudHead{gap:5px}.kwMineHudHead h2{font-size:13px;letter-spacing:.3px}.kwMineHudHead button{padding:5px 7px;font-size:10px}.kwMineHudHead button.kwMineHudIcon{width:38px;height:40px}}

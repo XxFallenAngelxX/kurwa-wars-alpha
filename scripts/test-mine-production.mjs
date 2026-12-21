@@ -47,7 +47,7 @@ for(let i=0;i<10000;i++){
 }
 assert.equal(families.size,5);assert(tiers.size>5);assert(sumUpgraded>sumBase*1.5);assert.equal(ctx.kwMineGemProfile(gems.m,'800:0',2000,10).maxTier,100);
 const qualityBefore=ctx.kwMineGemProfile(gems.m,gemId,2000,0);gems.c.miners=10;gems.c.processing=10;const qualityAfter=ctx.kwMineGemProfile(gems.m,gemId,2000,0);assert(qualityAfter.maxTier>qualityBefore.maxTier&&qualityAfter.exponent<qualityBefore.exponent);
-const rawId=Array.from({length:81},(_,i)=>'40:'+(i-40)).find(k=>!['gem','crystal'].includes(ctx.kwMineTerrain(gems.m,k).kind));
+const rawId=Array.from({length:81},(_,i)=>'40:'+(i-40)).find(k=>!['gem','crystal','empty','outpost','entrance'].includes(ctx.kwMineTerrain(gems.m,k).kind));
 const ordinary=ctx.kwMineReward(gems.m,rawId,2000,0,()=>.99);assert.equal(ordinary.kind,'material');assert.equal(ordinary.gem,undefined);assert.equal(ordinary.key,ctx.kwMineTerrain(gems.m,rawId).kind);
 const bonus=ctx.kwMineReward(gems.m,rawId,2000,10,()=>0);assert.equal(bonus.kind,'material');assert.match(bonus.gem,/^gem:/);assert(ctx.kwMineValidReward(bonus));
 const distribution={gem:0,crystal:0,raw:0};for(let depth=1;depth<=100;depth++)for(let lane=-depth;lane<=depth;lane++){const kind=ctx.kwMineTerrain(gems.m,depth+':'+lane).kind;distribution[kind==='gem'?'gem':kind==='crystal'?'crystal':'raw']++}assert(distribution.raw>distribution.gem*10&&distribution.crystal>0&&distribution.gem>0);

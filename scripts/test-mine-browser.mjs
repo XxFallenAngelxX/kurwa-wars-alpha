@@ -3,11 +3,12 @@ import {spawn} from 'node:child_process';
 import {existsSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {chromium} from 'playwright-core';
-const server=spawn(process.execPath,['scripts/dev.mjs'],{stdio:'inherit'});
+const port=process.env.KW_TEST_PORT||'8080',base='http://127.0.0.1:'+port;
+const server=spawn(process.execPath,['scripts/dev.mjs','--port',port],{stdio:'inherit'});
 let browser;
 const trace=message=>{if(process.env.KW_TEST_TRACE)console.log('Mine: '+message)};
 try{
- for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:8080/')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
+ for(let i=0;i<100;i++){try{if((await fetch(base+'/')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
  const executablePath=process.env.CHROME_PATH||['C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
  assert(executablePath,'Chromium is required; set CHROME_PATH');
  browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -15,7 +16,7 @@ try{
  trace('browser launched');
  page.on('pageerror',e=>errors.push(e.message));
  const ready=()=>page.waitForFunction(()=>window.kwBoot?.finished===true,{},{timeout:90000});
- await page.goto('http://127.0.0.1:8080/');trace('page loaded');await ready();trace('booted');
+ await page.goto(base+'/');trace('page loaded');await ready();trace('booted');
  await page.evaluate(()=>{const p=profileCreate('Mine Test',0);profileSelect(p.id)});await page.waitForFunction(()=>window.kwBoot?.finished===true&&typeof activeProfile!=='undefined'&&activeProfile.name==='Mine Test',{},{timeout:45000});
  trace('profile selected');
  await page.evaluate(()=>{s.tutorial55=99;s.level=49;onboard52=false;closeItem();save();go('Kristallmine')});
@@ -23,10 +24,17 @@ try{
  await page.evaluate(()=>{closeItem();s.level=50;s.stats=[100000,100000,100000,100000,100000];s.energy=100;s.gold=1000000;addMaterial('scrap',500);addMaterial('bolts',500);save();go('Kristallmine')});
  await page.waitForSelector('#kwMineBoard');
  assert.equal(await page.locator('.kwMineNodeOverlay').count(),0,'Initial view is the map without a permanently open detail section');
+ assert.equal(await page.locator('#kwMineZoomLabel,.kwMineStats,.kwMineCollectBubble').count(),0,'No percentage labels or large bubbles on the map');
+ const forgeBefore=await page.evaluate(()=>JSON.stringify({mine:s.mine,bag:s.bag,gold:s.gold,premium:s.premium}));
+ await page.getByRole('button',{name:'Schmiede',exact:true}).click();
+ assert(await page.getByRole('dialog',{name:'Schmiede',exact:true}).isVisible());
+ assert.equal(await page.locator('.kwMineForgeOptions button:disabled').count(),3);
+ await page.locator('.kwMineForgeSheet').getByRole('button',{name:'Schließen',exact:true}).click();
+ assert.equal(await page.evaluate(()=>JSON.stringify({mine:s.mine,bag:s.bag,gold:s.gold,premium:s.premium})),forgeBefore,'Opening and closing the forge shell spends nothing');
  assert(await page.evaluate(()=>JSON.parse(kwSavedRaw).mine.seed===s.mine.seed),'First map seed is saved before any movement');
  await page.evaluate(()=>{kwMineState().seed=1234;render()});
  trace('map ready');
- assert.equal(await page.locator('[data-mine-node]').count(),4);
+ assert.equal(await page.locator('[data-mine-node]').count(),2);
  assert.equal(await page.getByRole('heading',{name:/^Kristallmine$/i}).count(),1);assert.equal(await page.locator('.kwMineMapNav,.kwMineSupply,.kwMineLog,.kwMineFooter,.kwMineEquipment').count(),0);
  assert.equal(await page.locator('[data-mine-node="0:0"] img').first().getAttribute('src').then(x=>x.includes('kw_mine_camp.webp')),true);
  await page.locator('[data-mine-node="1:0"]').click();
@@ -92,7 +100,7 @@ try{
  await page.locator('[data-mine-attack="1:0"]').click();await page.waitForFunction(()=>battle?.running===true,{},{timeout:10000});await page.evaluate(()=>skipBattle());await page.waitForFunction(()=>battle&&!battle.running,{},{timeout:30000});assert(await page.evaluate(()=>battle.win));await page.evaluate(()=>leave());assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].status),'safe');assert.equal(await page.evaluate(()=>s.mine.camps['1:0'].miners),2);
  await page.evaluate(bag=>{s.bag=bag;save()},beforeDefenceBag);
  // Paid extraction, including real PvE resolution and delivery, continues on another page.
- await page.evaluate(()=>{go('Held');const m=kwMineState();m.nodes['2:0']={visited:true,cleared:false};m.job=kwMineCreateJob(m,'2:0',s.level,kwActivityState().tool,Date.now()-200000,KW_ACTIVITY_FOES.Kristallmine);for(const w of m.job.waves)w.flees=false;m.job.reward={kind:'material',key:'iron_ore',qty:5,gem:'gem:ruby:1'};save()});
+ await page.evaluate(()=>{go('Held');const m=kwMineState();m.nodes['2:0']={visited:true,cleared:false,dense:true};kwMineCache(m).terrain.delete('2:0');m.job=kwMineCreateJob(m,'2:0',s.level,kwActivityState().tool,Date.now()-200000,KW_ACTIVITY_FOES.Kristallmine);for(const w of m.job.waves)w.flees=false;m.job.reward={kind:'material',key:'iron_ore',qty:5,gem:'gem:ruby:1'};save()});
  const backgroundBefore=await page.evaluate(()=>({iron:materialCount('iron_ore'),gem:materialCount('gem:ruby:1'),gold:s.gold,xp:s.xp}));
  await page.evaluate(()=>kwMineSettle());
  assert(await page.evaluate(()=>page==='Held'&&!battle&&!s.mine.job&&s.mine.nodes['2:0'].cleared),'Background mining finishes with real combat and no navigation');
@@ -100,13 +108,13 @@ try{
  const completedReports=await page.evaluate(()=>s.mine.reports.length);await page.reload();await ready();assert.equal(await page.evaluate(()=>s.mine.reports.length),completedReports,'Reload retains outcomes without duplicate reports');
  await page.evaluate(()=>{closeItem();go('Held');const c=s.mine.camps['1:0'];c.status='safe';c.nextRaid=Date.now()-1900000;c.productionLast=c.nextRaid-1000;kwMineSettle()});
  assert(await page.evaluate(()=>page==='Held'&&s.mine.camps['1:0'].status==='safe'&&s.mine.reports.some(r=>r.kind==='camp'&&r.won&&r.gold>0)),'Strong build defends in the background and receives the stated small cash reward');
- await page.evaluate(()=>go('Kristallmine'));await page.getByRole('button',{name:/^Berichte ·/}).click();assert(await page.getByRole('dialog',{name:'Minenberichte',exact:true}).isVisible());assert((await page.locator('.kwMineReports').innerText()).includes('Posten verloren'));assert((await page.locator('.kwMineReports').innerText()).includes('Posten verteidigt'));assert.equal(await page.evaluate(()=>s.mine.reports.filter(r=>!r.read).length),0);await page.evaluate(()=>kwMineClosePanel());
+ await page.evaluate(()=>{go('Kristallmine');kwMineEquipmentOpen()});await page.getByRole('button',{name:/^Minenberichte ·/}).click();assert(await page.getByRole('dialog',{name:'Minenberichte',exact:true}).isVisible());assert((await page.locator('.kwMineReports').innerText()).includes('Posten verloren'));assert((await page.locator('.kwMineReports').innerText()).includes('Posten verteidigt'));assert.equal(await page.evaluate(()=>s.mine.reports.filter(r=>!r.read).length),0);await page.evaluate(()=>kwMineClosePanel());
  // Panning changes the view only. Selection and traversal remain separate.
  trace('recapture complete');
  const position=await page.evaluate(()=>s.mine.position);await page.getByRole('button',{name:'Standort',exact:true}).click();
- const board=await page.locator('#kwMineBoard').boundingBox(),section=await page.locator('#kwMineMapDepth').innerText();
+ const board=await page.locator('#kwMineBoard').boundingBox(),section=await page.evaluate(()=>kwMineCamera.depth);
  trace('drag start');
- await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});assert(await page.locator('#kwMineMapLayer').evaluate(el=>!!el.style.transform),'Map moves before releasing the pointer');await page.mouse.up();assert.notEqual(await page.locator('#kwMineMapDepth').innerText(),section,'Dragging pans the map');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());await page.locator('#kwMineBoard').hover();const zoom=await page.evaluate(()=>kwMineZoom);await page.mouse.wheel(0,-100);assert(await page.evaluate(before=>kwMineZoom>before,zoom),'Wheel zooms the map');assert.equal(await page.evaluate(()=>s.mine.position),position);
+ await page.mouse.move(board.x+20,board.y+200);await page.mouse.down();await page.mouse.move(board.x+20,board.y+100,{steps:10});assert(await page.locator('#kwMineMapLayer').evaluate(el=>!!el.style.transform),'Map moves before releasing the pointer');await page.mouse.up();assert.notEqual(await page.evaluate(()=>kwMineCamera.depth),section,'Dragging pans the camera while the HUD continues showing the player depth');assert.equal(await page.evaluate(()=>s.mine.position),position);await page.evaluate(()=>kwMineCenter());await page.locator('#kwMineBoard').hover();const zoom=await page.evaluate(()=>kwMineZoom);await page.mouse.wheel(0,-100);assert(await page.evaluate(before=>kwMineZoom>before,zoom),'Wheel zooms the map');assert.equal(await page.evaluate(()=>s.mine.position),position);
  const touch=await context.newCDPSession(page),touchBoard=await page.locator('#kwMineBoard').boundingBox(),cx=touchBoard.x+touchBoard.width/2,cy=touchBoard.y+touchBoard.height*.55,pinchBefore=await page.evaluate(()=>kwMineZoom);
  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-35,y:cy,id:1},{x:cx+35,y:cy,id:2}]});
  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-65,y:cy,id:1},{x:cx+65,y:cy,id:2}]});
@@ -122,16 +130,22 @@ try{
  assert(await page.locator('.kwMineNodeOverlay').evaluate(el=>{const panel=el.getBoundingClientRect(),map=document.querySelector('.kwMineMapStage').getBoundingClientRect(),root=document.querySelector('.kwMinePage');return panel.left>=map.left&&panel.right<=map.right+1&&panel.bottom<=map.bottom+1&&panel.top>=map.top&&root.scrollHeight<=root.clientHeight+1}),'Node card stays inside the full-height map on a short mobile screen');
  await page.evaluate(()=>kwMineClosePanel());assert.equal(await page.locator('.kwMineNodeOverlay').count(),0);
  if(process.env.KW_MINE_SCREENSHOT_DIR){mkdirSync(process.env.KW_MINE_SCREENSHOT_DIR,{recursive:true});for(const width of [390,736]){await page.setViewportSize({width,height:1100});await page.evaluate(()=>{kwMineCenter();document.querySelector('.kwMinePage').scrollTop=0});await page.screenshot({path:join(process.env.KW_MINE_SCREENSHOT_DIR,`mine-game-${width}.png`)})}}
+ for(const zoom of [.35,.6,1,1.8]){
+  await page.evaluate(z=>{const r=$('kwMineBoard').getBoundingClientRect();kwMineApplyZoom(z,r.x+r.width/2,r.y+r.height/2)},zoom);
+  await page.evaluate(()=>new Promise(requestAnimationFrame));
+  assert(await page.locator('.kwMineNode').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>{const r=n.getBoundingClientRect();return Math.abs(r.width-r.height)<.5})),`Tiles stay square under touch CSS at zoom ${zoom}`);
+ }
+ await page.evaluate(()=>{kwMineZoom=1;kwMineCenter()});
  const featureBackup=await page.evaluate(()=>JSON.parse(JSON.stringify(s)));
  await page.setViewportSize({width:390,height:900});
  const terrainFixture=await page.evaluate(()=>{
-  s.mine=null;const m=kwMineState();m.seed=1234;let chosen;
+  s.mine=null;const m=kwMineState();m.seed=1234;m.layoutVersion=undefined;m.densityVersion=undefined;let chosen;
   for(let row=2;row<30&&!chosen;row++)for(let col=-row+1;col<row;col++){
    const ids=[];for(let d=row*4;d<row*4+4;d++)for(let lane=col*4-2;lane<col*4+2;lane++)if(kwMineCoords(d+':'+lane))ids.push(d+':'+lane);
    const nodes=ids.map(id=>kwMineTerrain(m,id));if(nodes.every(n=>n.influence)&&nodes.filter(n=>n.kind==='empty').length>=2&&nodes.some(n=>n.kind==='outpost')&&nodes.filter(n=>!['empty','outpost','gem','crystal'].includes(n.kind)).length>=3){chosen={ids,nodes};break}
   }
   if(!chosen)throw Error('Missing influence fixture');
-  for(const n of chosen.nodes)m.nodes[n.id]={visited:true,cleared:n.kind!=='outpost',opened:true};
+  for(const n of chosen.nodes)m.nodes[n.id]={visited:true,cleared:n.kind!=='outpost',opened:true,legacyMaze:true,dense:true};m.layoutVersion=1;m.densityVersion=1;
   const position=chosen.nodes.find(n=>n.kind==='empty').id;m.position=position;m.selected=position;m.deepest=Math.max(...chosen.nodes.map(n=>n.depth));kwMineReveal(m);kwMineZoom=.85;kwMineViewport=position;kwMineCameraAnchor=null;save();render();
   const destination=chosen.ids.find(id=>kwMineRoute(m,id).length>=3&&kwMineTerrain(m,id).kind==='empty');
   return {position,destination,outpost:chosen.nodes.find(n=>n.kind==='outpost').id,region:chosen.nodes[0].influence.id};

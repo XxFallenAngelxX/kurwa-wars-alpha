@@ -15,12 +15,12 @@ function kwMineMapContent(m){
  const L=hubLabel,size=kwMineMapMetrics(),columns=Math.min(29,Math.ceil(size.width/size.step)+4)|1,rows=Math.min(29,Math.ceil(size.height/size.step)+4)|1,v=kwMineMapSlice(m,kwMineCamera,columns,rows),coords=p=>({x:50+(p.lane-kwMineCamera.lane)*size.step/size.width*100,y:50+(p.depth-kwMineCamera.depth)*size.step/size.height*100}),shown=new Map(v.nodes.map(n=>[n.id,coords(n)]));
  kwMineMapFrame={...kwMineCamera,step:size.step};
  const planned=kwMineRoute(m,m.selected),routeEdges=new Set([m.position,...planned].slice(0,-1).map((id,i)=>id+'>'+planned[i]));
- const routes=v.links.map(edge=>{const a=shown.get(edge.from),b=shown.get(edge.to);return `<path class="kwMineTunnel ${routeEdges.has(edge.from+'>'+edge.to)||routeEdges.has(edge.to+'>'+edge.from)?'isPlanned':edge.from===m.position?'isNext':''}" d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`}).join('');
+ const routes=v.links.map(edge=>{const a=shown.get(edge.from),b=shown.get(edge.to);const path=a.x===b.x||a.y===b.y?`M${a.x} ${a.y} L${b.x} ${b.y}`:`M${a.x} ${a.y} V${(a.y+b.y)/2} H${b.x} V${b.y}`;return `<path class="kwMineTunnel ${routeEdges.has(edge.from+'>'+edge.to)||routeEdges.has(edge.to+'>'+edge.from)?'isPlanned':edge.from===m.position?'isNext':''}" d="${path}"/>`}).join('');
  const nodes=v.nodes.map(n=>{
   const c=m.camps[n.id],record=m.nodes[n.id],p=shown.get(n.id),here=n.id===m.position,wall=n.wall&&!record.opened,name=kwMineNodeName(m,n.id);
-  const products=c?Object.keys(kwMineProductionRates(m,n.id)):[];
-  const picture=n.kind==='gem'&&!c&&!wall?'<span class="kwMineRareGems">'+GEM_FAMILIES.slice(0,3).map(f=>'<img src="'+gemArt(f)+'" alt="" draggable="false">').join('')+'</span>':'<img src="'+kwMineNodeArt(m,n.id)+'" alt="" draggable="false">';
-  return `<button type="button" class="kwMineNode ${here?'isHere':''} ${m.selected===n.id?'isSelected':''} ${record.cleared?'isCleared':''} ${c?'isCamp':''} ${n.kind==='empty'&&!c?'isEmpty':''} ${n.kind==='outpost'&&!record.cleared&&!c?'isHostile':''} ${planned.includes(n.id)?'isRoute':''} ${c&&c.status!=='safe'?'isThreatened':''} ${wall?'isWall':''}" style="left:${p.x}%;top:${p.y}%" onclick="kwMineSelect('${n.id}')" data-mine-node="${n.id}" aria-pressed="${m.selected===n.id}" aria-label="${logEscape(name+' · '+L('Tiefe','Depth','Глубина')+' '+n.depth)}">${picture}${n.kind==='outpost'&&!record.cleared&&!c?'<img class="kwMineGarrison" src="'+enemyArt(KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,n.depth,n.lane,262)%KW_ACTIVITY_FOES.Kristallmine.length])+'" alt="" draggable="false">':''}${here?`<img class="kwMinePlayer" src="${profileArt()}" alt="${L('Dein Standort','Your position','Твоё положение')}" draggable="false">`:''}${c&&c.status!=='safe'?'<span class="kwMineNodeFlag">'+L('Angriff','Attack','Атака')+'</span>':''}${products.length?'<span class="kwMineCampProducts" aria-label="'+logEscape(products.map(materialName).join(', '))+'">'+products.map(k=>'<img src="'+materialArt(k)+'" alt="'+logEscape(materialName(k))+'">').join('')+'</span>':''}</button>`;
+  const empty=!c&&(n.kind==='empty'||(record.cleared&&n.kind!=='entrance')),next=kwMineCanMove(m,n.id);
+  const picture=empty?'<span class="kwMineFloor" style="background-image:url('+KW_MINE_ART.wall+')" aria-hidden="true"></span>':n.kind==='gem'&&!c&&!wall?'<span class="kwMineRareGems">'+GEM_FAMILIES.slice(0,3).map(f=>'<img src="'+gemArt(f)+'" alt="" draggable="false">').join('')+'</span>':'<img src="'+kwMineNodeArt(m,n.id)+'" alt="" draggable="false">';
+  return `<button type="button" class="kwMineNode ${here?'isHere':''} ${m.selected===n.id?'isSelected':''} ${record.cleared?'isCleared':''} ${c?'isCamp':''} ${empty?'isEmpty':''} ${next?'isNext':''} ${n.kind==='outpost'&&!record.cleared&&!c?'isHostile':''} ${planned.includes(n.id)?'isRoute':''} ${c&&c.status!=='safe'?'isThreatened':''} ${wall?'isWall':''}" style="left:${p.x}%;top:${p.y}%" onclick="kwMineSelect('${n.id}')" data-mine-node="${n.id}" aria-pressed="${m.selected===n.id}" aria-label="${logEscape(name+' · '+L('Tiefe','Depth','Глубина')+' '+n.depth)}">${picture}${n.kind==='outpost'&&!record.cleared&&!c?'<img class="kwMineGarrison" src="'+enemyArt(KW_ACTIVITY_FOES.Kristallmine[kwMineHash(m.seed,n.depth,n.lane,262)%KW_ACTIVITY_FOES.Kristallmine.length])+'" alt="" draggable="false">':''}${here?'<span class="kwMinePosition" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22S4 13 4 8a8 8 0 0 1 16 0c0 5-8 14-8 14Z"/><circle cx="12" cy="8" r="3"/></svg></span>':''}</button>`;
  }).join('');
  const bubbles=v.nodes.filter(n=>m.camps[n.id]).map(n=>{const p=shown.get(n.id);return kwMineBubbleMarkup(m,n.id,p.x,p.y)}).join('');
  return `${kwMineInfluenceMarkup(m,v.nodes,coords)}<svg class="kwMineRoutes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${routes.replaceAll('class="kwMineTunnel','class="kwMineTunnelBase')}${routes}</svg>${nodes}${bubbles}`;
@@ -28,7 +28,7 @@ function kwMineMapContent(m){
 function kwMineBoardMarkup(m){
  kwMineCameraSync(m);const L=hubLabel;
  requestAnimationFrame(kwMineObserveBoard);
- return `<div class="kwMineMapStage"><div class="kwMineBoard" id="kwMineBoard" role="group" tabindex="0" aria-label="${L('Minenkarte: ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen.','Mine map: drag to pan, mouse wheel or two fingers to zoom.','Карта шахты: перетаскивай для перемещения, колесо или два пальца для масштаба.')}"><img class="kwMineRock" src="${kwActivityArt('mine')}" alt="" draggable="false"><div class="kwMineMist"></div><div class="kwMineMapLayer" id="kwMineMapLayer">${kwMineMapContent(m)}</div></div>${kwMineHudMarkup(m)}${kwMineNodeOverlayMarkup(m)}</div>`;
+ return `<div class="kwMineMapStage" style="--mine-scene:url('${kwActivityArt('mine')}')"><div class="kwMineBoard" id="kwMineBoard" role="group" tabindex="0" aria-label="${L('Minenkarte: ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen.','Mine map: drag to pan, mouse wheel or two fingers to zoom.','Карта шахты: перетаскивай для перемещения, колесо или два пальца для масштаба.')}"><img class="kwMineRock" src="${kwActivityArt('mine')}" alt="" draggable="false"><div class="kwMineMist"></div><div class="kwMineMapLayer" id="kwMineMapLayer">${kwMineMapContent(m)}</div></div>${kwMineHudMarkup(m)}${kwMineNodeOverlayMarkup(m)}</div>`;
 }
 function kwMineObserveBoard(){
  kwMineResizeObserver?.disconnect();const board=$('kwMineBoard');if(!board)return;
@@ -36,9 +36,7 @@ function kwMineObserveBoard(){
  kwMinePaintMap();
 }
 function kwMineUpdateMapHud(){
- const label=$('kwMineMapDepth'),v=kwMineMapMetrics(),half=v.height/v.step/2;
- if(label)label.textContent=hubLabel('Tiefe','Depth','Глубина')+' '+Math.max(0,Math.floor(kwMineCamera.depth-half))+'–'+Math.ceil(kwMineCamera.depth+half);
- const zoom=$('kwMineZoomLabel');if(zoom)zoom.textContent=Math.round(kwMineZoom*100)+' %';
+ const label=$('kwMineMapDepth');if(label)label.textContent=hubLabel('Tiefe','Depth','Глубина')+' '+kwMineCoords(kwMineState().position).depth;
 }
 function kwMineRefreshSelection(){
  const stage=document.querySelector('.kwMineMapStage');if(!stage)return;const m=kwMineState();kwMineCameraSync(m);
@@ -48,7 +46,7 @@ function kwMineSchedulePaint(){if(kwMinePaintRequest)return;kwMinePaintRequest=r
 function kwMinePaintMap(){
  const layer=$('kwMineMapLayer');if(!layer||page!=='Kristallmine')return;
  layer.innerHTML=kwMineMapContent(kwMineState());layer.style.transform='';
- const board=$('kwMineBoard');board.style.setProperty('--mine-node-size',Math.max(24,Math.round(46*kwMineZoom))+'px');board.style.setProperty('--mine-camp-size',Math.max(24,Math.round(52*kwMineZoom))+'px');board.style.setProperty('--mine-node-radius',Math.max(18,26*kwMineZoom+8)+'px');board.classList.toggle('isZoomedOut',kwMineZoom<.85);board.classList.toggle('isFarZoom',kwMineZoom<.6);kwMineUpdateMapHud();
+ const board=$('kwMineBoard');board.style.setProperty('--mine-node-size',Math.max(16,Math.round(54*kwMineZoom))+'px');board.style.setProperty('--mine-camp-size',Math.max(16,Math.round(54*kwMineZoom))+'px');board.style.setProperty('--mine-node-radius',Math.max(18,26*kwMineZoom+8)+'px');board.classList.toggle('isZoomedOut',kwMineZoom<.85);board.classList.toggle('isFarZoom',kwMineZoom<.6);kwMineUpdateMapHud();
 }
 function kwMineShiftCamera(depth,lane){
  if(!kwActivityAccess('Kristallmine'))return;
