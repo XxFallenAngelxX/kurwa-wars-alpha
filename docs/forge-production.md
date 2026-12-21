@@ -20,3 +20,11 @@ Pflanzliche Ausgangsstoffe, Schwefel, gesammeltes Altöl und Öladditive sind im
 Es gibt einen Werkbankauftrag mit 1–99 Durchläufen. Zutaten und Gebühren werden beim Start atomar abgebucht. Die feste Endzeit liegt im Profil unter `forge`; die Arbeit läuft offline weiter. Die Abholung erfolgt genau einmal. Bei vollem Lager oder einem fehlgeschlagenen Speichervorgang werden Teilbuchungen vollständig zurückgerollt und die fertige Arbeit bleibt erhalten. Kein paralleler zweiter Auftrag und keine automatische Auszahlung bei einem Reload.
 
 Prüfungen: `npm run test:forge`, `npm run test:forge-browser`, `npm run test:mine`, `npm run test:mine-production`, `npm run build`, `npm run check`. Der Browser-Test unterstützt `KW_TEST_PORT` (in Cloud einen freien Port wie 3002 wählen), `CHROME_PATH` und optional `KW_FORGE_SCREENSHOT_DIR`.
+
+## Materialgrafiken und Aktualisierungskosten
+
+Die 22 neuen Materialien verwenden eigenständige transparente WebP-Grafiken mit 240×240 Pixeln. Die generierte Bildquelle liegt unter `art-source/forge-materials.png`; `python scripts/import-forge-art.py` importiert die festen Zellen reproduzierbar. Die große Quelle wird weder ins Pages-Artefakt noch in den Offline-Pflichtcache übernommen. SVG-Platzhalter werden nicht mehr ausgeliefert.
+
+Die Schmiede erfasst entsperrte Materialstapel einmal pro Aktualisierung in einer flüchtigen Bestandstabelle. Die Tabelle wird zwischen Aktionen nicht wiederverwendet; Sperren, Einlagern, Abholen und Verbrauch bleiben sofort wirksam. Unveränderte Texte, Klassen und Buttonzustände werden nicht erneut geschrieben. Im Hintergrund pausiert die Anzeigeaktualisierung; die gespeicherten Produktionszeiten laufen weiter.
+
+Die Minenkarte aktualisiert sichtbare Kacheln anhand ihrer stabilen Knoten-ID. Bilder, Fokus und laufende SVG-Animationen bleiben dabei bestehen; nur neue beziehungsweise verlassene Knoten werden eingefügt oder entfernt. Bewegungsmöglichkeiten werden für die direkten Nachbarn statt für jede Kachel des Kartenausschnitts geprüft. Browserregressionen überprüfen die DOM-Identität, begrenzte Bewegungsprüfungen und weiterhin einen großen Spielstand mit 50.000 entfernten Knoten.

@@ -37,6 +37,14 @@ try{
  await page.getByRole('tab',{name:'Bauteile',exact:true}).click();await start('bolts');await finish();assert.equal(await page.evaluate(()=>materialCount('bolts')),6);
  // New materials retain the standard bag artwork, sell/store actions and locks.
  assert(await page.evaluate(()=>s.bag.some(i=>i.material==='bolts'&&i.qty===6)&&isMaterial(s.bag.find(i=>i.material==='steel_ingot'))));
+ const performanceResult=await page.evaluate(()=>{
+  const original=craftingEntries;let scans=0;craftingEntries=(...args)=>{scans++;return original(...args)};
+  const observer=new MutationObserver(()=>{});observer.observe(document.querySelector('.kwMineForgeSheet'),{subtree:true,attributes:true,childList:true,characterData:true});
+  const begin=performance.now();try{for(let i=0;i<100;i++)kwForgeClock();return {ticks:100,ms:performance.now()-begin,scans,mutations:observer.takeRecords().length}}finally{observer.disconnect();craftingEntries=original}
+ });
+ assert.equal(performanceResult.scans,100,'Each tick scans the inventory once for all recipes');assert.equal(performanceResult.mutations,0,'Idle ticks never rewrite unchanged DOM');console.log('Forge performance: '+JSON.stringify(performanceResult));
+ const icons=await page.evaluate(async()=>Promise.all(Object.values(KW_FORGE_ART).map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve({src,width:img.naturalWidth,height:img.naturalHeight});img.onerror=()=>reject(Error(src));img.src=src}))));
+ assert.equal(icons.length,22);assert(icons.every(i=>i.src.includes('.webp')&&i.width===240&&i.height===240),'All 22 placeholders have been replaced by standalone artwork');
  await page.getByRole('tab',{name:'Rohstoffe',exact:true}).click();await batches(2);const gold=await page.evaluate(()=>s.gold);await page.locator('[data-forge-supply="latex"]').click();assert.equal(await page.evaluate(()=>materialCount('latex')),2);assert.equal(await page.evaluate(()=>s.gold),gold-24);
  assert.equal(await page.locator('[data-forge-supply="iron_ore"],[data-forge-supply="steel_ingot"]').count(),0);
  for(const width of [320,390,736,1280]){

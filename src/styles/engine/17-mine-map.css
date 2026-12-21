@@ -240,3 +240,6 @@
 .kwForgeSupply b{font-size:12px;color:#dbc598}.kwForgeSupply small{display:block;margin-top:4px;font-size:10px;color:#a5b8b2}
 .kwForgeSupply button{min-height:36px;font-size:11px;padding:6px 10px}
 @media(max-width:500px){.sheet.kwMineForgeSheet{max-height:92dvh;padding:12px;gap:9px}.kwForgeTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}.kwForgeTabs button{grid-column:span 2;min-width:0;padding:7px;font-size:11px}.kwForgeTabs button:nth-child(n+4){grid-column:span 3}.kwForgeRecipe{padding:9px;grid-template-columns:34px minmax(0,1fr);gap:8px}.kwForgeOutputArt{width:34px;height:34px}.kwForgeIngredients{grid-column:1/-1}.kwForgeRecipe>button{grid-column:1/-1;grid-row:3;min-height:38px}.kwForgeJob{grid-template-columns:32px minmax(0,1fr);padding:9px}.kwForgeJob>img{width:32px;height:32px}.kwForgeJob>button{grid-column:1/-1}.kwForgeBatch>span{font-size:9px;max-width:145px}}
+
+/* Explicit paint order when regions enter an already mounted map. */
+.kwMineMapLayer>.kwMineInfluence{z-index:0}.kwMineMapLayer>.kwMineRoutes{z-index:1}

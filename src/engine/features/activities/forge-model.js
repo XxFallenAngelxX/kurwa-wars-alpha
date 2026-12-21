@@ -28,7 +28,13 @@ const KW_FORGE_RECIPES=Object.freeze([
  ['scrap','process',{iron_ingot:1},4,15000,6]
 ].map(([id,group,req,qty,ms,gold,out=id])=>Object.freeze({id,group,req:Object.freeze(req),out,qty,ms,gold})));
 const KW_FORGE_SUPPLIES=Object.freeze({latex:12,sulfur:8,plant_fiber:6,natural_resin:9,used_oil:8,lubricant_additives:15});
-function kwForgeRecipe(id){return typeof id==='string'?KW_FORGE_RECIPES.find(r=>r.id===id):undefined}
+const KW_FORGE_RECIPE_INDEX=Object.freeze(Object.fromEntries(KW_FORGE_RECIPES.map(r=>[r.id,r])));
+function kwForgeRecipe(id){return typeof id==='string'&&Object.hasOwn(KW_FORGE_RECIPE_INDEX,id)?KW_FORGE_RECIPE_INDEX[id]:undefined}
+// One ephemeral snapshot per render/tick. Never reuse inventory totals across
+// actions: claims, locks and warehouse transfers must be visible immediately.
+function kwForgeInventoryCounts(){
+ const counts=new Map();for(const i of craftingEntries())counts.set(i.material,Math.min(Number.MAX_SAFE_INTEGER,(counts.get(i.material)||0)+i.qty));return counts;
+}
 function kwForgeJobValid(j){
  const r=kwForgeRecipe(j?.recipe);
  return !!r&&Number.isSafeInteger(j.batches)&&j.batches>=1&&j.batches<=99&&Number.isSafeInteger(j.start)&&j.start>=0&&Number.isSafeInteger(j.end)&&j.end===j.start+r.ms*j.batches;
@@ -39,9 +45,9 @@ function kwForgeState(){
  return s.forge;
 }
 function kwForgeCost(r,batches){return {gold:r.gold*batches,req:Object.fromEntries(Object.entries(r.req).map(([k,n])=>[k,n*batches]))}}
-function kwForgeCanStart(id,batches=1){
+function kwForgeCanStart(id,batches=1,inventory=null){
  const r=kwForgeRecipe(id);if(!r||!Number.isSafeInteger(batches)||batches<1||batches>99||kwForgeState().job||!kwFeatureAllowed('Kristallmine')||kwMineBusy())return false;
- const cost=kwForgeCost(r,batches);return s.gold>=cost.gold&&Object.entries(cost.req).every(([k,n])=>materialCount(k)>=n);
+ const cost=kwForgeCost(r,batches),counts=inventory||kwForgeInventoryCounts();return s.gold>=cost.gold&&Object.entries(cost.req).every(([k,n])=>(counts.get(k)||0)>=n);
 }
 function kwForgeCommit(action){
  if(!kwActivityAccess('Kristallmine')||!kwFeatureAllowed('Kristallmine')||kwMineBusy())return false;

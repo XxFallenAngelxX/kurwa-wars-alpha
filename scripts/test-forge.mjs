@@ -46,3 +46,7 @@ before=json(ctx.s);write=false;assert.equal(ctx.kwForgeBuy('latex',5),false);ass
 // Offline time makes work ready, without changing duration or granting twice.
 fresh();add('coal',198);assert(ctx.kwForgeStart('coke',99));const end=ctx.s.forge.job.end;now=end-1;assert.equal(ctx.kwForgeClaim(),false);ctx.s=json(ctx.s);now=end+86400000;assert(ctx.kwForgeClaim());assert.equal(ctx.materialCount('coke'),99);assert.equal(ctx.kwForgeClaim(),false);
 console.log('OK: 25 acyclic production recipes, all 8 existing components, ore-to-bolts chain, real bag/warehouse adapters, locked inputs, one paid job, offline/reload, strict quantities, partial/full-storage rollback and save-failure rollback');
+
+// UI snapshots count unlocked material stacks once and expire after each frame.
+fresh();add('coal',2,true);const inventory=ctx.kwForgeInventoryCounts();assert.equal(inventory.get('coal'),2);ctx.s.hq.warehouse[0].locked=true;assert.equal(ctx.kwForgeInventoryCounts().get('coal'),undefined);assert.equal(ctx.kwForgeStart('coke'),false,'A stale UI snapshot can never authorize consuming locked stock');ctx.s.hq.warehouse[0].locked=false;assert(ctx.kwForgeCanStart('coke'));ctx.s.hq.warehouse[0].qty=0;assert.equal(ctx.kwForgeCanStart('coke'),false,'Inventory updates are reflected without explicit cache invalidation');
+console.log('OK: fresh inventory snapshots respect warehouse changes and locked/consumed stock');
