@@ -167,3 +167,15 @@ function kwMineMapSlice(m,center,columns=5,rows=5){
  for(const n of nodes)for(const to of kwMinePassageCandidates(n.id)){const p=kwMineCoords(to);if((p.depth>n.depth||(p.depth===n.depth&&p.lane>n.lane))&&ids.has(to)&&kwMineLinked(m,n.id,to)&&(m.nodes[n.id].visited||m.nodes[to].visited))links.push({from:n.id,to})}
  return {nodes,links,top,left,columns,rows};
 }
+
+// Control is derived from the sixteen sites of a city region. It stays bounded
+// by the visible regions, never by the total number of explored nodes/camps.
+function kwMineRegionControl(m,region){
+ let owned=0,enemies=0,raids=0;
+ for(let depth=region.row*4;depth<region.row*4+4;depth++)for(let lane=region.col*4-2;lane<region.col*4+2;lane++){
+  const id=kwMineId(depth,lane),n=m.nodes[id],c=m.camps[id];if(!n)continue;
+  if(c){if(c.status==='safe')owned++;else if(c.status==='raid')raids++;else enemies++}
+  else if(kwMineTerrain(m,id).kind==='outpost'&&!n.cleared)enemies++;
+ }
+ return {state:owned||raids?(enemies||raids?'contested':'player'):'enemy',owned,enemies,raids};
+}

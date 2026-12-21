@@ -7,7 +7,7 @@ function kwMineBubbleMarkup(m,id,x,y){
  const L=hubLabel,camp=m.camps[id];
  if(camp&&camp.status!=='safe')return `<button type="button" class="kwMineNodeBadge isAttack" data-mine-attack="${id}" style="left:${x}%;top:${y}%" onclick="event.stopPropagation();kwMineAttack('${id}')" aria-label="${L('Posten verteidigen','Defend outpost','Защитить аванпост')} · ${logEscape(kwMineNodeName(m,id))}">!</button>`;
  const b=kwMineBubbleState(m,id);
- return `<button type="button" class="kwMineNodeBadge isStock" data-mine-collect="${id}" style="left:${x}%;top:${y}%" onclick="event.stopPropagation();kwMineCollect('${id}')" aria-label="${L('Vorräte einsammeln','Collect supplies','Забрать запасы')} · ${logEscape(kwMineNodeName(m,id))}" ${b.ready?'':'hidden'}><span aria-hidden="true">◆</span><span class="kwMineSrOnly" data-bubble-count>${kwMineNumber(b.total)}</span></button>`;
+ return `<button type="button" class="kwMineNodeBadge isStock" data-mine-collect="${id}" style="left:${x}%;top:${y}%" onclick="event.stopPropagation();kwMineCollect('${id}')" aria-label="${L('Vorräte einsammeln','Collect supplies','Забрать запасы')} · ${logEscape(kwMineNodeName(m,id))}" ${b.ready?'':'hidden'}><img class="kwMineCollectArt" src="${KW_MINE_ART.collect}" alt="" draggable="false"><span class="kwMineSrOnly" data-bubble-count>${kwMineNumber(b.total)}</span></button>`;
 }
 function kwMineProductionMarkup(m,id){
  const L=hubLabel,c=kwMineProjectedCamp(m,id),preview={...m,camps:{[id]:c}},rates=kwMineProductionRates(preview,id),deposits=kwMineDeposits(m,id),available=Object.values(c.stock).reduce((sum,n)=>sum+Math.floor(n),0),blocked=c.status==='occupied';

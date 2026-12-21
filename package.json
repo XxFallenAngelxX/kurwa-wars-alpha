@@ -23,6 +23,7 @@
     "test:mine-browser": "node scripts/test-mine-browser.mjs",
     "test:vip-signatures": "node scripts/test-vip-signatures.mjs",
     "test:forge": "node scripts/test-forge.mjs",
-    "test:forge-browser": "node scripts/test-forge-browser.mjs"
+    "test:forge-browser": "node scripts/test-forge-browser.mjs",
+    "test:mine-territory-browser": "node scripts/test-mine-territory-browser.mjs"
   }
 }

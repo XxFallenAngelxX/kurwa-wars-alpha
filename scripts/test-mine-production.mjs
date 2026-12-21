@@ -59,3 +59,20 @@ ctx.kwSimMineAction(npc,now);assert.equal(npc.state.mats.stone,5);close(sim.c.st
 // Real transactional collector rolls back inventory, stock and time on save failure.
 const live=make();ctx.s.mine=live.m;live.c.stock={stone:10.5,iron_ore:6.25};const snapshot=json(ctx.s);write=false;assert.equal(ctx.kwMineCollect(),false);assert.deepEqual(json(ctx.s),snapshot);write=true;assert(ctx.kwMineCollect());assert.equal(ctx.s.mats.stone,10);assert.equal(ctx.s.mats.iron_ore,6);close(ctx.s.mine.camps[live.id].stock.stone,.5);assert.equal(ctx.kwMineCollect(),false);
 console.log('OK: 8 mine-only materials, deterministic geology, elapsed-time/partition equivalence, old-rate settlement, 12–30h capacity, offline occupation boundaries, recapture, partial delivery, legacy migration, five random gem families, tier progression to 100 and transactional collection');
+
+// A real generated city region applies all stated bonuses, including elapsed
+// camp production. Control changes visuals/ownership, not the saved economy.
+const cityState=make(40),cityMine=cityState.m;let cityNode;
+for(let depth=4;depth<80&&!cityNode;depth++)for(let lane=-depth;lane<=depth;lane++){
+ const t=ctx.kwMineTerrain(cityMine,depth+':'+lane);if(t.influence&&t.kind==='iron_ore'){cityNode=t;break}
+}
+assert(cityNode);const cityId=cityNode.id;cityMine.nodes[cityId]={visited:true,cleared:true,opened:true};cityMine.camps={[cityId]:{miners:2,processing:2,defence:2,status:'safe',stock:{},productionLast:now,nextRaid:now+100*H,raidEnd:0}};
+ctx.kwMineProductionNormalize(cityMine.camps[cityId],now,cityMine,cityId);
+const outside=json(cityMine);outside.nodes[cityId].legacy=true;
+const boosted=ctx.kwMineProductionRates(cityMine,cityId),normal=ctx.kwMineProductionRates(outside,cityId);
+for(const key of Object.keys(normal))close(boosted[key]/normal[key],1.35);
+const haul=ctx.kwMineReward(cityMine,cityId,100,0,()=>.5),plain=ctx.kwMineReward(outside,cityId,100,0,()=>.5);assert.equal(haul.qty,plain.qty*2);
+close(ctx.kwMineCombatProfile(cityMine,cityId,100).difficulty-ctx.kwMineCombatProfile(outside,cityId,100).difficulty,.25);
+ctx.kwMineAccrue(cityMine,now+H);ctx.kwMineAccrue(outside,now+H);for(const key of Object.keys(normal))close(cityMine.camps[cityId].stock[key]/outside.camps[cityId].stock[key],1.35);
+assert.equal(ctx.kwMineRegionControl(cityMine,cityNode.influence).state,'player');cityMine.camps[cityId].status='occupied';assert.equal(ctx.kwMineRegionControl(cityMine,cityNode.influence).state,'enemy');cityMine.camps[cityId].status='raid';assert.equal(ctx.kwMineRegionControl(cityMine,cityNode.influence).state,'contested');
+console.log('OK: generated city region grants exactly 2x raw haul, 1.35x rates and elapsed stock, stronger combat, and derived player/enemy/contested control');

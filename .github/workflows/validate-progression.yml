@@ -113,6 +113,7 @@ jobs:
           node scripts/test-player-portraits-browser.mjs
           node scripts/test-progression-curves-browser.mjs
           npm run test:mine-browser
+          npm run test:mine-territory-browser
           npm run test:forge-browser
       - name: Native GPU KTX2 regression
         run: node scripts/test-gpu-pilot.mjs
