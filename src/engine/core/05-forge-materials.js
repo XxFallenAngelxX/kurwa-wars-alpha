@@ -1,0 +1,51 @@
+const KW_FORGE_ART=Object.freeze({
+ coke:'@@LOCAL:kw_forge_coke.svg@@',
+ iron_ingot:'@@LOCAL:kw_forge_iron_ingot.svg@@',
+ steel_ingot:'@@LOCAL:kw_forge_steel_ingot.svg@@',
+ copper_ingot:'@@LOCAL:kw_forge_copper_ingot.svg@@',
+ tin_ingot:'@@LOCAL:kw_forge_tin_ingot.svg@@',
+ zinc_ingot:'@@LOCAL:kw_forge_zinc_ingot.svg@@',
+ alumina:'@@LOCAL:kw_forge_alumina.svg@@',
+ aluminium_ingot:'@@LOCAL:kw_forge_aluminium_ingot.svg@@',
+ bronze_ingot:'@@LOCAL:kw_forge_bronze_ingot.svg@@',
+ brass_ingot:'@@LOCAL:kw_forge_brass_ingot.svg@@',
+ solder:'@@LOCAL:kw_forge_solder.svg@@',
+ glass:'@@LOCAL:kw_forge_glass.svg@@',
+ silicon:'@@LOCAL:kw_forge_silicon.svg@@',
+ cloth:'@@LOCAL:kw_forge_cloth.svg@@',
+ adhesive:'@@LOCAL:kw_forge_adhesive.svg@@',
+ base_oil:'@@LOCAL:kw_forge_base_oil.svg@@',
+ latex:'@@LOCAL:kw_forge_latex.svg@@',
+ sulfur:'@@LOCAL:kw_forge_sulfur.svg@@',
+ plant_fiber:'@@LOCAL:kw_forge_plant_fiber.svg@@',
+ natural_resin:'@@LOCAL:kw_forge_natural_resin.svg@@',
+ used_oil:'@@LOCAL:kw_forge_used_oil.svg@@',
+ lubricant_additives:'@@LOCAL:kw_forge_lubricant_additives.svg@@'
+});
+/* Forge intermediates use the ordinary bag/warehouse. They never enter loot
+ * pools: mineral inputs come from mining, organic/reclaimed inputs from supplies. */
+const KW_FORGE_MATERIALS=Object.freeze([
+ ['coke',['Koks','Coke','Кокс'],['Brennstoff und Reduktionsmittel aus Kohle.','Fuel and reducing agent processed from coal.','Топливо и восстановитель из угля.']],
+ ['iron_ingot',['Eisenbarren','Iron ingot','Железный слиток'],['Aus Eisenerz gewonnen. Grundlage für Stahl.','Smelted from iron ore. The basis for steel.','Из железной руды. Основа для стали.']],
+ ['steel_ingot',['Stahlbarren','Steel ingot','Стальной слиток'],['Eisen mit kontrolliertem Kohlenstoffanteil für belastbare Teile.','Iron alloyed with carbon for durable components.','Сплав железа с углеродом для прочных деталей.']],
+ ['copper_ingot',['Kupferbarren','Copper ingot','Медный слиток'],['Leitfähiges Metall für Kabel und Legierungen.','Conductive metal for wiring and alloys.','Проводящий металл для проводов и сплавов.']],
+ ['tin_ingot',['Zinnbarren','Tin ingot','Оловянный слиток'],['Für Lötmetall und Bronze.','Used for solder and bronze.','Для припоя и бронзы.']],
+ ['zinc_ingot',['Zinkbarren','Zinc ingot','Цинковый слиток'],['Für Messing und korrosionsgeschützte Bauteile.','For brass and corrosion-resistant components.','Для латуни и защиты деталей от коррозии.']],
+ ['alumina',['Tonerde','Alumina','Глинозём'],['Aufbereitetes Bauxit für die Aluminiumgewinnung.','Refined bauxite for aluminium production.','Очищенный боксит для производства алюминия.']],
+ ['aluminium_ingot',['Aluminiumbarren','Aluminium ingot','Алюминиевый слиток'],['Elektrolytisch aus Tonerde gewonnenes Leichtmetall.','Lightweight metal extracted from alumina by electrolysis.','Лёгкий металл, полученный электролизом глинозёма.']],
+ ['bronze_ingot',['Bronzebarren','Bronze ingot','Бронзовый слиток'],['Kupfer-Zinn-Legierung für Lager und mechanische Teile.','Copper-tin alloy for bearings and mechanical parts.','Сплав меди и олова для подшипников и деталей.']],
+ ['brass_ingot',['Messingbarren','Brass ingot','Латунный слиток'],['Kupfer-Zink-Legierung für Buchsen und Beschläge.','Copper-zinc alloy for bushings and fittings.','Сплав меди и цинка для втулок и арматуры.']],
+ ['solder',['Lötzinn','Tin solder','Оловянный припой'],['Aufbereitetes Zinn zum Verbinden elektrischer Kontakte.','Processed tin for joining electrical contacts.','Обработанное олово для соединения контактов.']],
+ ['glass',['Glas','Glass','Стекло'],['Aus Quarz hergestellt; für Isolatoren und Bauteile.','Made from quartz for insulators and components.','Из кварца для изоляторов и деталей.']],
+ ['silicon',['Silizium','Silicon','Кремний'],['Aus Quarz aufbereitetes Material für Elektronik.','Material refined from quartz for electronics.','Материал из кварца для электроники.']],
+ ['cloth',['Gewebe','Woven cloth','Ткань'],['Verwebte Pflanzenfasern als Träger für Klebeband.','Woven plant fibres form the backing of adhesive tape.','Сплетённые растительные волокна для клейкой ленты.']],
+ ['adhesive',['Klebstoff','Adhesive','Клей'],['Aufbereitetes Naturharz für Klebeverbindungen.','Processed natural resin for bonding.','Обработанная природная смола для склеивания.']],
+ ['base_oil',['Basisöl','Base oil','Базовое масло'],['Wiederaufbereitetes Öl vor Zugabe der Schmierstoffadditive.','Reclaimed oil before lubricant additives are blended in.','Восстановленное масло до добавления присадок.']],
+ ['latex',['Naturlatex','Natural latex','Натуральный латекс'],['Pflanzlicher Rohstoff für Gummi. Beim Schmied erhältlich.','Plant-derived input for rubber. Available from forge supplies.','Растительное сырьё для резины. Есть в снабжении кузницы.']],
+ ['sulfur',['Schwefel','Sulfur','Сера'],['Zusatz für die Vulkanisation von Gummi.','An input for rubber vulcanisation.','Добавка для вулканизации резины.']],
+ ['plant_fiber',['Pflanzenfasern','Plant fibres','Растительные волокна'],['Rohfasern für strapazierfähiges Gewebe.','Raw fibres for durable woven cloth.','Сырьё для прочной ткани.']],
+ ['natural_resin',['Naturharz','Natural resin','Природная смола'],['Pflanzliches Ausgangsmaterial für Klebstoff.','Plant-derived feedstock for adhesive.','Растительное сырьё для клея.']],
+ ['used_oil',['Altöl','Used oil','Отработанное масло'],['Gesammeltes Öl zur fachgerechten Wiederaufbereitung.','Collected oil for professional re-refining.','Собранное масло для профессиональной регенерации.']],
+ ['lubricant_additives',['Öladditive','Lubricant additives','Присадки к маслу'],['Zugekaufte Additivmischung für fertiges Schmieröl.','Purchased additive blend for finished lubricating oil.','Покупная смесь присадок для смазочного масла.']]
+].map(([id,n,d])=>Object.freeze({id,n,d,art:KW_FORGE_ART[id],source:'forge'})));
+MATERIALS.push(...KW_FORGE_MATERIALS);

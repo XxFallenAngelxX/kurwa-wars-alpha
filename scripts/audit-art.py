@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
@@ -56,6 +57,19 @@ for key, (path, version) in REGISTRY.items():
         row['bytes'] = len(data)
         row['git_blob_hash'] = version
         duplicates[hashlib.sha256(data).hexdigest()].append(key)
+        if Path(path).suffix.lower() == ".svg":
+            root = ET.fromstring(data)
+            if root.tag != "{http://www.w3.org/2000/svg}svg":
+                raise ValueError("Invalid SVG root")
+            w, h = float(root.attrib["width"]), float(root.attrib["height"])
+            if not (0 < w <= 16384 and 0 < h <= 16384):
+                raise ValueError("Invalid SVG dimensions")
+            # Vector artwork has no intrinsic raster alpha/bounds. Browser tests
+            # verify decoding; do not pretend Pillow ran pixel checks on SVG.
+            row.update(format="SVG", width=w, height=h,
+                       raster_checks="not_applicable", flags=["vector_review"])
+            images.append(row)
+            continue
         with Image.open(ROOT / path) as im:
             im.load()
             w, h = im.size

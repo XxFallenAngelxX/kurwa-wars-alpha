@@ -200,3 +200,43 @@
 .kwMineForgeOptions button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid #7d765b66;background:#0f1b2388;color:#d4c7aa;text-align:left;opacity:.65}
 .kwMineForgeOptions small{font-size:11px;color:#a6b0ad}
 @media(max-width:500px){.kwMineHud{padding:9px 8px}.kwMineHudHead{gap:5px}.kwMineHudHead h2{font-size:13px;letter-spacing:.3px}.kwMineHudHead button{padding:5px 7px;font-size:10px}.kwMineHudHead button.kwMineHudIcon{width:38px;height:40px}}
+
+/* A single workbench, with the production chain and inventory costs in view. */
+.sheet.kwMineForgeSheet{display:flex;flex-direction:column;gap:12px;width:min(760px,100%);max-height:90dvh;padding:18px;overflow:hidden}
+.kwForgeHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0}
+.kwForgeHead small{display:block;color:#a6b9b8;font-size:11px;margin-top:5px}
+.kwForgeHead button{min-height:36px;font-size:12px}
+.kwForgeIdle{padding:10px 12px;border:1px solid #718b7855;background:#142b2788;color:#9ebda8;font-size:12px;border-radius:6px}
+.kwForgeJob{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid #a48b56;border-radius:6px;background:#a4762a17}
+.kwForgeJob>img{width:42px;height:42px;object-fit:contain}
+.kwForgeJob b{font-size:13px;color:#edcf97}
+.kwForgeJob small{display:block;margin-top:4px;font-size:11px;color:#bbccc7}
+.kwForgeJob .kwMineProgress{margin:7px 0 0}
+.kwForgeJob button{font-size:12px;min-height:38px}
+.kwForgeTabs{display:flex;gap:4px;overflow-x:auto;flex-shrink:0;padding-bottom:3px;scrollbar-width:thin}
+.kwForgeTabs button{flex:1;min-width:max-content;min-height:36px;padding:7px 10px;font-size:12px;border-radius:5px;background:#101b2388;border:1px solid #87775455;color:#bbc4bf}
+.kwForgeTabs button[aria-selected="true"]{border-color:#cba563;color:#f2d394;background:#77572744}
+.kwForgeBatch{display:flex;gap:8px;align-items:center;font-size:12px;color:#d4c7aa;flex-shrink:0}
+.kwForgeBatch input{width:64px;min-height:34px;padding:5px;background:#111b23;border:1px solid #807759;border-radius:4px;color:#e5d6b7;font:inherit}
+.kwForgeBatch>span{margin-left:auto;font-size:10px;color:#9fafa9;text-align:right}
+.kwForgeRecipes{display:grid;gap:9px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:3px;scrollbar-width:thin}
+.kwForgeRecipe{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:12px;border:1px solid #8a795044;border-radius:7px;background:linear-gradient(115deg,#273136aa,#111c24aa)}
+.kwForgeOutputArt{width:42px;height:42px;object-fit:contain}
+.kwForgeRecipeTitle{min-width:0}
+.kwForgeRecipeTitle b{font-size:13px;color:#e1cc9f}
+.kwForgeRecipeTitle small{display:block;margin-top:4px;font-size:10px;color:#9fb0ab}
+.kwForgeIngredients{display:flex;flex-wrap:wrap;gap:5px 10px;grid-column:1/3;grid-row:2}
+.kwForgeIngredients>span{display:flex;gap:5px;align-items:center;font-size:10px;color:#acbbb4}
+.kwForgeIngredients img{width:22px;height:22px;object-fit:contain}
+.kwForgeIngredients b{display:inline-block;font-variant-numeric:tabular-nums}
+.kwForgeIngredients .isMissing b{color:#dc9a82}.kwForgeIngredients .isEnough b{color:#a7cbac}
+.kwForgeRecipe>button{grid-column:3;grid-row:1/3;min-height:38px;padding:7px 10px;font-size:11px;border-color:#a88b53;background:linear-gradient(#7e6034,#4d3e2a);color:#f2dfb6}
+.kwForgeRecipe>button:disabled,.kwForgeBuy:disabled{opacity:.35}
+.kwForgeNotice{margin:0!important;min-height:0;font-size:11px!important;color:#e8ae8a!important;text-align:left!important}
+.kwForgeNotice:empty{display:none}
+.kwForgeSupplyHint{margin:0 0 4px!important;font-size:11px;color:#a9bcb5!important;text-align:left!important;line-height:1.5}
+.kwForgeSupply{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border:1px solid #746a4d55;border-radius:6px;background:#14212a88}
+.kwForgeSupply>img{width:38px;height:38px;object-fit:contain}
+.kwForgeSupply b{font-size:12px;color:#dbc598}.kwForgeSupply small{display:block;margin-top:4px;font-size:10px;color:#a5b8b2}
+.kwForgeSupply button{min-height:36px;font-size:11px;padding:6px 10px}
+@media(max-width:500px){.sheet.kwMineForgeSheet{max-height:92dvh;padding:12px;gap:9px}.kwForgeTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}.kwForgeTabs button{grid-column:span 2;min-width:0;padding:7px;font-size:11px}.kwForgeTabs button:nth-child(n+4){grid-column:span 3}.kwForgeRecipe{padding:9px;grid-template-columns:34px minmax(0,1fr);gap:8px}.kwForgeOutputArt{width:34px;height:34px}.kwForgeIngredients{grid-column:1/-1}.kwForgeRecipe>button{grid-column:1/-1;grid-row:3;min-height:38px}.kwForgeJob{grid-template-columns:32px minmax(0,1fr);padding:9px}.kwForgeJob>img{width:32px;height:32px}.kwForgeJob>button{grid-column:1/-1}.kwForgeBatch>span{font-size:9px;max-width:145px}}

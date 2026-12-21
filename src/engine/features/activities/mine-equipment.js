@@ -5,12 +5,3 @@ function kwMineEquipmentOpen(){
 }
 function kwMineEquipmentUpgrade(){if(kwMineBoardUpgradeTool())kwMineEquipmentOpen()}
 function kwMineEquipmentCharge(){if(kwMineCraftCharge())kwMineEquipmentOpen()}
-
-// Menu shell only: no recipes, purchases or changes to the player's inventory.
-function kwMineForgeOpen(){
- if(!kwActivityAccess('Kristallmine'))return false;
- const L=hubLabel,modal=$('modal');
- kwMineClosePanel();modal.hidden=false;
- modal.innerHTML=`<section class="sheet kwMineForgeSheet" role="dialog" aria-modal="true" aria-labelledby="kwMineForgeTitle"><div class="row"><h3 id="kwMineForgeTitle">${L('Schmiede','Forge','Кузница')}</h3><button type="button" onclick="closeItem()">${L('Schließen','Close','Закрыть')}</button></div><div class="kwMineForgeEmblem" aria-hidden="true"><svg viewBox="0 0 64 48"><path d="M4 13h56l-9 12H38v10h11v7H17v-7h10V25H15L4 18Z"/><path d="M41 3h16v10H41Z"/></svg></div><p>${L('Hier entsteht deine Schmiede.','Your forge is taking shape here.','Здесь появится твоя кузница.')}</p><div class="kwMineForgeOptions">${[['Schmelzen','Smelting','Плавка'],['Ausrüstung schmieden','Forge equipment','Ковка снаряжения'],['Verbessern','Upgrading','Улучшение']].map(name=>'<button type="button" disabled><span>'+L(...name)+'</span><small>'+L('Bald verfügbar','Coming soon','Скоро')+'</small></button>').join('')}</div></section>`;
- modal.querySelector('button').focus();return true;
-}

@@ -3,10 +3,10 @@ const MATERIALS=[
  {id:'scrap',art:'@@LOCAL:7245d56779622aaf58d7.webp@@',n:['Metallschrott','Scrap metal','Металлолом'],d:['Ein Haufen Schrott. Der TÜV nennt es einen Totalschaden.','A pile of scrap. The inspector calls it a write-off.','Куча металла. Техосмотр считает её списанной.']},
  {id:'bolts',art:'@@LOCAL:360ad4e19510eba9e2ef.webp@@',n:['Schrauben & Muttern','Nuts & bolts','Болты и гайки'],d:['Die letzte Schraube ist grundsätzlich die falsche.','The last bolt is always the wrong size.','Последний болт всегда не того размера.']},
  {id:'rubber',art:'@@LOCAL:b5fe3f957ed33f26fa02.webp@@',n:['Gummi & Dichtungen','Rubber & seals','Резина и прокладки'],d:['Hält dicht. Zumindest laut Verkäufer.','Watertight. According to the salesman, anyway.','Не протекает. По словам продавца.']},
- {id:'electronics',art:'@@LOCAL:dd7fff318009c6edeeb5.webp@@',n:['Elektronikschrott','Electronic parts','Электронные детали'],d:['Drei Kabel, zwei Funken, keine Anleitung.','Three wires, two sparks, no manual.','Три провода, две искры, ни одной инструкции.']},
+ {id:'electronics',art:'@@LOCAL:dd7fff318009c6edeeb5.webp@@',n:['Elektronikbauteile','Electronic parts','Электронные детали'],d:['Drei Kabel, zwei Funken, keine Anleitung.','Three wires, two sparks, no manual.','Три провода, две искры, ни одной инструкции.']},
  {id:'precision',art:'@@LOCAL:0da558f6a588a361c841.webp@@',n:['Präzisionsteile','Precision parts','Точные детали'],d:['Sogar Mopowitsch benutzt dafür eine Wasserwaage.','Even Mopowitsch uses a spirit level for these.','Даже Мопович берёт для них уровень.']},
 {"id": "tape", "art": "@@LOCAL:e7f87a755c7551cff7bf.webp@@", "n": ["Panzertape", "Duct tape", "Армированный скотч"], "d": ["Das tragende Element jeder improvisierten Garage.", "The load-bearing element of every improvised garage.", "Несущий элемент любого гаража."]},
-{"id": "wire", "art": "@@LOCAL:a39ce57acb41d3debc6c.webp@@", "n": ["Kabelreste", "Wire scraps", "Обрезки проводов"], "d": ["Der Schaltplan behauptet, die Farben hätten eine Bedeutung.", "The wiring diagram claims the colours mean something.", "Схема уверяет, что цвета что-то означают."]},
+{"id": "wire", "art": "@@LOCAL:a39ce57acb41d3debc6c.webp@@", "n": ["Kabel", "Insulated wire", "Изолированный провод"], "d": ["Der Schaltplan behauptet, die Farben hätten eine Bedeutung.", "The wiring diagram claims the colours mean something.", "Схема уверяет, что цвета что-то означают."]},
 {"id": "oil", "art": "@@LOCAL:7ef904552fc454fbaf8b.webp@@", "n": ["Motoröl", "Motor oil", "Моторное масло"], "d": ["Der Motor bekommt davon mehr Aufmerksamkeit als der Fahrer.", "The engine gets more attention than the driver.", "Мотор получает больше внимания, чем водитель."]}
 ];
 
@@ -24,7 +24,7 @@ function dungeonKeyDetail(i){const n=dungeonKeyIndex(i.material);const ready=!s.
 
 const STACK_CAP=999;
 const MATERIAL_GATES={scrap:1,bolts:1,rubber:1,tape:1,electronics:8,wire:8,oil:8,precision:25};
-function materialPool(level){return MATERIALS.filter(m=>m.source!=='mine'&&level>=MATERIAL_GATES[m.id])}
+function materialPool(level){return MATERIALS.filter(m=>!['mine','forge'].includes(m.source)&&level>=MATERIAL_GATES[m.id])}
 function kwMaterialDropAccepted(key,random=Math.random){return !['oil','electronics','precision'].includes(key)||random()<.80}
 function canAddOneMaterial(k){let i={material:k};return inventoryStoreRoom(i,s.bag,BAG_CAP)>0||(inventoryMoveMatches(i)&&inventoryStoreRoom(i,hqState().warehouse,warehouseCap())>0)}
 

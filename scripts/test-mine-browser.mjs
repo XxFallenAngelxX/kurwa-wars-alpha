@@ -28,7 +28,7 @@ try{
  const forgeBefore=await page.evaluate(()=>JSON.stringify({mine:s.mine,bag:s.bag,gold:s.gold,premium:s.premium}));
  await page.getByRole('button',{name:'Schmiede',exact:true}).click();
  assert(await page.getByRole('dialog',{name:'Schmiede',exact:true}).isVisible());
- assert.equal(await page.locator('.kwMineForgeOptions button:disabled').count(),3);
+ assert.equal(await page.locator('.kwForgeTabs [role=tab]').count(),5);assert(await page.getByRole('tab',{name:'Schmelzen',exact:true}).isVisible());
  await page.locator('.kwMineForgeSheet').getByRole('button',{name:'Schließen',exact:true}).click();
  assert.equal(await page.evaluate(()=>JSON.stringify({mine:s.mine,bag:s.bag,gold:s.gold,premium:s.premium})),forgeBefore,'Opening and closing the forge shell spends nothing');
  assert(await page.evaluate(()=>JSON.parse(kwSavedRaw).mine.seed===s.mine.seed),'First map seed is saved before any movement');
